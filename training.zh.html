@@ -1049,12 +1049,13 @@ function ncaaRoster(pack,year){
  const cutoff=year===2026?start:year+'-09-18';
  const baseline=seasonForStart(pack,cutoff);
  const swimmers=[],departed=[],joined=[],unknown=[];
- const names=new Set();
+ const names=new Set();let retention={};try{retention=JSON.parse(localStorage.getItem('swim-dynasty-recruit-v2')||'{}').members?.[pack.id]||{}}catch{}
  for(const athlete of pack.roster){
   if(athlete.discipline!=='swimming')continue;
   const grade=ncaaGrades.findIndex(group=>group.includes(athlete.year));
   if(year>2026&&grade<1){unknown.push(athlete.name);continue}
-  if(year>2026&&grade+year-2026>4){departed.push(athlete.name);continue}
+  const maxYears=grade===5||retention[athlete.id]?.retention==='retain'?5:4;
+  if(year>2026&&grade+year-2026>maxYears){departed.push(athlete.name);continue}
   const factor=Dynasty.athleteFactor(pack.id,athlete.id,cutoff);
   swimmers.push({name:athlete.name,times:Object.fromEntries(baseline.results.filter(r=>r.id===athlete.id&&!r.relay).map(r=>[r.event,r.seconds*factor]))});
   names.add(athlete.name.toLowerCase());
