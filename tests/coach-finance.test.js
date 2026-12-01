@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const data=new Map(),localStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
+const c=vm.createContext({window:{},localStorage});vm.runInContext(fs.readFileSync('coach-finance.js','utf8'),c);
+const f=c.window.CoachFinance;
+assert.equal(f.settle('stanford','2026-06-15',0).remaining,500000);
+assert.equal(f.settle('stanford','2026-06-15',3).remaining,290000);
+assert.equal(f.settle('stanford','2026-06-22',3).remaining,290000);
+assert.equal(f.settle('stanford','2027-06-15',3).remaining,290000);
+assert.equal(f.settle('texas','2026-06-15',2).remaining,360000);
+console.log('PASS: annual payroll, staff correction, repeat settlement and team isolation');

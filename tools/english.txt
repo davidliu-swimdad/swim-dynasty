@@ -288,3 +288,16 @@
 夏季休息周已结束。|Summer rest week completed.
 本周可用工时|Available working hours this week
 小时 · 副教练|hours · Assistant coaches
+工资预算余额|Payroll budget remaining
+本周教练工时不足，无法推进训练。|Not enough coaching hours to advance training.
+决赛使用相应赛季秋季基准及已结算的夏训估计，接力用个人成绩估算。赛会不含跳水、资格筛选及预赛。|Finals use the relevant autumn baseline and completed summer training estimates; relays use individual times. Diving, qualification and preliminaries are excluded.
+2029 NCAA 女子游泳决赛试算|2029 NCAA Women's Swimming Finals Projection
+举办 2029 NCAA 决赛|Run 2029 NCAA Finals
+个|␠
+成绩估算|estimated times
+接力|relays
+的夏训估计| summer training estimates
+相应|relevant
+秋季基准及|autumn baseline and
+资格筛选及预赛|qualification and preliminaries
+赛会不含跳水|The meet excludes diving
