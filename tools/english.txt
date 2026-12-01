@@ -282,3 +282,9 @@
 项目|Event
 教练建议|Coaching advice
 主菜单|Main menu
+训练结算消耗教练体力|Training consumes coach energy
+本周教练体力不足，无法结算训练。|Not enough coach energy to run training this week.
+本周教练体力|Coach energy this week
+夏季休息周已结束。|Summer rest week completed.
+本周可用工时|Available working hours this week
+小时 · 副教练|hours · Assistant coaches
