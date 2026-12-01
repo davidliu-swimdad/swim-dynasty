@@ -1,9 +1,12 @@
 'use strict';
-// Dedicated annual salary envelope; amounts are game assumptions, not real contracts.
+// Annual team envelope. Values are gameplay assumptions, not actual university budgets.
 window.CoachFinance=(()=>{
- const key='swim-dynasty-coach-payroll-v1',budget=500000,salary=70000;
+ const key='swim-dynasty-team-budget-v1',budget=2000000,salary=70000;
  function load(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
  function period(date){const y=Number(date.slice(0,4)),md=date.slice(5);return md<'06-15'?y-1:y}
- function settle(team,date,count){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(count)||count<0)throw Error('Invalid payroll input');let state=load(),id=String(team||'demo').replace(/-w-2026$/,''),year=period(date);state[id]??={};if(!state[id][year]||state[id][year].assistants!==count){const total=count*salary;state[id][year]={budget,assistants:count,expense:total,remaining:budget-total};localStorage.setItem(key,JSON.stringify(state))}return state[id][year]}
- return {settle,period,budget,salary};
+ function teamKey(team){return String(team||'demo').replace(/-w-2026$/,'')}
+ function summary(team,date,count,aid=0,reserved=0,extra=0){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(count)||count<0||[aid,reserved,extra].some(n=>!Number.isFinite(n)||n<0))throw Error('Invalid budget input');const y=period(date),expenses=load()[teamKey(team)]?.[y]||{},payroll=count*salary,spent=Object.values(expenses).reduce((s,n)=>s+n,0),remaining=budget+extra-payroll-aid-reserved-spent;return {year:y,budget,extra,assistants:count,payroll,expense:payroll,aid,reserved,expenses,spent,remaining}}
+ function spend(team,date,category,amount,count=0,aid=0,reserved=0,extra=0){if(!['recruiting','travel','equipment'].includes(category)||!Number.isFinite(amount)||amount<=0)return false;const b=summary(team,date,count,aid,reserved,extra);if(b.remaining<amount)return false;let x=load(),id=teamKey(team),y=period(date);x[id]??={};x[id][y]??={};x[id][y][category]=(x[id][y][category]||0)+amount;localStorage.setItem(key,JSON.stringify(x));return true}
+ function settle(team,date,count){return summary(team,date,count)}
+ return {summary,spend,settle,period,budget,salary,key};
 })();

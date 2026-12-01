@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='swim-dynasty-shell-v2';
+const CACHE='swim-dynasty-shell-v3';
 const ASSETS=['./','index.html','en.html','training.zh.html','training.en.html','recruit.html','menu.css','recruit.css','coach-energy.js','coach-finance.js','dynasty-state.js','recruit.js','offline.js','saves.html','saves.js','save-manager.js','docs/design.zh.html','docs/design.en.html','docs/RECRUITING.zh.md','docs/RECRUITING.en.md'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('swim-dynasty-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
