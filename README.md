@@ -16,11 +16,29 @@ The initial save starts with a fictional team. To try importing, open **Packs**,
 
 Versioned offline packs can be attached to [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases). The data collection pipeline runs separately. This repository includes the game, its localization, design, and fictional demo.
 
-To update English UI copy, edit `tools/english.txt` and run `python3 tools/build_english.py` after changing the Chinese source page. The generated English page ships with the game.
+To update English UI copy, edit `tools/english.txt` and run `python3 tools/build_english.py` after changing the Chinese source page. The generated English training page ships with the game.
 
 ## Recruiting preview
 
 The main menu opens a bilingual recruiting dashboard with fictional demo data and optional local recruiting-data import. Training and recruiting saves are not yet linked. See [recruiting documentation](docs/RECRUITING.en.md) for the format and current scope. Collection code and raw snapshots are not published here.
+
+## Play with AI — or coach the team yourself
+
+Swim Dynasty can also be played with the help of an AI coding agent such as Claude Code or Codex.
+
+1. Clone the repository using the instructions above.
+2. Open the cloned project in your AI coding agent and provide a compatible season pack (or use the fictional demo).
+3. Ask the agent to inspect the game mechanics and pursue a coaching objective using the existing simulation.
+
+Example prompts:
+
+- "Take charge of Stanford's women's team and explore a three-year strategy to win the NCAA championship."
+- "Optimize weekly training and race lineups while keeping swimmer fatigue under control."
+- "Compare sprint-focused and balanced training strategies using the same starting data."
+
+The agent can inspect the source, experiment with training strategies, run available simulations, and explain its results. Ask it to keep the game rules unchanged and report assumptions or unsupported features. AI-assisted play currently uses an external coding agent, not a built-in AI integration; longer-term objectives may require features still on the roadmap.
+
+Prefer to make the decisions yourself? Play directly in the browser and build your own swimming dynasty.
 
 ## License
 
