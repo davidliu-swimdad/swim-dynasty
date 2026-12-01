@@ -281,3 +281,4 @@
 陆上|Dryland
 项目|Event
 教练建议|Coaching advice
+主菜单|Main menu

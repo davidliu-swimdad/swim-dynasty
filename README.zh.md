@@ -16,7 +16,11 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 后续可通过 [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases) 更新带版本的离线包。数据采集流程独立运行，仓库提供游戏代码、语言资源、设计和虚构演示数据。
 
-更新中文界面程序后，可以编辑 `tools/english.txt` 并运行 `python3 tools/build_english.py`，生成随游戏发布的英文页面。
+更新中文界面程序后，可以编辑 `tools/english.txt` 并运行 `python3 tools/build_english.py`，生成英文训练页面。
+
+## 招募试玩
+
+主菜单可进入双语招募看板，内置虚构数据；可导入本机招募数据文件。训练与招募存档暂不联动，详细格式和当前功能范围见[招募说明](docs/RECRUITING.zh.md)。采集代码和原始快照不进入仓库。
 
 ## 许可证
 

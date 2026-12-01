@@ -18,6 +18,10 @@ Versioned offline packs can be attached to [GitHub Releases](https://github.com/
 
 To update English UI copy, edit `tools/english.txt` and run `python3 tools/build_english.py` after changing the Chinese source page. The generated English page ships with the game.
 
+## Recruiting preview
+
+The main menu opens a bilingual recruiting dashboard with fictional demo data and optional local recruiting-data import. Training and recruiting saves are not yet linked. See [recruiting documentation](docs/RECRUITING.en.md) for the format and current scope. Collection code and raw snapshots are not published here.
+
 ## License
 
 The game code is licensed under [GNU AGPL v3.0](LICENSE). Offline data packs are distributed separately as release assets.
