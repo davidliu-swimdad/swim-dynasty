@@ -3,11 +3,13 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const data=new Map(),localStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
 const c=vm.createContext({window:{},localStorage});vm.runInContext(fs.readFileSync('coach-finance.js','utf8'),c);
 const f=c.window.CoachFinance;
-assert.equal(f.summary('stanford','2026-06-15',3,1200000,200000).remaining,390000);
+assert.equal(f.summary('stanford','2026-06-15',3,1200000,200000).remaining,285000);
 assert.equal(f.spend('stanford','2026-06-15','recruiting',50,3,1200000,200000),true);
-assert.equal(f.summary('stanford','2026-06-22',3,1200000,200000).remaining,389950);
+assert.equal(f.summary('stanford','2026-06-22',3,1200000,200000).remaining,284950);
 assert.equal(f.spend('stanford','2026-06-22','equipment',400000,3,1200000,200000),false);
-assert.equal(f.summary('texas','2026-06-15',3,1200000,200000).remaining,390000);
-assert.equal(f.summary('stanford','2027-06-15',3,1200000,200000).remaining,390000);
-assert.equal(f.summary('stanford','2027-06-15',3,1200000,200000,5000).remaining,395000);
+assert.equal(f.summary('texas','2026-06-15',3,1200000,200000).remaining,285000);
+assert.equal(f.summary('stanford','2027-06-15',3,1200000,200000).remaining,285000);
+assert.equal(f.summary('stanford','2027-06-15',3,1200000,200000,5000).remaining,290000);
+assert.equal(f.summary('stanford','2026-06-15',0).expenses.equipment,30000);assert.equal(f.summary('stanford','2026-06-15',0).expenses.travel,75000);
+assert.equal(f.spend('stanford','2026-06-15','travel',500,3,1200000,200000),true);assert.equal(f.summary('stanford','2026-06-15',3,1200000,200000).expenses.travel,75500);
 console.log('PASS common annual budget, salary, commitments, expenses, buffer and school isolation');
