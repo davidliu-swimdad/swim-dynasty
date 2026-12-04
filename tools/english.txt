@@ -153,6 +153,13 @@
 已结算|Scored
 本队当前没有可排阵和结算的比赛。完整离线包中的学校赛程不等于可模拟的比赛数据。若有独立比赛 ZIP，可在下方导入。|No meets are available to line up or simulate for this team. The complete offline bundle includes school schedules, which are separate from playable meet data. Import a separate meet ZIP below if available.
 球队赛程（仅供查看）|Team schedule (reference only)
+查看 2027–28 预测阵容|View projected 2027–28 rosters
+查看 2028 NCAA 决赛试算|View 2028 NCAA finals projection
+查看 2028–29 预测阵容|View projected 2028–29 rosters
+查看 2029 NCAA 决赛试算|View 2029 NCAA finals projection
+返回试算起点|Back to projection start
+独立跨季试算|Standalone multi-season projection
+这些按钮只切换预测视图，不推进或重置当前存档。|These controls only change the projection view; they do not advance or reset your game.
 选择比赛后即可排阵|Select a meet to set the lineup
 比赛包包含|Meet pack contains␠
 个项目。结算后可对照官方成绩| events. Score the meet to compare with official results

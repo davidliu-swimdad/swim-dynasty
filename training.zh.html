@@ -1128,8 +1128,8 @@ function renderNcaa(){
  const year=ncaaStage===0?2026:ncaaStage<=2?2027:2028;
  const teams=[...catalog.values()].map(pack=>ncaaRoster(pack,year));
  const titles=['2026–27 开档','2027–28 换季','2028 NCAA 女子游泳决赛试算','2028–29 换季','2029 NCAA 女子游泳决赛试算'];
- const buttons=['推进至 2027–28 赛季','举办 2028 NCAA 决赛','推进至 2028–29 赛季','举办 2029 NCAA 决赛','从开档重跑'];
- return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p>'+teams.length+
+ const buttons=['查看 2027–28 预测阵容','查看 2028 NCAA 决赛试算','查看 2028–29 预测阵容','查看 2029 NCAA 决赛试算','返回试算起点'];
+ return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p><strong>独立跨季试算</strong> · 这些按钮只切换预测视图，不推进或重置当前存档。</p><p>'+teams.length+
   ' 校 · 按年级推算离队，按届别推算秋季入队。决赛使用相应赛季秋季基准及已结算的夏训估计，接力用个人成绩估算。赛会不含跳水、资格筛选及预赛。</p>'+
   ([2,4].includes(ncaaStage)?ncaaFinal(teams):table(['学校','在队','入队（累计）','离队（累计）','年级待核对'],
   teams.map(t=>[esc(t.team),t.swimmers.length,esc(t.joined.join('、')),esc(t.departed.join('、')),esc(t.unknown.join('、'))])))+
