@@ -10,6 +10,8 @@
 - Recruiting: Stanford stayed selected; a prospect call consumed one hour and $50. Advancing in recruiting moved the training view to June 22, 2026.
 - Saves: exported in Chinese, canceled an import in a separate English save without replacing progress, then restored the team, date, 16-school catalog and prospect call. This did not cover a save with opponent AI successfully enabled.
 
+- Chromium mobile viewports at 320, 360, and 390 CSS pixels: before the fix, file pickers on Packs and Recruiting widened the page. After the fix, the full page fits the viewport while the recruiting table remains independently scrollable.
+
 ## Fixed here
 
 1. The English training page did not initialize: an ASCII apostrophe in the 2029 NCAA title terminated a single-quoted JavaScript string. Corrected the localization, added complete-bundle translations needed by the generator, and added syntax checks for both inline modules.
@@ -22,4 +24,4 @@
 - **P2: Short first-play scenario (UX).** The built-in demo requires 16 weekly advances before the first meet; advancing switches to the weekly report. Add a distinct start-one-week-before-the-meet scenario without changing a normal season or existing save. A new player should be able to choose training, set a lineup, and settle a meet in the opening week, with a clear return to the pending meet after advancing.
 - **P2: Weekly report needs a coaching summary (UX).** The first result defaults to the 50 free table, with training details collapsed. Clarify opening baseline versus weekly change, then surface swimmers who may need recovery, notable training changes, and the next meet. Keep results in the context of the simulation.
 
-Not covered: end-to-end offers and commitments, opponent AI persistence after a fix, all 16 teams individually, mobile, or other browsers.
+Not covered: end-to-end offers and commitments, opponent AI persistence after a fix, all 16 teams individually, physical mobile devices or other browsers.

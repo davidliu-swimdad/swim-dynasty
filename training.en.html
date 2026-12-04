@@ -6,7 +6,7 @@
 
 .group-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:12px 0}.group-grid label{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.group-grid button[aria-pressed=true],#groupControls button[aria-pressed=true],#planList button[aria-pressed=true]{background:#7f1931;color:white}.plan-table input[type=range]{width:clamp(105px,25vw,290px);accent-color:#7f1931;padding:0}.plan-table input[type=number]{width:76px}.plan-table small{display:block}.member-picker{margin-top:10px}.group-title{margin-top:15px}.plan-table td:first-child{white-space:normal;min-width:110px}
 
-[hidden]{display:none!important}button[aria-pressed=true]{background:#7f1931;color:#fff}.squad-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:14px}.squad{background:#f5efec;border:1px solid #dfd0cc;border-radius:10px;padding:10px;min-height:105px}.squad.over{outline:2px solid #7f1931}.athlete-card{background:#fff;border:1px solid #e5d9d6;border-radius:8px;margin:8px 0;padding:8px}.athlete-card>button{border:0;padding:2px 0;font-weight:700;text-align:left}.athlete-card small{display:block}.move{gap:5px;margin-top:5px}.move button{padding:1px 7px;font-size:13px}.focus-card{margin-top:14px}#eventTabs{gap:5px}#eventTabs button{font-size:14px;padding:5px 9px}.faster{color:#176348}.slower{color:#8c2337}
+[hidden]{display:none!important}button[aria-pressed=true]{background:#7f1931;color:#fff}.squad-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:14px}.squad{background:#f5efec;border:1px solid #dfd0cc;border-radius:10px;padding:10px;min-height:105px}.squad.over{outline:2px solid #7f1931}.athlete-card{background:#fff;border:1px solid #e5d9d6;border-radius:8px;margin:8px 0;padding:8px}.athlete-card>button{border:0;padding:2px 0;font-weight:700;text-align:left}.athlete-card small{display:block}.move{gap:5px;margin-top:5px}.move button{padding:1px 7px;font-size:13px}.focus-card{margin-top:14px}#eventTabs{gap:5px}#eventTabs button{font-size:14px;padding:5px 9px}input[type=file]{width:100%;max-width:100%;min-width:0}.faster{color:#176348}.slower{color:#8c2337}
 </style>
 </head><body>
 <nav style="padding: .7rem 1rem" aria-label="Language"><a href="./en.html">Main menu</a> · <a href="./training.zh.html" lang="zh-CN">中文</a> · <a href="./training.en.html" lang="en">English</a> · <a href="./docs/design.en.html">Design</a></nav>
@@ -316,7 +316,8 @@ const notify=text=>el('msg').textContent=text;
 const update=(message='')=>{render();remember().then(ok=>notify(ok?message:'Progress could not be saved. Changes apply to this page only.  '+message))};
 const raceEvents=new Set(['50 Free','100 Free','200 Free','500 Free','1650 Free','100 Back','200 Back','100 Breast','200 Breast','100 Fly','200 Fly','200 IM','400 IM']);
 const events=[...new Set(snapshot.results.map(p=>p.event))].filter(e=>raceEvents.has(e)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-let activeView='squads',activeAthlete=null,activeEvent=events[0];
+let activeView=location.hash==='#packs'?'packs':'squads',activeAthlete=null,activeEvent=events[0];
+if(activeView==='packs')history.replaceState(null,'',location.pathname+location.search);
 const table=(headers,rows)=>'<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 function render(){
  el('date').textContent=dateFor(game.week)+' · '+weekLabel(game.week+1);

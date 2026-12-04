@@ -10,9 +10,9 @@ cd swim-dynasty
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [English](http://127.0.0.1:8000/en.html) or [中文](http://127.0.0.1:8000/). Use the language links at the top to switch while keeping the same browser save. Use a recent Chromium browser for folder imports and ZIP decompression. Once cloned, the game and bundled demo run without internet access.
+Open [English](http://127.0.0.1:8000/en.html) or [中文](http://127.0.0.1:8000/). Use the language links at the top to switch while keeping the same browser save. Use a recent Chromium browser for folder imports and ZIP decompression. Once cloned, the game and bundled demo run without internet access. Keep the local server running and use the same host and port each time: browser saves belong to that address. Export a backup before switching browsers, profiles, or addresses.
 
-The initial save starts with a fictional team. For the 16-school preview, download `swim-dynasty-complete.zip` from the [latest release](https://github.com/davidliu-swimdad/swim-dynasty/releases/latest), open **Training and meets → Packs**, and choose **Import complete offline bundle**. Select the ZIP itself; the game verifies it and imports all 16 schools and the recruiting data. Choose a school's **Load season** button and start on June 15, 2026. You can also select the repository's `packs/` folder to load the fictional demo.
+The initial save starts with a fictional team. For the 16-school preview, download `swim-dynasty-complete.zip` from the [latest release](https://github.com/davidliu-swimdad/swim-dynasty/releases/latest), use **Import the 16-school offline bundle** on the home screen (or **Training and meets → Packs**), then choose **Import complete offline bundle**. Select the ZIP itself; the game verifies it and imports all 16 schools and the recruiting data. Choose a school's **Start this season** button and start on June 15, 2026. You can also select the repository's `packs/` folder to load the fictional demo.
 
 **Schedule vs. playable meets:** The complete bundle supplies school calendars and recruiting data. To set a lineup and simulate a meet, the school also needs compatible meet data. To try a playable meet without a separate meet ZIP, keep or return to the built-in fictional team, open **Meets → Demo Invitational**, use **AI auto lineup**, and advance weeks until the meet can be settled.
 
@@ -22,7 +22,7 @@ To update English UI copy, edit `tools/english.txt` and run `python3 tools/build
 
 ## Recruiting and saves
 
-The main menu opens a bilingual recruiting dashboard. Training and recruiting share the date, coaching hours and team budget; the **Game saves** page exports or restores progress and imported data together. After importing the complete bundle, enable opponent AI on the recruiting page to let other schools recruit as weeks advance. See the [recruiting documentation](docs/RECRUITING.en.md) for the current scope and assumptions.
+The main menu opens a bilingual recruiting dashboard. Training and recruiting share the date, coaching hours and team budget; the **Game saves** page exports or restores progress and imported data together. Live opponent AI is experimental. With the v0.3.0 full bundle it may hit Chromium’s storage quota when enabled; leave it off if you encounter that error. Manual recruiting remains playable. For now, use one game tab at a time to avoid stale recruiting state. See the [recruiting documentation](docs/RECRUITING.en.md) for the current scope and assumptions.
 
 The release dataset is a work in progress: the top 300 prospects each have at least three usable NCAA events, including some estimates converted from meter-course results. Some historical marks, identities, rosters and school details remain incomplete. Results retain recorded dates and verified relay lead-off markers; unverified relay legs are excluded from individual-event evaluation. Budgets, scholarships, decisions and simulations are game estimates, not statements of actual awards or commitments. Data collection code and raw snapshots are not published here.
 
