@@ -3,8 +3,12 @@
 window.Dynasty=(()=>{
  const key='swim-dynasty-unified-v1',start='2026-06-15';
  const schoolIds=['alabama','cal','florida','georgia','indiana','louisville','michigan','minnesota','nc-state','ohio-state','stanford','tennessee','texas','usc','virginia','wisconsin'];
- function load(){try{let x=JSON.parse(localStorage.getItem(key));if(x?.version===1)return x}catch{}return {version:1,date:start,schools:Object.fromEntries(schoolIds.map(id=>[id,{trained:[],rested:[]}]))}}
- function save(x){localStorage.setItem(key,JSON.stringify(x))}
+ // Compact repeated mark field names and strings while preserving every mark,
+ // date, relay flag and provenance field in the synchronous unified save.
+ function pack(x){let data=JSON.parse(JSON.stringify(x)),keys=[],values=[],keyMap=new Map(),valueMap=new Map();function index(map,list,v){if(!map.has(v)){map.set(v,list.length);list.push(v)}return map.get(v)}function walk(obj){if(!obj||typeof obj!=='object')return;for(const [k,v] of Object.entries(obj)){if(k==='marks'&&Array.isArray(v)){obj[k]={__packedMarks:1,rows:v.map(mark=>Object.entries(mark).flatMap(([name,value])=>[index(keyMap,keys,name),typeof value==='string'?'~'+index(valueMap,values,value):value]))}}else walk(v)}}walk(data);if(keys.length)data.__marksDictionary={version:1,keys,values};return data}
+ function unpack(data){let dict=data.__marksDictionary;if(!dict)return data;if(dict.version!==1||!Array.isArray(dict.keys)||!Array.isArray(dict.values))throw Error('Unsupported saved marks encoding');function walk(obj){if(!obj||typeof obj!=='object')return;for(const [k,v] of Object.entries(obj)){if(k==='marks'&&v?.__packedMarks===1){obj[k]=v.rows.map(row=>{let mark={};for(let i=0;i<row.length;i+=2){let value=row[i+1];mark[dict.keys[row[i]]]=typeof value==='string'&&/^~\d+$/.test(value)?dict.values[Number(value.slice(1))]:value}return mark})}else if(k!=='__marksDictionary')walk(v)}}walk(data);delete data.__marksDictionary;return data}
+ function load(){try{let x=JSON.parse(localStorage.getItem(key));if(x?.version===1)return unpack(x)}catch{}return {version:1,date:start,schools:Object.fromEntries(schoolIds.map(id=>[id,{trained:[],rested:[]}]))}}
+ function save(x){localStorage.setItem(key,JSON.stringify(pack(x)))}
  function rest(date){let y=Number(date.slice(0,4)),d=new Date(Date.UTC(y,7,24,12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);let first=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+7);return date===first||date===d.toISOString().slice(0,10)}
  function summer(date){return date.slice(5)>='06-15'&&date.slice(5)<'09-14'}
  function hash(id){let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
