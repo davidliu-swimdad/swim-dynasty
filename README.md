@@ -12,15 +12,19 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open [English](http://127.0.0.1:8000/en.html) or [中文](http://127.0.0.1:8000/). Use the language links at the top to switch while keeping the same browser save. Use a recent Chromium browser for folder imports and ZIP decompression. Once cloned, the game and bundled demo run without internet access.
 
-The initial save starts with a fictional team. To try importing, open **Packs**, select the repository’s `packs/` folder, choose a start date, and load the demo season. To import school data, select a folder containing individual season ZIPs. Extract an outer multi-school ZIP first and keep the individual ZIPs intact. Each school with a compatible season pack can be opened separately.
+The initial save starts with a fictional team. For the 16-school preview, download `swim-dynasty-complete.zip` from the [latest release](https://github.com/davidliu-swimdad/swim-dynasty/releases/latest), open **Training and meets → Packs**, and choose **Import complete offline bundle**. Select the ZIP itself; the game verifies it and imports all 16 schools and the recruiting data. Choose a school's **Load season** button and start on June 15, 2026. You can also select the repository's `packs/` folder to load the fictional demo.
 
 Versioned offline packs can be attached to [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases). The data collection pipeline runs separately. This repository includes the game, its localization, design, and fictional demo.
 
 To update English UI copy, edit `tools/english.txt` and run `python3 tools/build_english.py` after changing the Chinese source page. The generated English training page ships with the game.
 
-## Recruiting preview
+## Recruiting and saves
 
-The main menu opens a bilingual recruiting dashboard with fictional demo data and optional local recruiting-data import. Training and recruiting saves are not yet linked. See [recruiting documentation](docs/RECRUITING.en.md) for the format and current scope. Collection code and raw snapshots are not published here.
+The main menu opens a bilingual recruiting dashboard. Training and recruiting share the date, coaching hours and team budget; the **Unified save** page exports or restores progress and imported data together. After importing the complete bundle, enable opponent AI on the recruiting page to let other schools recruit as weeks advance. See the [recruiting documentation](docs/RECRUITING.en.md) for the current scope and assumptions.
+
+The release dataset is a work in progress: the top 300 prospects each have at least three usable NCAA events, including some estimates converted from meter-course results. Some historical marks, identities, rosters and school details remain incomplete. Results retain recorded dates and verified relay lead-off markers; unverified relay legs are excluded from individual-event evaluation. Budgets, scholarships, decisions and simulations are game estimates, not statements of actual awards or commitments. Data collection code and raw snapshots are not published here.
+
+To test the JavaScript game rules locally, run `for f in tests/*.test.js; do node "$f" || break; done` with Node.js installed. For an AI tester, ask it to clone the project, download the release bundle, serve the game locally, import the single ZIP, and report reproducible findings without changing the game rules.
 
 ## Play with AI — or coach the team yourself
 

@@ -1,0 +1,6 @@
+'use strict';
+const assert=require('assert'),{run}=require('../recruit-ai.js');
+const schools=Array.from({length:16},(_,i)=>({id:'s'+i,name:i===0?'Stanford':i===1?'Virginia':'School '+i}));
+const people=Array.from({length:100},(_,i)=>({id:'p'+i,name:'Candidate '+i,ranking2028:i+1,marks:[{event:'100 Free',seconds:45+i/50,date:'2026-03-01',course:'SCY'}]}));
+const data={schools,people,schoolCosts:{}},base=Object.fromEntries(schools.map(s=>[s.id,{remaining26:100000,remaining27:s.id==='s0'?-100:100000,years:{2028:300000,2029:300000,2030:300000,2031:300000},pool:300000,gaps:{'100 Free':[55,55,55,55]},capacity:190}]));
+const a=run(data,base,{seed:42,budget:2000000,mode:'depth'});assert.deepStrictEqual(a,run(data,base,{seed:42,budget:2000000,mode:'depth'}));let seen=new Set(),visits={};for(const t of Object.values(a.teams)){assert(t.remaining26>=0);assert(t.years[2028]>=0);for(const c of t.commitments){assert(!seen.has(c.person));seen.add(c.person);if(t.id==='s0')assert.equal(c.percent,0)}for(const v of t.visits){visits[v.person]??=[];visits[v.person].push(v.date)}}for(const list of Object.values(visits)){assert(list.length<=5);assert.equal(new Set(list).size,list.length)}console.log('recruit-ai tests passed');
