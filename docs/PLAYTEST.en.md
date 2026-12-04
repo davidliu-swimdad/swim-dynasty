@@ -39,3 +39,7 @@ An existing offline cache could keep serving pre-merge pages after a normal onli
 - **P2: Weekly report needs a coaching summary (UX).** The first result defaults to the 50 free table, with training details collapsed. Clarify opening baseline versus weekly change, then surface swimmers who may need recovery, notable training changes, and the next meet. Keep results in the context of the simulation.
 
 Not covered: end-to-end offers and commitments, cross-browser UI restore with opponent AI, all 16 teams individually, mobile, or other browsers.
+
+## Cross-page recruiting regression
+
+With a new Chromium save and opponent AI off, advancing Training from June 15 to June 22 formerly let an already-open Recruiting dialog charge and log a call on June 15. The open page now blocks the call and tells the player to refresh; the same call after refresh is recorded on June 22. With opponent AI on and the complete v0.3.0 bundle, the Chinese Recruiting page also blocked a stale visit attempt after Training advanced. After refresh, Recruiting could advance the week normally. A Stanford save exported in Chinese was restored in a clean English profile with its date, school, and opponent AI intact. The English demo auto-lineup also settled after switching to Chinese on October 5.

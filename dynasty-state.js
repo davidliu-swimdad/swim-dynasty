@@ -18,6 +18,9 @@ window.Dynasty=(()=>{
  function recordRecruitVisit(person,date,school){let x=load();x.recruitVisits??={};let v=x.recruitVisits[person]??=[];x.recruitVisits[person]=v.filter(a=>a.school!==school);x.recruitVisits[person].push({school,date});save(x)}
  function recruitsAt(team,date){return Object.values(load().commitments?.[team]||{}).filter(p=>p.committedOn<=date&&p.entryDate<=date&&(Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0))-p.entryYear<4)}
  function enroll(x,date){for(const [id,people] of Object.entries(x.commitments||{})){let t=x.schools[id]??={trained:[],rested:[]};t.athletes??={};for(const p of Object.values(people)){if(p.entryDate>date||p.committedOn>date||t.athletes[p.id])continue;t.athletes[p.id]={id:p.id,name:p.name,entryDate:p.entryDate,fatigue:10+hash(p.id)%11,history:[]}}}}
+ // Recruiting only needs the shared date and school to reject stale actions.
+ // Do not expand the full marks dictionary just to check a tab's context.
+ function calendarStamp(){try{const x=JSON.parse(localStorage.getItem(key));if(x?.version===1)return JSON.stringify([x.date||start,x.activeSchool||null])}catch{}return JSON.stringify([start,null])}
  function state(){return load()}
  function selectSchool(id){let x=load();x.activeSchool=String(id||'demo').replace(/-w-2026$/,'');save(x)}
  function syncDate(date){let x=load();if(date&&date>x.date){x.date=date;save(x)}return x.date}
@@ -26,5 +29,5 @@ window.Dynasty=(()=>{
  function summerWeeks(id,before){let team=load().schools[id];return (team?.trained||[]).filter(d=>!before||d<before).length}
  function factor(id,before){return Math.max(.97,1-.0002*summerWeeks(id,before))}
  function athleteFactor(id,athlete,before){let a=load().schools[id]?.athletes?.[athlete];if(!a)return 1;return Math.max(.97,1-a.history.filter(h=>!before||h.date<before).reduce((sum,h)=>sum+h.delta,0))}
- return {state,selectSchool,syncDate,advance,configureRecruitAI,recordRecruitVisit,rest,summerWeeks,factor,athleteFactor,register,commit,recruitsAt,start,key};
+ return {state,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,recordRecruitVisit,rest,summerWeeks,factor,athleteFactor,register,commit,recruitsAt,start,key};
 })();
