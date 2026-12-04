@@ -51,3 +51,5 @@ Prefer to make the decisions yourself? Play directly in the browser and build yo
 ## License
 
 The game code is licensed under [GNU AGPL v3.0](LICENSE). Offline data packs are distributed separately as release assets.
+
+For a quick start, choose **One-week match demo** in the main menu. It uses a separate demo save; plan training and the lineup, advance one week, and settle the fictional meet.
