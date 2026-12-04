@@ -25,6 +25,14 @@ On baseline `a23cb01`, using the full bundle and default training without live o
 
 The standalone 2029 swimming-only projection displayed 16 schools and 18 events. After the weekly run the top three were Virginia 498.5, Texas 422.5, Stanford 376.5; at opening the same teams led with 489, 416, and 382. These are **projection outputs**, not a championship played from the save: Stanford's Meets page still had no playable NCAA meet. Do not interpret the totals as a prediction of the actual 2029 championship.
 
+## Post-merge browser regression (PR #5)
+
+On `2adb764`, an already-open second recruiting tab correctly rejected a call after the other recruiting tab changed the save. Training reset preserved the shared date through reload. Stanford showed 22 trainable swimmers on September 18, 2027 and still showed 22 after reload.
+
+A different cross-page case still needs work: with live opponent AI off, advancing Training from June 15 to June 22 did not invalidate an open Recruiting tab. Its next call was logged on June 15. Refresh an existing Recruiting tab after advancing Training before making decisions.
+
+An existing offline cache could keep serving pre-merge pages after a normal online visit. The offline shell version was bumped. Reopen while the local server is running before going offline; no save reset is required.
+
 ## Codex follow-up
 
 - **P2: Short first-play scenario (UX).** The built-in demo requires 16 weekly advances before the first meet; advancing switches to the weekly report. Add a distinct start-one-week-before-the-meet scenario without changing a normal season or existing save. A new player should be able to choose training, set a lineup, and settle a meet in the opening week, with a clear return to the pending meet after advancing.
