@@ -320,3 +320,4 @@
 清空训练与比赛进度？共享日期和招募进度将保留。|Reset training and meet progress? The shared date and recruiting progress will be kept.
 训练进度已重置，共享日期和招募进度已保留。|Training progress reset; the shared date and recruiting progress were kept.
 重置训练|Reset training
+赛前一周试玩：先安排训练和比赛阵容，再推进一周结算比赛。试玩与正式存档分开。|One-week demo: plan training and your lineup, then advance a week to race. This demo is separate from your main save.
