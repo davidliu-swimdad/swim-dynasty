@@ -43,3 +43,11 @@ Not covered: end-to-end offers and commitments, cross-browser UI restore with op
 ## Cross-page recruiting regression
 
 With a new Chromium save and opponent AI off, advancing Training from June 15 to June 22 formerly let an already-open Recruiting dialog charge and log a call on June 15. The open page now blocks the call and tells the player to refresh; the same call after refresh is recorded on June 22. With opponent AI on and the complete v0.3.0 bundle, the Chinese Recruiting page also blocked a stale visit attempt after Training advanced. After refresh, Recruiting could advance the week normally. A Stanford save exported in Chinese was restored in a clean English profile with its date, school, and opponent AI intact. The English demo auto-lineup also settled after switching to Chinese on October 5.
+
+## Recruiting playtest: three coaching perspectives
+
+Using Chromium and the 16-school v0.3.0 bundle on main after the one-week demo merge, we switched between Stanford, Virginia and Minnesota. Each school charged its own hours and operating budget for calls. Virginia and Minnesota could visit the same prospect on different Saturdays and make offers only after their own visit; attempting the same weekend was correctly rejected.
+
+On the baseline, a discarded Stanford decision could be retried in the same week after reload, and Virginia could still pay to call the recruit after she committed to Stanford. The proposed fix retains the last request week across reloads and displays and blocks already-resolved prospects. Verified that a request can succeed the following week and that going back to Virginia in Chinese cannot charge for the committed recruit.
+
+A separate main-branch change calculates team gaps once for each search render and defaults the visit picker to the next in-window Saturday. In this test, a search plus clear took about 380–615 ms before the change and 60–80 ms after it. This is a local Chromium measurement, not a cross-device benchmark. The picker default is not a guarantee of an available slot with the prospect.
