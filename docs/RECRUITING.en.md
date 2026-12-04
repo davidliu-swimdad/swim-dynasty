@@ -36,3 +36,5 @@ There is no fixed season-wide limit on the number of visits a school may host; w
 
 Individual-event needs are limited to NCAA championship events. A returning swimmer or 2027 entrant replaces one departing swimmer when their time is within 3%; larger performance losses remain needs. The 3% is a tunable game assumption, and commitments and pending offers reserve matching needs. Relay needs are not yet modeled separately.
 Verified relay lead-off times retain their relay marker and can be used for individual-event evaluation. Relay splits without a verified lead-off remain excluded from individual times.
+
+The **This week** panel lists offers expiring within seven days, completed visits to review for an offer, and prospects needing a second call. Open a name to take an action; resolved prospects are excluded.
