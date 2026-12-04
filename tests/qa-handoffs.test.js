@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const recruit=fs.readFileSync('recruit.js','utf8');
+const guard=recruit.match(/function currentTab\(\)\{.*?return false\}/)[0];
+let value='old',message='',charges=0;const tab={localStorage:{getItem:()=>value},storage:'save',savedRevision:'old',fail:(zh,en)=>message=en};vm.createContext(tab);vm.runInContext(guard,tab);
+assert.equal(tab.currentTab(),true);value='new';if(tab.currentTab())charges++;assert.equal(charges,0);assert.match(message,/another tab/);
+assert.match(recruit,/let action=e\.target\.dataset\.action;if\(!action\|\|!currentTab\(\)\)return;/);
+const html=fs.readFileSync('training.zh.html','utf8');
+const add=html.slice(html.indexOf('function addEnrolledRecruits(date){'),html.indexOf('\nfunction catchUpTraining(){'));
+const snapshot={id:'stanford',name:'Stanford',commitments:[{athleteId:'a',name:'A',entryYear:2027,openingEvidence:{marks:[{event:'100 Free',seconds:50,date:'2026-01-01',course:'SCY',relay:true,relayLeadOff:true},{event:'100 Fly',seconds:55,date:'2028-01-01',course:'SCY'}]}},{athleteId:'b',name:'B',entryYear:2028,openingEvidence:{marks:[]}}],results:[]};
+const ctx={snapshot,roster:[],ids:[],names:{},nameById:{},coachEvidence:{},coachEvents:new Set(['100 Free']),eventMedians:{},raceEvents:new Set(['100 Free']),events:[],game:{athletes:{},affinities:{},training:{assignment:{}}},Dynasty:{recruitsAt:()=>[]},stats:['speed'],skills:[],rand:()=>50,pair:(a,b)=>a+':'+b};vm.createContext(ctx);vm.runInContext(add,ctx);ctx.addEnrolledRecruits('2027-08-31');assert.equal(ctx.ids.length,0);ctx.addEnrolledRecruits('2027-09-18');assert.equal(ctx.ids.length,1);assert.equal(ctx.ids[0],'fixed-a');assert.equal(ctx.snapshot.results.length,1);assert.equal(ctx.snapshot.results[0].relayLeadOff,true);ctx.addEnrolledRecruits('2027-09-18');assert.equal(ctx.ids.length,1);assert.equal(ctx.snapshot.results.length,1);
+assert.match(html,/game\.week=Math\.max\(0,Math\.ceil\(\(Date\.parse\(Dynasty\.state\(\)\.date\)/);
+console.log('PASS stale recruiting actions are blocked and fixed 2027 entrants join once with dated lead-off marks');

@@ -310,3 +310,6 @@
 正在保存招募数据…|Saving recruiting data…
 正在保存球队数据…|Saving school data…
 完整数据包导入完成：16 校和招募数据。|Complete bundle imported: 16 schools and recruiting data.
+清空训练与比赛进度？共享日期和招募进度将保留。|Reset training and meet progress? The shared date and recruiting progress will be kept.
+训练进度已重置，共享日期和招募进度已保留。|Training progress reset; the shared date and recruiting progress were kept.
+重置训练|Reset training
