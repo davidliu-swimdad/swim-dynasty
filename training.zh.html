@@ -12,7 +12,7 @@
 <nav style="padding: .7rem 1rem" aria-label="Language"><a href="./index.html">主菜单</a> · <a href="./training.zh.html" lang="zh-CN">中文</a> · <a href="./training.en.html" lang="en">English</a> · <a href="./docs/design.zh.html">设计文档</a></nav>
 <header><p id="teamTitle">SWIM DYNASTY DEMO</p><h1>Swim Dynasty</h1><p id="seasonTitle">2026–27 女队 · 泳池 / 训练计划</p></header>
 <main>
-<div class="panel row"><strong id="date" class="date"></strong><button class="primary" id="advance">推进一周</button><button id="reset">重开存档</button><small>训练结算消耗教练体力</small><strong id="coachEnergy"></strong></div>
+<div class="panel row"><strong id="date" class="date"></strong><button class="primary" id="advance">推进一周</button><button id="reset">重置训练</button><small>训练结算消耗教练体力</small><strong id="coachEnergy"></strong></div>
 <div id="msg" role="status"></div>
 <nav id="views" class="row" aria-label="泳池页面"><button data-view="squads">分组</button><button data-view="training">泳池训练</button><button data-view="dryland">陆上训练</button><button data-view="weekly">周报</button><button data-view="meet">比赛</button><button data-view="packs">数据包</button></nav>
 <section class="panel" id="squads"><h2>编组</h2><div id="groupControls"></div><div id="board"></div><div id="profile"></div></section>
@@ -111,6 +111,7 @@ function addPlan(game,p){
 function upgradeSeason(game){
  for(const id of ids){
   const a=game.athletes[id];
+  if(!a)continue;
   a.current.form??=clamp(65+game.week*1.7,65,90);
   for(const result of snapshot.results.filter(r=>r.id===id)){
    if(!a.base.pb.some(p=>p.event===result.event))a.base.pb.push(result);
@@ -370,13 +371,14 @@ function removeGraduated(date){
  for(let i=roster.length-1;i>=0;i--){const a=roster[i];if(a.entryDate){if(year-Number(a.entryDate.slice(0,4))<4)continue}else{const grade=grades[a.year];if(!grade)continue;const limit=grade===5?5:decisions[a.id]?.retention==='retain'?5:4;if(grade+year-2026<=limit)continue;}roster.splice(i,1);const n=ids.indexOf(a.id);if(n>=0)ids.splice(n,1);if(game.training?.assignment)delete game.training.assignment[a.id]}
 }
 function addEnrolledRecruits(date){
- for(const p of Dynasty.recruitsAt(snapshot.id,date)){
-  if(ids.includes(p.id))continue;
+ const fixed=(snapshot.commitments||[]).filter(p=>p.entryYear===2027&&date>=p.entryYear+'-09-01'&&Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0)-p.entryYear<4).map(p=>({id:'fixed-'+p.athleteId,name:p.name,entryDate:p.entryYear+'-09-01',marks:(p.openingEvidence?.marks||[]).filter(m=>m.date&&m.date<=date&&(!m.relay||m.relayLeadOff)&&!m.flag&&m.course==='SCY'&&Number.isFinite(m.seconds)&&m.seconds>0)}));
+ for(const p of [...fixed,...Dynasty.recruitsAt(snapshot.id,date)]){
+  if(ids.includes(p.id)||roster.some(a=>a.name.toLowerCase()===p.name.toLowerCase()))continue;
   const athlete={id:p.id,name:p.name,discipline:'swimming',year:'Freshman',entryDate:p.entryDate};roster.push(athlete);ids.push(p.id);names[p.id]=p.name;nameById[p.id]=p.name;
   const marks=(p.marks||[]).map(m=>({...m,id:p.id}));snapshot.results.push(...marks);coachEvidence[p.id]=marks.filter(m=>coachEvents.has(m.event)).map(m=>({...m,relative:m.seconds/(eventMedians[m.event]||m.seconds),stroke:m.event.split(' ')[1]})).sort((a,b)=>a.relative-b.relative);
   for(const m of marks)if(raceEvents.has(m.event)&&!events.includes(m.event))events.push(m.event);
   if(!game.athletes[p.id]){game.athletes[p.id]={base:{pb:marks,endurance:50,speed:50,technique:50,stroke:{}},talent:{adaptation:Object.fromEntries(stats.map(k=>[k,rand(75,125)/100])),personality:null},current:{fatigue:rand(10,25),morale:rand(55,75),loyalty:rand(65,85),form:65},skills:Object.fromEntries(skills.map(s=>[s,{unlocked:false,progress:0}])),identity:{team:snapshot.name??'Swim Dynasty Demo',role:'队员',coachAffinity:rand(35,80),aspirations:[]}};for(const other of ids)if(other!==p.id)game.affinities[pair(p.id,other)]=rand(35,80)}
-  if(game.training)game.training.assignment[p.id]=0;
+  if(game.training)game.training.assignment[p.id]??=0;
  }
 }
 function catchUpTraining(){
@@ -398,7 +400,7 @@ el('advance').onclick=()=>{
 };
 el('views').onclick=e=>{const b=e.target.closest('[data-view]');if(b){activeView=b.dataset.view;render()}};
 el('eventTabs').onclick=e=>{const b=e.target.closest('[data-event]');if(b){activeEvent=b.dataset.event;renderWeekly()}};
-el('reset').onclick=()=>{if(confirm('清空 P0 训练与比赛进度？')){game=newSave();selectedGroup=0;activeView='squads';activeAthlete=null;update('已开启新存档。')}};
+el('reset').onclick=()=>{if(confirm('清空训练与比赛进度？共享日期和招募进度将保留。')){game=newSave();game.week=Math.max(0,Math.ceil((Date.parse(Dynasty.state().date)-Date.parse(start))/604800000));removeGraduated(dateFor(game.week));addEnrolledRecruits(dateFor(game.week));selectedGroup=0;activeView='squads';activeAthlete=null;update('训练进度已重置，共享日期和招募进度已保留。')}};
 const defaultGroup=()=>({stroke:'mixed',load:Object.fromEntries(Object.keys(types).map(k=>[k,0]))});
 const captains=['Chris','副教练 1','副教练 2'];
 const quickDrills=[...mainDrills,'kick','pace'];
