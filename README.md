@@ -1,6 +1,6 @@
 # Swim Dynasty
 
-[中文](README.zh.md) · [Game design](docs/design.en.html)
+[中文](README.zh.md) · [Game design](docs/design.en.html) · [Playtest notes](docs/PLAYTEST.en.md)
 
 Swim Dynasty is an offline college swimming coaching game. Assign training groups, plan pool and dryland sessions, advance weekly, and build race lineups.
 
@@ -14,13 +14,15 @@ Open [English](http://127.0.0.1:8000/en.html) or [中文](http://127.0.0.1:8000/
 
 The initial save starts with a fictional team. For the 16-school preview, download `swim-dynasty-complete.zip` from the [latest release](https://github.com/davidliu-swimdad/swim-dynasty/releases/latest), open **Training and meets → Packs**, and choose **Import complete offline bundle**. Select the ZIP itself; the game verifies it and imports all 16 schools and the recruiting data. Choose a school's **Load season** button and start on June 15, 2026. You can also select the repository's `packs/` folder to load the fictional demo.
 
+**Schedule vs. playable meets:** The complete bundle supplies school calendars and recruiting data. To set a lineup and simulate a meet, the school also needs compatible meet data. To try a playable meet without a separate meet ZIP, keep or return to the built-in fictional team, open **Meets → Demo Invitational**, use **AI auto lineup**, and advance weeks until the meet can be settled.
+
 Versioned offline packs can be attached to [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases). The data collection pipeline runs separately. This repository includes the game, its localization, design, and fictional demo.
 
 To update English UI copy, edit `tools/english.txt` and run `python3 tools/build_english.py` after changing the Chinese source page. The generated English training page ships with the game.
 
 ## Recruiting and saves
 
-The main menu opens a bilingual recruiting dashboard. Training and recruiting share the date, coaching hours and team budget; the **Unified save** page exports or restores progress and imported data together. After importing the complete bundle, enable opponent AI on the recruiting page to let other schools recruit as weeks advance. See the [recruiting documentation](docs/RECRUITING.en.md) for the current scope and assumptions.
+The main menu opens a bilingual recruiting dashboard. Training and recruiting share the date, coaching hours and team budget; the **Game saves** page exports or restores progress and imported data together. After importing the complete bundle, enable opponent AI on the recruiting page to let other schools recruit as weeks advance. See the [recruiting documentation](docs/RECRUITING.en.md) for the current scope and assumptions.
 
 The release dataset is a work in progress: the top 300 prospects each have at least three usable NCAA events, including some estimates converted from meter-course results. Some historical marks, identities, rosters and school details remain incomplete. Results retain recorded dates and verified relay lead-off markers; unverified relay legs are excluded from individual-event evaluation. Budgets, scholarships, decisions and simulations are game estimates, not statements of actual awards or commitments. Data collection code and raw snapshots are not published here.
 

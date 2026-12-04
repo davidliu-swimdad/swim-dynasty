@@ -1,6 +1,6 @@
 # Swim Dynasty
 
-[English](README.md) · [游戏设计](docs/design.zh.html)
+[English](README.md) · [游戏设计](docs/design.zh.html) · [试玩测试](docs/PLAYTEST.zh.md)
 
 Swim Dynasty 是一款离线大学游泳经营游戏。你可以为队员编组、安排泳池与陆上训练、推进周回合并设置比赛阵容。
 
@@ -13,6 +13,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 打开 [中文](http://127.0.0.1:8000/) 或 [English](http://127.0.0.1:8000/en.html)。页面顶部可以切换语言，两种语言共用同一个浏览器存档。建议使用新版 Chromium 浏览器，以支持目录导入和 ZIP 解压。克隆完成后，游戏与演示数据可断网运行。
 
 首次试玩使用虚构队伍。要体验 16 校数据，请从[最新 Release](https://github.com/davidliu-swimdad/swim-dynasty/releases/latest) 下载 `swim-dynasty-complete.zip`，打开「训练与比赛 → 数据包」，选择「导入完整离线包」，直接选中这个 ZIP。游戏会校验并导入 16 校及招募数据；再选择学校的「进入该赛季」，从 2026 年 6 月 15 日开档。也可以选择本仓库的 `packs/` 目录，载入虚构演示赛季。
+
+**赛程与可模拟比赛不同。** 完整包包含学校赛程和招募数据；排阵和结算具体比赛还需要匹配的比赛数据。不另导入比赛 ZIP 也能体验：保留或返回内置虚构队伍，打开「比赛 → Demo Invitational」，用「AI 自动排阵」，再推进周回合至可结算。
 
 后续可通过 [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases) 更新带版本的离线包。数据采集流程独立运行，仓库提供游戏代码、语言资源、设计和虚构演示数据。
 

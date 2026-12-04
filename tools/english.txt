@@ -151,7 +151,8 @@
 成绩或分段校验失败|Invalid results or splits
 有选手缺少项目成绩|A swimmer has no baseline for this event
 已结算|Scored
-当前球队没有可用比赛包。可在数据包标签选择目录，或在下方导入|No meets for this team. Select a folder on the Packs tab or import a meet below
+本队当前没有可排阵和结算的比赛。完整离线包中的学校赛程不等于可模拟的比赛数据。若有独立比赛 ZIP，可在下方导入。|No meets are available to line up or simulate for this team. The complete offline bundle includes school schedules, which are separate from playable meet data. Import a separate meet ZIP below if available.
+球队赛程（仅供查看）|Team schedule (reference only)
 选择比赛后即可排阵|Select a meet to set the lineup
 比赛包包含|Meet pack contains␠
 个项目。结算后可对照官方成绩| events. Score the meet to compare with official results
@@ -291,7 +292,7 @@
 工资预算余额|Payroll budget remaining
 本周教练工时不足，无法推进训练。|Not enough coaching hours to advance training.
 决赛使用相应赛季秋季基准及已结算的夏训估计，接力用个人成绩估算。赛会不含跳水、资格筛选及预赛。|Finals use the relevant autumn baseline and completed summer training estimates; relays use individual times. Diving, qualification and preliminaries are excluded.
-2029 NCAA 女子游泳决赛试算|2029 NCAA Women's Swimming Finals Projection
+2029 NCAA 女子游泳决赛试算|2029 NCAA Women’s Swimming Finals Projection
 举办 2029 NCAA 决赛|Run 2029 NCAA Finals
 个|␠
 成绩估算|estimated times
@@ -302,5 +303,10 @@
 资格筛选及预赛|qualification and preliminaries
 赛会不含跳水|The meet excludes diving
 扣除助教工资后的预算（奖学金待招募页核算）|Budget after assistant pay (scholarships calculated on recruiting page)
-2029 NCAA 女子游泳决赛试算|2029 NCAA Women's Swimming Finals Projection
+2029 NCAA 女子游泳决赛试算|2029 NCAA Women’s Swimming Finals Projection
 举办 2029 NCAA 决赛|Run 2029 NCAA Finals
+导入完整离线包|Import complete offline bundle
+正在读取和校验数据包…|Reading and verifying bundle…
+正在保存招募数据…|Saving recruiting data…
+正在保存球队数据…|Saving school data…
+完整数据包导入完成：16 校和招募数据。|Complete bundle imported: 16 schools and recruiting data.

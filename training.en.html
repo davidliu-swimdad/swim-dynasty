@@ -747,7 +747,8 @@ function renderMeet(){
   const key=meetKey(b),selected=m&&meetKey(m.bundle)===key;
   const saved=selected?m:game.meetLibrary?.[key];
   return '<button data-meet-choice="'+i+'" aria-pressed="'+Boolean(selected)+'">'+esc(b.meet.date)+' · '+esc(b.meet.name)+(saved?.settled?' · Scored':'')+'</button>';
- }).join('')+'</div>':'<p>No meets for this team. Select a folder on the Packs tab or import a meet below ZIP. </p>';
+ }).join('')+'</div>':'<p>No meets are available to line up or simulate for this team. The complete offline bundle includes school schedules, which are separate from playable meet data. Import a separate meet ZIP below if available.</p>'
+  +(snapshot.schedule?.length?'<h3>Team schedule (reference only)</h3>'+table(['Date','Meet'],snapshot.schedule.map(item=>[esc(item.date),esc(item.name)])):'');
  if(!m){el('meetBody').innerHTML='<p class="muted">Select a meet to set the lineup. </p>';return}
  const b=m.bundle,e=b.events.find(item=>item.id===meetEvent)??b.events[0];
  meetEvent=e.id;
@@ -1125,7 +1126,7 @@ function renderNcaa(){
  if(snapshot.id&&!catalog.has(snapshot.id))catalog.set(snapshot.id,snapshot);
  const year=ncaaStage===0?2026:ncaaStage<=2?2027:2028;
  const teams=[...catalog.values()].map(pack=>ncaaRoster(pack,year));
- const titles=['2026–27 Start','2027–28 Season transition','2028 NCAA Women’s Swimming Finals Projection','2028–29 Season transition','2029 NCAA Women's Swimming Finals Projection'];
+ const titles=['2026–27 Start','2027–28 Season transition','2028 NCAA Women’s Swimming Finals Projection','2028–29 Season transition','2029 NCAA Women’s Swimming Finals Projection'];
  const buttons=['Advance to  2027–28 Season','Run  2028 NCAA Finals','Advance to  2028–29 Season','Run 2029 NCAA Finals','Restart projection'];
  return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p>'+teams.length+
   '  schools · Departures follow class year and recruits join in the fall. Finals use the relevantSeasonautumn baseline andScored summer training estimates, relaysUse   swimmersestimated times. The meet excludes diving, qualification and preliminaries. </p>'+

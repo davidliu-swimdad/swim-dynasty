@@ -747,7 +747,8 @@ function renderMeet(){
   const key=meetKey(b),selected=m&&meetKey(m.bundle)===key;
   const saved=selected?m:game.meetLibrary?.[key];
   return '<button data-meet-choice="'+i+'" aria-pressed="'+Boolean(selected)+'">'+esc(b.meet.date)+' · '+esc(b.meet.name)+(saved?.settled?' · 已结算':'')+'</button>';
- }).join('')+'</div>':'<p>当前球队没有可用比赛包。可在数据包标签选择目录，或在下方导入 ZIP。</p>';
+ }).join('')+'</div>':'<p>本队当前没有可排阵和结算的比赛。完整离线包中的学校赛程不等于可模拟的比赛数据。若有独立比赛 ZIP，可在下方导入。</p>'
+  +(snapshot.schedule?.length?'<h3>球队赛程（仅供查看）</h3>'+table(['日期','比赛'],snapshot.schedule.map(item=>[esc(item.date),esc(item.name)])):'');
  if(!m){el('meetBody').innerHTML='<p class="muted">选择比赛后即可排阵。</p>';return}
  const b=m.bundle,e=b.events.find(item=>item.id===meetEvent)??b.events[0];
  meetEvent=e.id;
