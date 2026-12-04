@@ -1130,8 +1130,8 @@ function renderNcaa(){
  const year=ncaaStage===0?2026:ncaaStage<=2?2027:2028;
  const teams=[...catalog.values()].map(pack=>ncaaRoster(pack,year));
  const titles=['2026–27 Start','2027–28 Season transition','2028 NCAA Women’s Swimming Finals Projection','2028–29 Season transition','2029 NCAA Women’s Swimming Finals Projection'];
- const buttons=['Advance to  2027–28 Season','Run  2028 NCAA Finals','Advance to  2028–29 Season','Run 2029 NCAA Finals','Restart projection'];
- return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p>'+teams.length+
+ const buttons=['View projected 2027–28 rosters','View 2028 NCAA finals projection','View projected 2028–29 rosters','View 2029 NCAA finals projection','Back to projection start'];
+ return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p><strong>Standalone multi-season projection</strong> · These controls only change the projection view; they do not advance or reset your game.</p><p>'+teams.length+
   '  schools · Departures follow class year and recruits join in the fall. Finals use the relevantSeasonautumn baseline andScored summer training estimates, relaysUse   swimmersestimated times. The meet excludes diving, qualification and preliminaries. </p>'+
   ([2,4].includes(ncaaStage)?ncaaFinal(teams):table(['School','On roster','Joined (Cumulative)','Departed (Cumulative)','Class year unverified'],
   teams.map(t=>[esc(t.team),t.swimmers.length,esc(t.joined.join(', ')),esc(t.departed.join(', ')),esc(t.unknown.join(', '))])))+

@@ -17,7 +17,13 @@
 1. The English training page did not initialize: an ASCII apostrophe in the 2029 NCAA title terminated a single-quoted JavaScript string. Corrected the localization, added complete-bundle translations needed by the generator, and added syntax checks for both inline modules.
 2. The meet page now distinguishes calendar entries from playable meets and shows a reference schedule when the team has no playable data. No meet data or simulation rules changed.
 3. A premature visit attempt showed an error outside the prospect dialog. Validation feedback now appears in the dialog. The dashboard no longer calls integrated recruiting a standalone preview.
-4. The full bundle exceeded the browser storage quota when opponent AI was enabled. Unified saves now compact repeated mark fields and restore them on load, including dates, relay flags and source information; legacy saves remain readable. With the complete bundle, a fresh Chrome save enabled AI, advanced from June 15 to June 22 and retained both date and AI after reload. Automated tests also cover export/restore and quota handling; cross-browser UI restore remains to be tested.
+4. The full bundle exceeded the browser storage quota when opponent AI was enabled. Unified saves now compact repeated mark fields and restore them on load, including dates, relay flags and source information; legacy saves remain readable. With the complete bundle, a fresh Chrome save enabled AI, advanced from June 15 to June 22 and retained both date and AI after reload. Retest on `f888bcb`: enabled AI with the full bundle, advanced six weeks to July 27, reloaded, then restored the export to a clean English Chromium context and advanced to August 3 with AI still on. Other browser engines were not tested.
+
+## Long run: Stanford to March 2029
+
+On baseline `a23cb01`, using the full bundle and default training without live opponent AI, 145 weekly advances ran from June 15, 2026 to March 26, 2029 (Week 146), with reloads in both intervening summers and no uncaught browser errors. The unified export was 28.5 MB and restored in a clean English Chromium context to Week 146 with the same 12 trainable swimmers.
+
+The standalone 2029 swimming-only projection displayed 16 schools and 18 events. After the weekly run the top three were Virginia 498.5, Texas 422.5, Stanford 376.5; at opening the same teams led with 489, 416, and 382. These are **projection outputs**, not a championship played from the save: Stanford's Meets page still had no playable NCAA meet. Do not interpret the totals as a prediction of the actual 2029 championship.
 
 ## Codex follow-up
 
