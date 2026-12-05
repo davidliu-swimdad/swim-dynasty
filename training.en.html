@@ -328,6 +328,7 @@ function render(){
  el('date').textContent=dateFor(game.week)+' · '+weekLabel(game.week+1);
  const payroll=CoachFinance.settle(snapshot.id??'demo',dateFor(game.week),CoachEnergy.assistantCount());
  el('coachEnergy').textContent='Available working hours this week: '+CoachEnergy.remaining(dateFor(game.week))+' / '+CoachEnergy.capacity()+' hours · Assistant coaches '+CoachEnergy.assistantCount()+' · Budget after assistant pay (scholarships calculated on recruiting page) $'+payroll.remaining.toLocaleString('en-US');
+ el('coachEnergy').textContent+=' · '+CoachEnergy.hours(dateFor(game.week)).map(c=>(c.name||(c.role==='head'?'Head coach':'Assistant coach'))+' '+c.remaining+'/'+c.capacity).join(' · ');
  renderGroups();renderDryland();
  el('report').innerHTML=game.report?'<p>as of '+dateFor(game.report.week+1)+'</p>'+table(['Swimmer','Endurance change','Speed change','Technique change','Fatigue change','Net dryland fatigue','Season form'],game.report.changes.map(p=>[esc(names[p.id]),...stats.map(k=>signed(p.delta[k])),num(p.before)+' → '+num(p.after),p.dryland===undefined?'—':signed(p.dryland),p.formBefore===undefined?'—':num(p.formBefore)+' → '+num(p.formAfter)])):'<p class="muted">Advance one week to see training effects. </p>';
  renderProfile();
