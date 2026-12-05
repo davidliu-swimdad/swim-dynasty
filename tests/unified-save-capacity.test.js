@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const records=new Map(),limit=5*1024*1024;
 const localStorage={getItem:k=>records.get(k)||null,setItem:(k,v)=>{if(v.length>limit)throw new Error('QuotaExceededError');records.set(k,v)}};
 const ctx=vm.createContext({window:{},localStorage,Date,CoachEnergy:{spend:()=>true}});
-for(const file of ['recruit-season-ai.js','dynasty-state.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+for(const file of ['coach-energy.js','recruit-season-ai.js','dynasty-state.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
 const {Dynasty,RecruitSeasonAI}=ctx.window;
 const marks=Array.from({length:160},(_,i)=>({event:i%2?'100 Free':'200 Fly',date:`2025-01-${String(i%28+1).padStart(2,'0')}`,seconds:50+i/100,course:'SCY',relay:i%4===0,relayLeadOff:i%4===0,url:'https://example.com/meet/'+(i%8),note:'~123'}));
 const people=Array.from({length:300},(_,i)=>({id:'p'+i,name:'Person '+i,ranking2028:i+1,marks}));
