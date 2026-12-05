@@ -38,3 +38,13 @@ Individual-event needs are limited to NCAA championship events. A returning swim
 Verified relay lead-off times retain their relay marker and can be used for individual-event evaluation. Relay splits without a verified lead-off remain excluded from individual times.
 
 The **This week** panel lists offers expiring within seven days, completed visits to review for an offer, and prospects needing a second call. Open a name to take an action; resolved prospects are excluded.
+
+### Live calendar: visits and recruit decisions
+
+Before scheduling a visit, opponent schools check available needs after pending-offer reservations, estimated aid, and the current season travel budget. A recruit may fill a need within 5% of the departing swimmer's benchmark; each need can still be reserved by only one pending offer. The 5% is a game parameter, not a real coaching standard. Reservations are released when an offer is withdrawn or the recruit chooses elsewhere.
+
+Top-50 prospects compare feasible invitations in the same week by estimated out-of-pocket cost and team swimming rank, with variation. Top-10 prospects who already hold a full offer from a top-five team, or have contacted one with an open need and funding for a full award, generally wait for or prioritize that opportunity. An indication from a call is an estimate, not a binding offer or budget reservation. Early commitments remain possible. Each prospect can visit at most five schools; there is no fixed season-wide school visit limit. These advance indications currently apply to AI-controlled schools; the player-controlled school's pre-visit signals are not separately modeled.
+
+During the season a recruit may choose an abstract outside-school opportunity even without an offer from the 16 modeled teams; an outside option can also compete with modeled offers. Other school has no invented institution name and is counted separately from undecided. Rankings, outside aid, waiting probabilities and timing are provisional; top-10 visit counts are currently low and outside proportions need further testing. Opponent AI does not invent opening marks for prospects without results; such a prospect can still select an abstract outside path.
+
+Live opponent recruiting and the independent AI preview use different models. The rules above and the top-25 summary refer to the live save. Top-25 counts use the offline pack ranking field, which includes ties or retrospective data; outcomes are not real commitments. Updating the game does not recompute existing commitments; enable AI on opening day for a new simulation.
