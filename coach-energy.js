@@ -2,7 +2,7 @@
 // Effective workload capacity, not a claim about real-world working hours.
 (function(root){
  const key='swim-dynasty-coach-hours-v3',prior='swim-dynasty-coach-hours-v2',legacy='swim-dynasty-coach-energy-v1';
- const headHours=40,assistantHours=40,efficiency=.75,salary=70000,trainingHours=16,visitHours=5;
+ const headHours=60,assistantHours=60,efficiency=.75,salary=70000,trainingHours=24,visitHours=8;
  const store=()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('quick')==='1'?sessionStorage:localStorage;
  let team='demo',coaches=profiles([]);
  function week(date){let d=new Date(date+'T12:00:00Z');if(!Number.isFinite(d.getTime()))throw Error('Invalid date');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)}
@@ -13,12 +13,12 @@
   return [{id:'head',role:'head',name:head?.name||'',capacity:headHours},...assistants.map(s=>{
    const token=String(s.id||s.name||s.position||'assistant').trim().toLowerCase();
    const n=(seen.get(token)||0)+1;seen.set(token,n);
-   return {id:'assistant:'+token+':'+n,role:'assistant',name:s.name||'',capacity:assistantHours*efficiency};
+   return {id:'assistant:'+token+':'+n,role:'assistant',name:s.name||'',capacity:assistantHours};
   })];
  }
  // Historic AI saves had only a team capacity, not individual records.
  function legacyProfiles(capacity){
-  const n=Math.max(0,Math.round(((Number(capacity)||headHours)-headHours)/(assistantHours*efficiency)));
+  const n=Math.max(0,Math.round(((Number(capacity)||40)-40)/30));
   return profiles(Array.from({length:n},()=>({position:'Assistant Coach'})));
  }
  function read(k){try{return JSON.parse(store().getItem(k)||'null')}catch{return null}}
@@ -68,13 +68,15 @@
  }
  function teamData(v,id=team){return v.teams[id]??={used:{},visits:{}}}
  function visitBookings(t,w,except){
-  const out={};
+  const out={},sessions=new Map();
   for(const [id,visit] of Object.entries(t.visits)){
    if(id===except||week(visit.date)!==w)continue;
-   for(const coach of visit.coaches)out[coach]=(out[coach]||0)+visitHours;
+   const set=sessions.get(visit.date)||new Set();for(const coach of visit.coaches)set.add(coach);sessions.set(visit.date,set);
   }
+  for(const coaches of sessions.values())for(const coach of coaches)out[coach]=(out[coach]||0)+visitHours;
   return out;
  }
+
  function hours(date){const t=teamData(load()),w=week(date);return breakdown(coaches,t.used[w],visitBookings(t,w))}
  function capacity(){return coaches.reduce((sum,c)=>sum+c.capacity,0)}
  function remaining(date){return hours(date).reduce((sum,c)=>sum+c.remaining,0)}
@@ -84,7 +86,7 @@
  }
  function canReserveVisit(id,date,training=trainingHours){
   const t=teamData(load()),w=week(date);
-  return t.visits[id]?.date===date||canHost(coaches,t.used[w],visitBookings(t,w,id),training);
+  return t.visits[id]?.date===date||Object.entries(t.visits).some(([key,v])=>key!==id&&v.date===date)||canHost(coaches,t.used[w],visitBookings(t,w,id),training);
  }
  function reserveVisit(id,date,training=trainingHours){
   if(!canReserveVisit(id,date,training))return false;
