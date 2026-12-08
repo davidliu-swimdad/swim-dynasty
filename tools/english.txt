@@ -321,3 +321,24 @@
 训练进度已重置，共享日期和招募进度已保留。|Training progress reset; the shared date and recruiting progress were kept.
 重置训练|Reset training
 赛前一周试玩：先安排训练和比赛阵容，再推进一周结算比赛。试玩与正式存档分开。|One-week demo: plan training and your lineup, then advance a week to race. This demo is separate from your main save.
+2029 NCAA 决赛需要导入当前学校的完整数据包。|The complete data pack for the current school is required for the 2029 NCAA championship.
+2029 NCAA 女子游泳决赛 · 模拟|2029 NCAA Women Swimming Championship · Simulation
+比赛日期 2029-03-14 至 2029-03-17；仅计算已导入学校的游泳项目，不含跳水或预赛。空位为弃权。|Meet dates March 14–17, 2029. Swimming events include imported schools only; diving and preliminaries are excluded. Empty entries are scratches.
+比赛已结算，结果保存在存档中。|The meet is settled and results are saved.
+最多三项个人赛；接力须填写四位不同选手，或全部留空。|Up to three individual events; enter four different swimmers for each relay or leave it empty.
+生成自动排阵|Generate automatic lineup
+弃权|Scratch
+保存排阵|Save lineup
+模拟并结算决赛|Simulate and settle championship
+2029-03-19 起可结算；请先保存排阵。|Settlement is available March 19, 2029; save the lineup first.
+缺少球队数据|Team data missing
+已生成排阵。|Lineup generated.
+排阵已保存。|Lineup saved.
+尚未到结算日期|Settlement date not reached
+请先保存排阵|Save the lineup first
+决赛已结算。|Championship settled.
+无法完成：|Unable to complete:␠
+模拟积分|Simulated points
+主教练|Head coach
+助教|Assistant coach
+按住 Ctrl 或 Command 多选|Hold Ctrl or Command to select multiple swimmers
