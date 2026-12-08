@@ -136,3 +136,27 @@ Stanford 由玩家安排训练，自动推进时使用选定模板；对手大�
 10. 信用传播的可见程度、时间与强度，何种证据足以触发俱乐部层面影响，以及通过何种行动和时间修复。
 
 验收应覆盖州内外成本、多人报价与跨年度预算、30 人名单和跳水占位、延迟入学及双方同意的转会、多面手个人项目上限与接力组合、AI 使用相同资源、日期限制和存档重载后状态一致。参数和模拟资助均须清晰标注。
+
+## Coach abilities and experience — proposed / 教练能力与经验（设计，尚未实现）
+
+主教练与副教练使用相同的分类能力，不互为能力上限；职位只决定职责和招聘资格。能力包括训练、招募和球队管理，后续可扩展；100 是优秀教练的参考点，110–120 为罕见的顶尖水平，255 仅为数据上限而非正常成长目标。具体分布、潜力和数值效果待校准，不推断真实教练的私人能力。
+
+各类别的工作分别积累经验和熟练度；副教练初始效率暂议为 0.75，随相应经验增加而递减式接近 1，训练经验不自动提升招募效率。能力与熟练度分别记录，避免将同一进步重复计入；二者如何共同作用以及主教练初始熟练度尚待测试。不同人具有不同成长速度、强项与潜力；能力可以超过 100，副教练可以在某项胜过主教练，也可能被聘为主教练。职位变化不自动重置或提升能力。初始数值、潜力可见性、跨队招聘和长期负荷仍属未来设计。
+
+Head and assistant coaches share the same category-specific ability scales; neither role caps the other. Proposed categories include training, recruiting and team management. A score of 100 is a reference for an excellent coach, 110–120 is exceptionally rare, and 255 is a storage ceiling, not a normal development target. Distributions, potential and effects require calibration; no private real-world abilities are inferred.
+
+Work earns experience separately in each category. Assistant proficiency is proposed to start at 0.75 and approach 1 with diminishing returns as relevant experience grows; training work does not grant recruiting proficiency. Record ability and proficiency separately and calibrate their combined effect to avoid double-counting growth; head-coach starting proficiency remains undecided. Coaches can differ in strengths, growth and potential, exceed 100, outperform their head coach, and move into head-coach jobs without automatic ability changes. Initial values, potential visibility, hiring and long-term workload remain future work.
+
+## School objectives, head-coach contracts and staffing / 校方目标、主教练合同与团队
+
+以下为未来设计，除现有球队预算外尚未实现。广泛撒网与重点跟进是主教练可选择、可结合球队缺口及财力调整的策略；不得由校方目标强制代替玩家决策。电话只占用教练工时，不单独收费；访校等真实支出仍计入球队预算。
+
+校方可提出年度或多年目标及相应球队预算和主教练工资，例如三年内争取 NCAA 前三或冠军。教练可以协商目标、预算、薪资和年限；校方可能同意、反提条件或寻求其他候选人，不保证增加资金。年度评审应考虑距目标的进展与合同约定；合同可为一年或多年，评审、续约、提前解雇与可能的合同成本需要后续设计，不能假设每年均自动解约或续约。主教练工资由校方另付，不占球队统一预算。
+
+简化规则下，主教练在球队预算允许时自行招聘或解雇副教练，副教练工资计入球队预算。今后建立教练人才市场，供校方招聘主教练及主教练招聘助教；教练能力、分类经验、合同与去留相互关联。解雇结算、人才供给和教练自身意愿尚待设计，不假定可以无代价解雇或保证录用。
+
+Future design only, except the existing team budget: head coaches choose broad or focused recruiting based on team needs and resources; school objectives inform but do not override player decisions. Phone calls cost coach time but no separate money; visit and other real expenses remain in the team budget.
+
+The school can propose annual or multi-year performance targets, budget and head-coach salary, such as an NCAA top-three finish or title within three years. Coaches can negotiate targets, budget, pay and term; the school may agree, counteroffer or look elsewhere. Annual reviews assess progress and contractual terms; contracts can be annual or multi-year. Renewal, early dismissal and any contract costs remain to be designed, not automatically determined by the annual review. The school pays head-coach salary outside the team budget.
+
+Under the simplified rule, the head coach may hire or dismiss assistants within the team budget, which pays assistant salaries. A future coaching market supports schools hiring head coaches and head coaches hiring assistants, with category abilities, experience, contracts and moves linked. Severance, supply and coach preferences remain undecided; free dismissal and guaranteed acceptance are not assumed.
