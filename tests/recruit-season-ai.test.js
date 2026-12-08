@@ -22,12 +22,12 @@ let ub={cal:{remaining26:100000,remaining27:100000,years:{2028:10000000,2029:100
 let uw={recruitAI:ai.init({schools:[{id:'cal',name:'California'}],people:uncappedPeople,schoolCosts:{}},ub,{seed:123}),commitments:{}};
 for(const p of uncappedPeople)uw.recruitAI.teams.cal.calls[p.id]=2;
 for(let date=new Date('2026-08-31T12:00:00Z');date.toISOString().slice(0,10)<='2026-11-30';date.setUTCDate(date.getUTCDate()+7))ai.step(uw,date.toISOString().slice(0,10));
-const visitRows=uw.recruitAI.teams.cal.visits;assert(visitRows.length>20,'school visits are not capped at 12 or 20');const coachTime=ctx.window.CoachEnergy,t=uw.recruitAI.teams.cal;
+const visitRows=uw.recruitAI.teams.cal.visits;assert(visitRows.length>20,'school visits are not capped at 12 or 20');const coachTime=ctx.window.CoachEnergy,t=uw.recruitAI.teams.cal;assert.equal(t.remaining26,100000-visitRows.length*1500,'each recruit still incurs travel cost');
 for(const date of new Set(visitRows.map(v=>v.date))){
  const ledger=t.workWeeks[coachTime.week(date)],count=visitRows.filter(v=>v.date===date).length;
- assert.equal(ledger.visits,count);
- for(const c of coachTime.breakdown(t.coaches,ledger.work,count*coachTime.visitHours)){
-  assert.equal(c.hosting,count*5);
+ assert.equal(ledger.visits,1);
+ for(const c of coachTime.breakdown(t.coaches,ledger.work,coachTime.visitHours)){
+  assert.equal(c.hosting,8);
   assert(c.used+c.hosting<=c.capacity,'hosting must fit every coach, not only the team total');
  }
 }

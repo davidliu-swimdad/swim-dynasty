@@ -62,10 +62,15 @@
   }
   return next;
  }
- function canHost(list,used,hosting=0,training=0){
-  return breakdown(list,used,hosting).every(c=>c.remaining>=visitHours)
-   && (!training||!!allocate(list,used,training,Object.fromEntries(list.map(c=>[c.id,booked(hosting,c.id)+visitHours])),true));
+ // Group activities occupy the same actual time for every participating coach.
+ function allocateGroup(list,used={},n,hosting=0){
+  if(!Number.isFinite(n)||n<=0||!breakdown(list,used,hosting).every(c=>c.remaining>=n))return null;
+  const result={...used};for(const c of list)result[c.id]=(result[c.id]||0)+n;return result;
  }
+ function canHost(list,used,hosting=0,training=0){
+  return breakdown(list,used,hosting).every(c=>c.remaining>=visitHours+training);
+ }
+
  function teamData(v,id=team){return v.teams[id]??={used:{},visits:{}}}
  function visitBookings(t,w,except){
   const out={},sessions=new Map();
@@ -82,11 +87,16 @@
  function remaining(date){return hours(date).reduce((sum,c)=>sum+c.remaining,0)}
  function spend(date,n,{split=n>2,keep=0}={}){
   const v=load(),t=teamData(v),w=week(date),next=allocate(coaches,t.used[w],n,visitBookings(t,w),split);
-  if(!next||(keep&&!allocate(coaches,next,keep,visitBookings(t,w),true)))return false;t.used[w]=next;return write(v);
+  if(!next||(keep&&!t.trained?.[w]&&!allocateGroup(coaches,next,keep,visitBookings(t,w))))return false;t.used[w]=next;return write(v);
+ }
+ function spendGroup(date,n){
+  const v=load(),t=teamData(v),w=week(date);t.trained??={};if(t.trained[w])return true;
+  const next=allocateGroup(coaches,t.used[w],n,visitBookings(t,w));
+  if(!next)return false;t.used[w]=next;t.trained[w]=true;return write(v);
  }
  function canReserveVisit(id,date,training=trainingHours){
   const t=teamData(load()),w=week(date);
-  return t.visits[id]?.date===date||Object.entries(t.visits).some(([key,v])=>key!==id&&v.date===date)||canHost(coaches,t.used[w],visitBookings(t,w,id),training);
+  return t.visits[id]?.date===date||Object.entries(t.visits).some(([key,v])=>key!==id&&v.date===date)||canHost(coaches,t.used[w],visitBookings(t,w,id),t.trained?.[w]?0:training);
  }
  function reserveVisit(id,date,training=trainingHours){
   if(!canReserveVisit(id,date,training))return false;
@@ -100,6 +110,6 @@
  }
  const assistantCount=()=>coaches.length-1;
  const api={remaining,spend,week,selectTeam,capacity,assistantCount,annualSalaryEstimate:()=>assistantCount()*salary,headHours,efficiency,
-  trainingHours,visitHours,profiles,legacyProfiles,roster,hours,allocate,breakdown,canHost,canReserveVisit,reserveVisit,visitReservation,restoreVisit};
+  trainingHours,visitHours,profiles,legacyProfiles,roster,hours,allocate,allocateGroup,spendGroup,breakdown,canHost,canReserveVisit,reserveVisit,visitReservation,restoreVisit};
  root.CoachEnergy=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);
