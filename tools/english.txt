@@ -337,7 +337,7 @@
 尚未到结算日期|Settlement date not reached
 请先保存排阵|Save the lineup first
 决赛已结算。|Championship settled.
-无法完成：|Unable to complete: 
+无法完成：|Unable to complete:␠
 模拟积分|Simulated points
 主教练|Head coach
 助教|Assistant coach
