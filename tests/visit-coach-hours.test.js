@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const values=new Map(),localStorage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};
+const ctx=vm.createContext({window:{},localStorage,Date});for(const f of ['coach-energy.js','dynasty-state.js']){vm.runInContext(fs.readFileSync(f,'utf8'),ctx);if(f==='coach-energy.js')ctx.CoachEnergy=ctx.window.CoachEnergy}
+const e=ctx.CoachEnergy,d=ctx.window.Dynasty,staff=[{name:'Head',position:'Head Coach'},{name:'A',position:'Assistant Coach'},{name:'B',position:'Associate Head Coach'},{name:'Dive',position:'Assistant Diving Coach'}],week='2026-09-21',list=(date,fn)=>Array.from(e.hours(date),fn);
+e.selectTeam('stanford',staff);assert(e.reserveVisit('a','2026-09-26'));for(let i=0;i<9;i++)assert(e.reserveVisit('p'+i,'2026-09-26'));assert.deepEqual(list(week,c=>c.hosting),[8,8,8],'ten candidates share one hosting session');assert(e.spendGroup(week,24));assert.deepEqual(list(week,c=>c.used),[24,24,24]);assert.deepEqual(list(week,c=>c.used+c.hosting),[32,32,32]);
+e.restoreVisit('a',null);assert.deepEqual(list(week,c=>c.hosting),[8,8,8]);for(let i=0;i<9;i++)e.restoreVisit('p'+i,null);assert.deepEqual(list(week,c=>c.hosting),[0,0,0],'only final cancellation releases the session');
+assert(e.reserveVisit('a','2026-09-26'));assert(e.reserveVisit('b','2026-10-03'));assert(e.reserveVisit('a','2026-10-03'));assert.deepEqual(list(week,c=>c.hosting),[0,0,0]);assert.deepEqual(list('2026-09-28',c=>c.hosting),[8,8,8],'moving into an existing session does not double charge');
+d.recordRecruitVisit('b','2026-10-03','stanford');d.syncDate('2026-09-14');d.clearUpcomingRecruitVisits();assert.equal(e.visitReservation('b'),null);assert(!d.state().recruitVisits.b);
+e.selectTeam('texas',staff);assert.deepEqual(list('2026-09-28',c=>c.hosting),[0,0,0]);e.selectTeam('stanford',staff);assert.deepEqual(list('2026-09-28',c=>c.hosting),[8,8,8]);
+assert.equal(e.canHost(e.roster(),{head:53}),false,'one overloaded coach blocks the group');
+values.set('swim-dynasty-coach-hours-v2',JSON.stringify({migrated:true,teams:{uva:{'2026-09-14':55}}}));e.selectTeam('uva',staff);assert.deepEqual(list('2026-09-14',c=>c.used),[55,0,0]);assert(e.spend('2026-09-14',1));e.selectTeam('uva',staff);assert.equal(e.remaining('2026-09-14'),124);e.selectTeam('uva',[...staff,{name:'C',position:'Assistant Coach'}]);assert.equal(e.capacity(),240);assert.equal(e.annualSalaryEstimate(),210000);
+console.log('PASS: 24 hours per coach; one 8-hour session for one or ten recruits; cancellation, rescheduling and legacy migration');
