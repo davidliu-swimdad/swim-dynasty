@@ -151,12 +151,63 @@ Work earns experience separately in each category. Assistant proficiency is prop
 
 以下为未来设计，除现有球队预算外尚未实现。广泛撒网与重点跟进是主教练可选择、可结合球队缺口及财力调整的策略；不得由校方目标强制代替玩家决策。电话只占用教练工时，不单独收费；访校等真实支出仍计入球队预算。
 
-校方可提出年度或多年目标及相应球队预算和主教练工资，例如三年内争取 NCAA 前三或冠军。教练可以协商目标、预算、薪资和年限；校方可能同意、反提条件或寻求其他候选人，不保证增加资金。年度评审应考虑距目标的进展与合同约定；合同可为一年或多年，评审、续约、提前解雇与可能的合同成本需要后续设计，不能假设每年均自动解约或续约。主教练工资由校方另付，不占球队统一预算。
+校方可提出年度或多年目标及相应球队预算和主教练工资，例如三年内争取 NCAA 前三或冠军。教练可以协商目标、预算、薪资和年限；校方可能同意、反提条件或寻求其他候选人，不保证增加资金。年度评审应考虑距目标的进展与合同约定；主教练合同每年一签、每年评审；谈不拢时先执行临时妥协方案，学校启动招聘。主教练工资由校方另付，不占球队统一预算。
 
 简化规则下，主教练在球队预算允许时自行招聘或解雇副教练，副教练工资计入球队预算。今后建立教练人才市场，供校方招聘主教练及主教练招聘助教；教练能力、分类经验、合同与去留相互关联。解雇结算、人才供给和教练自身意愿尚待设计，不假定可以无代价解雇或保证录用。
 
 Future design only, except the existing team budget: head coaches choose broad or focused recruiting based on team needs and resources; school objectives inform but do not override player decisions. Phone calls cost coach time but no separate money; visit and other real expenses remain in the team budget.
 
-The school can propose annual or multi-year performance targets, budget and head-coach salary, such as an NCAA top-three finish or title within three years. Coaches can negotiate targets, budget, pay and term; the school may agree, counteroffer or look elsewhere. Annual reviews assess progress and contractual terms; contracts can be annual or multi-year. Renewal, early dismissal and any contract costs remain to be designed, not automatically determined by the annual review. The school pays head-coach salary outside the team budget.
+The school can propose annual or multi-year performance targets, budget and head-coach salary, such as an NCAA top-three finish or title within three years. Coaches can negotiate targets, budget, pay and term; the school may agree, counteroffer or look elsewhere. Annual reviews assess progress and contractual terms; head-coach contracts last one year and are reviewed annually. If negotiations fail, a temporary compromise applies while the school recruits a replacement. The school pays head-coach salary outside the team budget.
 
 Under the simplified rule, the head coach may hire or dismiss assistants within the team budget, which pays assistant salaries. A future coaching market supports schools hiring head coaches and head coaches hiring assistants, with category abilities, experience, contracts and moves linked. Severance, supply and coach preferences remain undecided; free dismissal and guaranteed acceptance are not assumed.
+
+
+## 2026-12-09 agreed scope / 2026-12-09 已确认范围
+
+主页设置招募、训练、学校、教练团队四个主要入口；数据包、存档和语言切换仍可使用。首期学校体育部与教练团队共用预算、人员、日历及统一存档。学校每年评审并谈判下一年主教练工资、球队预算和目标；多轮谈判未达成时先执行临时妥协，学校启动主教练招聘。主教练工资由校方另付，助教工资从球队预算支出。体育部谈判为后续阶段，不标为已实现。
+
+初始助教人数沿用各校数据包中现有游泳助教人数，明确排除仅负责跳水的人员；能力和姓名使用虚构 NPC，初始能力总值相近而专长不同，绝不暗示真实教练能力。主教练在预算允许的范围招聘、解雇、安排助教；助教可以负责训练和招募，不参与学校谈判。共同参加训练或访校逐人记录实际工时；训练帮助随有效参与人数递减，能力、熟练度与工作经验按类别分别计算并保持待校准。助教转会和竞聘主教练属于后续人才市场。
+
+The home screen has four primary entries: Recruiting, Training, School and Coaching Staff; pack, save and language controls remain available. Both modules share the budget, staff, calendar and save. Each year the school reviews and negotiates head-coach salary, team budget and performance targets; failed negotiations lead to a temporary compromise while the school recruits. Head pay is separate; assistant pay comes from the team budget. A first playable version provides annual offers, counteroffers, provisional reviews and a temporary compromise; the replacement market is future work.
+
+Initial assistant counts follow the existing school swimming staff in the data pack, excluding diving-only coaches. Fictional NPC names and abilities are used; initial ability totals are comparable but specialties differ and do not imply real coaches' abilities. The head coach hires, dismisses and assigns assistants within budget. Assistants may work in training and recruiting, but do not negotiate with the school. Each participating coach records actual group training and visit hours. Training benefits have diminishing returns; category-specific ability, proficiency and experience need calibration. Assistant transfers and promotion to head coach belong to the future coaching market.
+
+## Annual recruiting and roster continuity goals / 年度招募与阵容延续考核
+
+**已商定的设计；年度谈判与考核的基础版本已实现，完整信用及教练市场仍待开发。** 主教练每年一签、每年评审，但学校同时考核当季 NCAA 游泳成绩、未来届别招募与阵容延续、承诺履行与信用。2026 年招募、2028 年入学的队员，可以在 2027 年评审时以招募进展及预测贡献纳入评价，不必等到 2029 年比赛。年度目标由校方与教练结合球队情况、现有预算和可实现性谈判；权重、指标与阈值尚待校准，不保证招募或续聘。
+
+招募目标重视候选人与本队个人项目、接力及未来缺口的匹配，而非机械要求各校瓜分排名靠前的人；前十等高排名目标可以作为双方约定的挑战或加分项，不是所有学校统一的强制指标。电话和访校为过程记录，不等于招募成功。预算可兑现的口头承诺、仍在竞争中的明确进展与最终落选分别评价；在谈候选人不能算成承诺。教练为冲指标做出无法兑现的承诺、反悔或强迫改变条件，应结合事件归因与既有信用规则评估，不得先计满分再无后果。
+
+阵容延续按未来各项目及接力的预测竞争力衡量：考虑即将离队的队员、现有队员递补、2027 新生、2028 承诺生、入学时间及预算约束，避免把一名多项目队员的损失或接力价值重复计算。已确认的第五年留队计入相应年度并保留资助成本；未确认只显示为可能缓解缺口。模拟成长与入队贡献存在不确定性，不伪装为已实现成绩。校方年度评审同时考虑目标差距、进步、人员变动、招募进展与兑现承诺，影响续聘、下年工资与预算谈判。接近目标与明显落后应有区别；接受短期下滑的重建目标可以与校方明确约定。失去目标的过程不自动归咎于教练。所有具体评分权重、效用、信息可见性和评审界面留待开发与试跑。
+
+**Agreed design; a basic version of annual negotiation and review is playable. Full trust and the coaching market remain future work.** Head-coach contracts and reviews are annual, but the school also evaluates current NCAA swimming performance, future recruiting and roster continuity, and fulfillment of commitments and trust. Progress recruiting the class entering in 2028 may be considered at the 2027 review using projected contributions; the school does not wait for the 2029 championship. Goals are negotiated using team needs and available funding; weights and thresholds remain uncalibrated, and neither commitments nor renewal are guaranteed.
+
+Recruiting goals value fit for individual events, relays and future needs; a top-ten goal may be a negotiated challenge or bonus, never a universal quota. Calls and visits are process evidence, not successful recruiting. Evaluate financially supportable verbal commitments, concrete ongoing pursuits and lost candidates separately; an undecided candidate is not a commitment. Unrealistic promises, reversals or coerced changes are assessed using the existing responsibility and trust rules, rather than rewarded without later consequences.
+
+Continuity evaluates projected event and relay competitiveness after departures, existing swimmers filling in, 2027 entrants, 2028 commitments, entry dates and budget constraints, avoiding double counting versatile swimmers and relay value. Confirmed fifth-year returns count in the appropriate year with scholarship costs; undecided returns are only possible relief. Growth and future contribution are uncertain simulations. Reviews consider distance from targets, progress, roster changes, recruiting and promises; they inform renewal and the next negotiation. Near misses differ from major shortfalls, and rebuilding can explicitly allow a short-term decline. A missed target is not automatically a coach's fault. Weights, utility, visible information and UI require future development and testing.
+
+
+### 本地基础版本与已知限制 / Local foundation and limitations
+
+学校页可谈判一年期工资、预算、NCAA 名次、2028 届承诺人数和阵容延续目标。每轮由主教练花两小时；校方可接受或还价，三轮未果可接受临时协议并标记学校寻找继任者。初始预算 200 万美元，协议预算通过现有球队预算与助教工资、招募、训练及统一存档联动。上一年度评审按可用证据逐项列示，资料缺失为暂定，可在补充证据后更新；可用评审结果会影响下一年度校方工资和预算初始方案。
+
+目前只建模 2028 届招募和该届入学时的个人项目阵容位置替补，已确认第五年、2027 新生及已承诺的 2028 新生纳入预测；接力按四名不同运动员的各棒成绩单独预测，缺少数据的接力待核。未建模的届别不按失败计分；目前仅 2029 NCAA 有可读取的正式模拟结果，其余可使用明确标注的模拟自测预测。基础信用、替任招聘和换帅已实现，完整责任判定和跨校教练市场仍待开发。参数为测试假设，并非现实数据。
+
+The School page offers one-year salary, team budget, NCAA rank, 2028-class commitments and roster-continuity negotiations. A proposal uses two head-coach hours; the school accepts or counters, and after three unsuccessful rounds an interim agreement marks a replacement search. The initial $2 million budget flows through the existing team budget, assistant payroll, recruiting, training and unified save. The annual review reports each available component, remains provisional when evidence is missing, and can be updated. Available review results affect the school's initial salary and budget proposal for the following year.
+
+Only the 2028 recruiting class and individual-event replacement slots for its entry year are currently modeled. Confirmed fifth-year returns, 2027 entrants and committed 2028 entrants contribute to the projection; relay contributions are assessed using four distinct swimmers and available leg marks; incomplete relays remain pending. Unmodeled classes are not treated as failures. The simulated 2029 NCAA result is readable; other years may use a clearly labeled trial projection. Basic trust incidents, replacement hiring and head-coach transitions are playable; detailed responsibility and a cross-school coaching market remain future work. Values are provisional game assumptions.
+
+
+### 赛季中关注、信用和换帅 / In-season oversight, trust and coaching changes
+
+校方除了年度评审，也在赛季中追踪招募承诺和信用；完成训练后，使用本队自测、其他队已知成绩及模拟训练生成临时名次预测。对手自测按本队同周的整体状态估算，所有结果均是 16 校内的估算，不代表正式 NCAA 名次。校方对排名、招募、接力或信用提出关注时，可与主教练开会，消耗主教练两小时；主菜单显示未解决的关注。持续多周的多项关注并经过讨论，可能启动校方换帅招聘，现任教练在招聘期间继续执教。
+
+游戏中主动撤销尚未入学队员的承诺会记录球队、教练、个人和已知俱乐部的信用事件，影响后续招募联系及年度考核；若数据包缺少俱乐部，可由玩家填写，未知时不推断；没有事件不代表对现实中任何人的评价。年终评审包含接力延续和该年度信用；没有完整接力棒次或正式比赛结果时显示待核或暂定。模拟自测预测不能冒充正式比赛。
+
+谈判长期未达成或持续关切可启动校方招聘，至少四周后可聘用虚构外部候选人或提拔本队助教；下周正式换帅，玩家继续以新主教练身份执教。提拔后助教工资按实际任职时间结算，已完成访校记录保留，未来访校人员同步调整；原有球队承诺和预算继续有效。当前候选池只是可玩的基础版本，尚无跨校自由流动或完整教练职业市场。第五年预测历史没有逐日版本，回看旧年度可能受后续更改影响；各评分权重仍待校准。
+
+Besides annual reviews, the school monitors recruiting commitments and trust during the season. After training, it derives a provisional ranking from the player's trial results, other teams' known marks and simulated training. Opponent trials use the player's overall same-week form as an estimate. This compares only the 16 modeled programs and is not an official NCAA ranking. Rank, recruiting, relay or trust concerns can lead to a two-hour head-coach meeting; open concerns appear on the main menu. Multiple persistent concerns following a meeting can initiate a head-coach search while the incumbent continues working.
+
+Revoking a commitment before entry records a simulated school, coach, individual and known-club trust incident, affecting subsequent recruiting contact and the annual review. The player may enter a missing club; an unknown club is never guessed. An absence of incidents is not a judgment about real people. Annual reviews include relay continuity and season trust; incomplete relay data or missing official results remain pending or provisional. Trial projections are never labeled as official results.
+
+Failed negotiations or persistent concerns can open a school search. At least four weeks later, the school may appoint a fictional external candidate or promote an existing assistant; the new head coach starts the next week and the player continues in that role. Assistant payroll is prorated, completed visit history is kept and future visit staffing is updated. Team commitments and budgets remain. The shortlist is a playable foundation, not yet a complete cross-school career market. Fifth-year projections are not date-versioned, so a later change may affect a historical review. All weights remain provisional.

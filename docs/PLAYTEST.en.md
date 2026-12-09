@@ -57,3 +57,28 @@ A separate main-branch change calculates team gaps once for each search render a
 On main `7f4278b`, two clean Chromium profiles at 320 and 390 px completed the one-week demo: auto-group training in English, manual keyboard allocation in Chinese, then auto-lineup and scoring after advancing from September 28 to October 5. Home, training, meet, recruiting and design pages did not overflow the viewport. With the complete v0.3.0 bundle, Stanford advanced from June 15 to June 22 with live opponent AI enabled; a Chinese unified export restored the same school and week in a clean English profile.
 
 With the preset seed, the independent preview tested Top and Depth at $2 million, then Depth at $1.5 million. All three runs had 300 ranked candidates with marks. In the Minnesota row, Depth produced 30 commitments versus 29 for Top at $2 million, and 12 in the lower-budget Depth run. These are results of this preview and seed, not a prediction or a ranking of schools. Top/Depth do not change the live opponent AI. On a clean built-in demo the preview previously silently showed zero candidates despite manual candidates being visible; it now explains the distinction and points to the full bundle.
+
+
+## Stanford school-office multi-season local playtest
+
+The 16-school bundle and the game's weekly calendar were used from June 2026 through June 2029. Prospects and withdrawn commitments were fictional test scenarios: one retained three commitments, the other withdrew two. This exercises rules and weekly settlement, not a complete manually played recruiting campaign, every meet, or a 2029 NCAA final. The browser was also used to advance summer training week by week and export and reimport the save.
+
+In the honoring scenario the 2027 review met four of five targets: projected fifth among the 16 schools, 100% relay continuity, 100 trust, three commitments against four, and 88% individual-event continuity. It remained provisional without an official NCAA result. In the withdrawal scenario, two incidents reduced trust from 100 to 60; the school discussed recruiting and trust on November 2, opened a search November 30, and promoted an assistant December 28, effective January 4, 2027. Assistant payroll fell from $140,000 to about $108,932 for that season after proration; head-coach pay remains outside the team budget.
+
+Fixes preserve commitments in dated historical reviews after a later withdrawal, avoid 2028-class recruiting targets for unmodeled later classes, carry an unfinished search across seasons, and avoid repeatedly dismissing a successor for a predecessor's trust incidents. Recruiting concerns no longer arise early in the visit season simply because three of four target commitments have been secured. During the season they begin in November when fewer than half the target commitments are secured; the final annual review still applies the complete target.
+
+Limits: opponent rankings and relays are simulated projections, not official results. Future recruiting classes, annual aid and the real meet calendar are incomplete. The multi-season rule playtest used the existing individual summer-training model; the detailed training page was not manually advanced through all three seasons. Calibration requires more scenarios.
+
+## Weekly interface playtest: 2026–2027 checkpoint
+
+An isolated save started on June 15, 2026 with opponent recruiting enabled. Four prospects were contacted and visited; training was advanced week by week to June 21, 2027. In this simulated run Reina Liu and Gabi Brito accepted full awards at Stanford, while the other two chose elsewhere. The school raised a recruiting concern in November 2026 and held a meeting. The first annual review met four of five targets (ranking is a provisional 16-school trial projection); the school proposed a $2,050,000 budget.
+
+The playtest found that an extreme proposal could induce a school counteroffer with both more funding and weaker goals. This was fixed and a migration test added for existing negotiations. The training page now offers four-week advancement with separate weekly settlement and saves, stopping early at a new school concern or annual boundary. The same save was continued in the interface playtest below.
+
+## Stanford three-season interface playtest and final
+
+The same save advanced weekly from June 2026 to March 19, 2029. Four-week advancement still settles and saves each individual week, stopping for a school concern or annual boundary. Deliberately unreasonable demands triggered a 2027 coaching search; fictional assistant Coach 01 was promoted effective July 26, 2027. The 2028 annual review met all five targets and renewed the team budget at $2,050,000. Reina Liu and Gabi Brito joined in 2028 under the simulated commitments and appeared in training reports.
+
+The 2029 NCAA simulation placed Stanford first with 577 points, Virginia second with 532 and Texas third with 419. It covers swimming events for the 16 imported schools only, without diving, preliminaries or other schools; it is not a complete real-world prediction. The final, calendar and successor were exported and restored in the browser.
+
+Fixes address browser quota exhaustion, repeated decompression freezing the final-week page, showing a completed final before persistence, and fixed coach names after replacement. This single playthrough does not calibrate all decisions or seeds; recruiting beyond the 2028 class is not modeled and school ranking remains a simulated trial projection.
