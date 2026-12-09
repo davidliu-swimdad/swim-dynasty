@@ -240,3 +240,25 @@ Development uses coach hours; swimmer practice also uses the swimmer's training 
 The head coach may manage up to two associate coaches above assistant coaches. Initial staff counts follow the existing team size; a head coach may appoint associates where none exist. Starting proficiency, pay and salary ranges are fictional game assumptions, not real contracts. Within the team budget the head coach controls subordinate pay, hiring, promotion, demotion and dismissal. Changes are dated and payroll is prorated; experience and specialties can make an assistant outperform an associate or head coach.
 
 When talks fail or the school opens a replacement search, it first considers a current associate for an interim appointment while looking externally; if no associate is available, it uses a clearly marked temporary arrangement. An interim coach must not be counted twice for hours or training contributions, and pay and authority are tracked by appointment dates. After the search the school compares the interim and external candidates and makes the permanent decision. Team commitments, budget, save and historical trust remain continuous. The current school decision uses provisional training, recruiting and management ratings plus a continuity advantage for the interim; it is not a full hiring market. A cross-school coaching market and detailed contract negotiations are future work.
+
+## 教练人才市场 / Coaching market
+
+学校页可模拟虚构待业主教练、其他学校在职主教练或副教练主动报价。报价包含年薪、球队预算、NCAA 目标和招募、阵容延续目标。公开招聘沿用代理及四周搜索流程。校方可以拒绝报价，也可安排中途换帅。中途换帅按交接日至合同到期日的天数结算剩余工资，由体育部承担并在学校页单独列账。校方比较新方案、目标和补偿金额，评分是初版游戏参数。
+
+在职教练可提前谈妥下一站，最早在原合同到期后的可用周一上任。当前以年度赛历作为副教练合同边界。预约期继续履行原岗位，同一候选人不能同时接受两个岗位。主教练离开后，原学校开启招聘并优先考虑副主教练代理。
+
+后续需要确定合同续签和已预约岗位冲突怎么办，谁承担主动离职后的临时交接成本，以及新教练提出的目标过高时学校怎样评估兑现能力。还可以为报价设置有效期，建立真正的自由教练名单与对手主动求职逻辑。
+
+From the School page, simulate an approach by a fictional free agent, a head coach at another school, or another school's associate or assistant. Offers include salary, team budget, NCAA finish, and recruiting and continuity goals. Public searches use the existing interim process and four-week window. The school can reject offers or schedule a mid-contract replacement. It records remaining salary from the handover date through contract expiry as an athletics department expense. The school weighs the new terms, targets and termination pay using provisional game parameters.
+
+Employed candidates can agree in advance and start on the first available Monday after their current contract expires. Staff contracts currently use the annual season boundary. Candidates stay at their current job until the handover and cannot accept two appointments at once. A departing head coach's school opens a search and first considers an associate as interim.
+
+Open design decisions include renewal conflicts with scheduled hires, who covers handover costs after voluntary departures, and how schools assess whether ambitious goals are achievable. Later work can add offer expiry, a free-agent roster and autonomous applications.
+
+已确认的严重违规可立即开除，剩余工资补偿为零。因绩效中途解雇，体育部支付剩余合同期工资。合同到期不续聘无需补偿，学校可提前约定继任者的到岗日。严重违规作为已确认的游戏事件处理，不依据现实教练的身份或传闻判断。
+
+校方评估目标时参考教练已结算的历史名次及求职信用。缺少有效履历时按校方原目标保守估计。教练和学校的初始聘任信用都是 100。双方原则上履行已约定的聘任，上任前仍可撤回，违约方扣 20 分并取消预约与相关离任安排。数字是待校准的游戏参数。
+
+Confirmed serious misconduct allows immediate dismissal with no remaining salary payout. Mid-contract dismissal for performance requires the athletics department to pay the remaining salary. Non-renewal at expiry carries no payout, and the school may agree on a successor's start date in advance. Misconduct is handled as a confirmed game event without making claims about actual coaches.
+
+Schools assess promises using settled past rankings and the coach's hiring credit. With no usable record, the school estimates conservatively from its existing target. Hiring credit starts at 100 for coaches and schools. Both parties are expected to honor accepted appointments. Either may withdraw before the start date, losing 20 credit points and canceling the appointment and associated departure. These are provisional game values.
