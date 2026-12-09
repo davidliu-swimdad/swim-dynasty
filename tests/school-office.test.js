@@ -18,9 +18,15 @@ const legacy=JSON.parse(localStorage.getItem(o.key));legacy.virginia[2026]={...l
 
 assert.equal(o.opening('virginia',2029).school.rank,1,'Virginia opens negotiations with a championship target');
 const later='2028-06-19';o.initialize('minnesota',later,{loss:7});o.accept('minnesota',later);
-const laterReview=o.review('minnesota','2029-06-18',2028,{metrics:{commitments:0,continuity:0,unknown:0},relay:{continuity:0,total:5},rank:8,trust:{score:100}}).review;
+const laterReview=o.review('minnesota','2029-06-18',2028,{metrics:{commitments:0,continuity:0,unknown:0},relay:{continuity:0,total:5},rank:8,rankSource:'simulated-trials',trust:{score:100}}).review;
 assert.deepEqual(Array.from(laterReview.components,p=>p.name),['rank','trust'],'unmodeled future-class goals are not automatic successes or failures');
-assert(laterReview.provisional);
+assert(laterReview.provisional,'simulated standings remain provisional');
+const finalReview=o.review('minnesota','2029-06-18',2028,{rank:1,rankSource:'official',trust:{score:100}}).review;
+assert.equal(finalReview.provisional,false,'unmodeled metrics must not keep a review provisional after the settled meet and trust are present');
+assert.deepEqual(Array.from(finalReview.components,p=>p.name),['rank','trust']);
+assert.throws(()=>o.review('minnesota','2029-06-25',2028,{rank:1,trust:{score:100}}),/already completed/);
+o.initialize('texas',later,{loss:0});o.accept('texas',later);
+assert.equal(o.review('texas','2029-06-18',2028,{rank:1,rankSource:'official'}).review.provisional,true,'missing trust still makes a later review provisional');
 const strong={components:[{name:'rank',met:true},{name:'trust',met:true}]};
 const broken={components:[{name:'rank',met:true},{name:'trust',met:false,near:false}]};
 assert(o.budgetAdjustment(strong)>o.budgetAdjustment(broken),'broken trust affects budget even with equal rank');
