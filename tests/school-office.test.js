@@ -30,3 +30,8 @@ assert.equal(o.review('texas','2029-06-18',2028,{rank:1,rankSource:'official'}).
 const strong={components:[{name:'rank',met:true},{name:'trust',met:true}]};
 const broken={components:[{name:'rank',met:true},{name:'trust',met:false,near:false}]};
 assert(o.budgetAdjustment(strong)>o.budgetAdjustment(broken),'broken trust affects budget even with equal rank');
+
+for(const [id,rank,rankSource] of [['cal',0,'official'],['georgia',-1,'official'],['alabama',1,undefined]]){
+ o.initialize(id,later,{loss:0});o.accept(id,later);
+ assert.equal(o.review(id,'2029-06-18',2028,{rank,rankSource,trust:{score:100}}).review.provisional,true,'a valid rank and explicit settled-meet source are required');
+}
