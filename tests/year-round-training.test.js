@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const values=new Map(),localStorage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};
+const c=vm.createContext({Date,localStorage,window:{},CoachEnergy:{spend:()=>true}});vm.runInContext(fs.readFileSync('dynasty-state.js','utf8'),c);const d=c.window.Dynasty;
+d.register({id:'virginia',roster:[{id:'senior',name:'Senior',year:'Senior',discipline:'swimming'},{id:'return',name:'Fifth year',year:'Senior',discipline:'swimming'},{id:'fresh',name:'Freshman',year:'Freshman',discipline:'swimming'}],commitments:[{entryYear:2027,athleteId:'new',name:'2027 entrant'}]});
+localStorage.setItem('swim-dynasty-recruit-v2',JSON.stringify({members:{virginia:{return:{retention:'retain'}}}}));
+while(d.state().date<'2027-09-20')d.advance();const people=d.state().schools.virginia.athletes;
+assert(people.fresh.history.some(h=>h.date==='2026-11-02'),'training continues during the academic season');
+assert(!people.senior.history.some(h=>h.date>='2027-06-15'),'graduated senior stops training');
+assert(people.return.history.some(h=>h.date>='2027-06-15'),'retained fifth year keeps training');
+assert(people.fresh.history.some(h=>h.date>='2027-06-15'),'returning younger athlete keeps training');
+assert(people['fixed-new'].history.some(h=>h.date>='2027-09-01'),'2027 entrant joins in autumn');
+assert(!people['fixed-new'].history.some(h=>h.date<'2027-09-01'),'2027 entrant does not train before entry');
+console.log('PASS individual training across seasons, graduation and fifth-year retention');

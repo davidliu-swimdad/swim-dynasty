@@ -35,3 +35,5 @@ assert(search.replacementSearch);
 assert.equal(search.signedOn,openingDay);
 assert.equal(search.searchOpenedOn,'2027-01-04');
 assert.throws(()=>o.appoint(school,'2027-01-11',{type:'external'}),/in progress/);
+
+assert.equal(o.metrics(team,historic,{},"2027-11-01").targetYear,2028,"legacy reviews retain their original target cohort until a later cohort exists");

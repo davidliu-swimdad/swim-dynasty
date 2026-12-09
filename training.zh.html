@@ -1002,6 +1002,7 @@ el('meetBody').onclick=e=>{
 const packFiles=[];
 let rejectedPacks=[];
 try{const catalog=await seasonStore('get',null,'swim-dynasty-pack-catalog-v1')??JSON.parse(sessionStorage.getItem('swim-dynasty-pack-catalog')||'[]');if(Array.isArray(catalog))packFiles.push(...catalog)}catch{}
+if(!quick){const world=Dynasty.state();for(const item of packFiles)if(item.member==='season.json'&&!world.schools?.[item.pack.id]?.baselineVersion)Dynasty.register(item.pack)}
 // The archive can contain later results. Recompute the opening baseline from
 // dated history every time a season is opened at a chosen start date.
 function seasonForStart(pack, startDate){
@@ -1062,6 +1063,7 @@ let ncaaStage=0;
 function ncaaRoster(pack,year,world=Dynasty.state()){
  const athleteFactor=(id,before)=>{const a=world.schools?.[pack.id]?.athletes?.[id];return a?Math.max(.97,1-a.history.filter(h=>!before||h.date<before).reduce((sum,h)=>sum+h.delta,0)):1};
  const cutoff=year===2026?start:year+'-09-18';
+ const trainingCutoff=year===2028&&dateFor(game.week)>='2029-03-12'?dateFor(game.week):cutoff;
  const enrolled=Object.values(world.commitments?.[pack.id]||{}).filter(p=>p.committedOn<=cutoff&&p.entryDate<=cutoff&&(Number(cutoff.slice(0,4))-(cutoff.slice(5)<'06-15'?1:0))-p.entryYear<4);
  const baseline=seasonForStart(pack,cutoff);
  const swimmers=[],departed=[],joined=[],unknown=[];
@@ -1072,7 +1074,7 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
   if(year>2026&&grade<1){unknown.push(athlete.name);continue}
   const maxYears=grade===5||retention[athlete.id]?.retention==='retain'?5:4;
   if(year>2026&&grade+year-2026>maxYears){departed.push(athlete.name);continue}
-  const factor=athleteFactor(athlete.id,cutoff);
+  const factor=athleteFactor(athlete.id,trainingCutoff);
   swimmers.push({id:athlete.id,name:athlete.name,times:Object.fromEntries(baseline.results.filter(r=>r.id===athlete.id&&(!r.relay||r.relayLeadOff)).map(r=>[r.event,r.seconds*factor]))});
   names.add(athlete.name.toLowerCase());
  }
@@ -1082,13 +1084,13 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
   const times={};
   for(const mark of recruit.openingEvidence?.marks??[]){
    if(mark.course!=='SCY'||!mark.date||mark.date>cutoff||(mark.relay&&!mark.relayLeadOff)||mark.flag||mark.verification==='user_inputted'||!Number.isFinite(mark.seconds)||mark.seconds<=0)continue;
-   times[mark.event]=Math.min(times[mark.event]??Infinity,mark.seconds);
+   times[mark.event]=Math.min(times[mark.event]??Infinity,mark.seconds*athleteFactor('fixed-'+(recruit.athleteId||recruit.name),trainingCutoff));
   }
   swimmers.push({id:'fixed-'+(recruit.athleteId||recruit.name),name:recruit.name,times});
   names.add(recruit.name.toLowerCase());
   joined.push(recruit.name);
  }
- for(const recruit of enrolled){if(recruit.entryYear>year||names.has(recruit.name.toLowerCase()))continue;const times={};for(const m of recruit.marks||[]){if(!m.event||!m.date||m.date>cutoff||(m.relay&&!m.relayLeadOff)||m.flag||!Number.isFinite(m.seconds)||m.seconds<=0)continue;times[m.event]=Math.min(times[m.event]??Infinity,m.seconds*athleteFactor(recruit.id,cutoff))}if(pack.id===snapshot.id&&dateFor(game.week)>=cutoff){for(const [event,rows] of Object.entries(game.weekly?.[game.week]||{})){const row=rows.find(r=>r.id===recruit.id);if(row&&Number.isFinite(row.total))times[event]=row.total}}swimmers.push({id:recruit.id,name:recruit.name,times});names.add(recruit.name.toLowerCase());joined.push(recruit.name)}
+ for(const recruit of enrolled){if(recruit.entryYear>year||names.has(recruit.name.toLowerCase()))continue;const times={};for(const m of recruit.marks||[]){if(!m.event||!m.date||m.date>cutoff||(m.relay&&!m.relayLeadOff)||m.flag||!Number.isFinite(m.seconds)||m.seconds<=0)continue;times[m.event]=Math.min(times[m.event]??Infinity,m.seconds*athleteFactor(recruit.id,trainingCutoff))}if(pack.id===snapshot.id&&dateFor(game.week)>=cutoff){for(const [event,rows] of Object.entries(game.weekly?.[game.week]||{})){const row=rows.find(r=>r.id===recruit.id);if(row&&Number.isFinite(row.total))times[event]=row.total}}swimmers.push({id:recruit.id,name:recruit.name,times});names.add(recruit.name.toLowerCase());joined.push(recruit.name)}
  return {team:pack.name,swimmers,departed,joined,unknown};
 }
 function ncaaRelay(swimmers,legs){

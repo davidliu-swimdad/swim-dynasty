@@ -41,3 +41,8 @@ d.commit('cal',converted,{cost:70000,percent:50},'2026-11-30');const savedAthlet
 const expenseData={schools:[{id:'cal',name:'California'}],people:[{id:'expense',name:'Expense',ranking2028:1,marks:[{event:'100 Free',seconds:49,date:'2026-01-01',course:'SCY'}]}],schoolCosts:{}};
 const expenseBase={cal:{remaining26:1499,remaining27:100000,years:{2028:200000,2029:200000,2030:200000,2031:200000},pool:200000,gaps:{'100 Free':[55]},capacity:190}};
 const ew={recruitAI:ai.init(expenseData,expenseBase,{seed:1}),commitments:{}};ew.recruitAI.teams.cal.calls.expense=2;ai.step(ew,'2026-08-31');assert.equal(ew.recruitAI.teams.cal.visits.length,0);ew.recruitAI.teams.cal.remaining26=1500;ai.step(ew,'2026-09-07');assert.equal(ew.recruitAI.teams.cal.visits[0].cost,1500);assert.equal(ew.recruitAI.teams.cal.remaining26,0);console.log('PASS: visit is charged once and blocked when budget is insufficient');
+const real=[{id:'real',name:'Real athlete',profile:'https://example.com/private',ranking2028:1,locationState:'CA',marks:[{event:'100 Free',date:'2026-01-01',seconds:50,course:'SCY'}]}];
+const simulated=ai.generateClass(real,2029,19),again=ai.generateClass(real,2029,19);
+assert.deepEqual(JSON.parse(JSON.stringify(simulated)),JSON.parse(JSON.stringify(again)));
+assert.equal(simulated[0].entryYear,2029);assert.equal(simulated[0].synthetic,true);
+assert.notEqual(simulated[0].name,'Real athlete');assert.equal(simulated[0].profile,undefined);assert.equal(simulated[0].marks[0].kind,'simulated');
