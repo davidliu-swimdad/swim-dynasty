@@ -20,3 +20,18 @@ const future='michigan';o.initialize(future,'2028-06-19',{loss:12});let next=o.o
 const carry='usc';o.initialize(carry,'2026-06-15',{loss:8});for(let i=0;i<3;i++)o.propose(carry,'2026-06-15',{salary:400000,budget:2800000,rank:30,commitments:0,continuity:10});o.compromise(carry,'2026-06-15');o.onWeek(carry,'2027-06-21',{commitments:{},schoolTrust:[]});assert.equal(o.get(carry,2027).replacementSearch,true,'pending school search survives the season boundary');
 // Harm caused by the former coach remains a school concern, but must not trigger repeated dismissal of an uninvolved successor.
 const earlier=o.get(tracked,2026);assert.equal(earlier.replacementSearch,false);o.onWeek(tracked,'2027-02-01',troubled);o.onWeek(tracked,'2027-03-08',troubled);assert.equal(o.get(tracked,2026).replacementSearch,false);
+
+const school='minnesota', openingDay='2026-06-15';
+o.initialize(school,openingDay,{loss:8});
+o.accept(school,openingDay);
+const forecasts={projection:{rank:16},relay:{total:5,continuity:20}};
+o.observe(school,openingDay,forecasts);
+o.meeting(school,openingDay,'rank','discuss');
+o.observe(school,'2026-07-20',forecasts);
+assert(!o.get(school,2026).replacementSearch);
+o.observe(school,'2027-01-04',forecasts);
+const search=o.get(school,2026);
+assert(search.replacementSearch);
+assert.equal(search.signedOn,openingDay);
+assert.equal(search.searchOpenedOn,'2027-01-04');
+assert.throws(()=>o.appoint(school,'2027-01-11',{type:'external'}),/in progress/);
