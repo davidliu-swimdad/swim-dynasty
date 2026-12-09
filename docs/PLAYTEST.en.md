@@ -29,13 +29,13 @@ The standalone 2029 swimming-only projection displayed 16 schools and 18 events.
 
 On `2adb764`, an already-open second recruiting tab correctly rejected a call after the other recruiting tab changed the save. Training reset preserved the shared date through reload. Stanford showed 22 trainable swimmers on September 18, 2027 and still showed 22 after reload.
 
-A different cross-page case still needs work: with live opponent AI off, advancing Training from June 15 to June 22 did not invalidate an open Recruiting tab. Its next call was logged on June 15. Refresh an existing Recruiting tab after advancing Training before making decisions.
+At that baseline, a different cross-page case was still open: with opponent AI off, advancing Training left Recruiting on the old date. This was fixed in PR #7 (see Cross-page recruiting regression below). If Recruiting tells you the shared date changed, refresh it before making decisions.
 
 An existing offline cache could keep serving pre-merge pages after a normal online visit. The offline shell version was bumped. Reopen while the local server is running before going offline; no save reset is required.
 
 ## Codex follow-up
 
-- **P2: Short first-play scenario (UX).** The built-in demo requires 16 weekly advances before the first meet; advancing switches to the weekly report. Add a distinct start-one-week-before-the-meet scenario without changing a normal season or existing save. A new player should be able to choose training, set a lineup, and settle a meet in the opening week, with a clear return to the pending meet after advancing.
+- **Shipped: one-week quick demo.** On the main menu, use the one-week demo to plan training, advance once, and set and settle a lineup in Meet without changing your main save. See the December 8 playtest below.
 - **P2: Weekly report needs a coaching summary (UX).** The first result defaults to the 50 free table, with training details collapsed. Clarify opening baseline versus weekly change, then surface swimmers who may need recovery, notable training changes, and the next meet. Keep results in the context of the simulation.
 
 Not covered: end-to-end offers and commitments, cross-browser UI restore with opponent AI, all 16 teams individually, mobile, or other browsers.
