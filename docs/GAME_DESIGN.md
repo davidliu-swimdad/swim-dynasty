@@ -189,13 +189,13 @@ Continuity evaluates projected event and relay competitiveness after departures,
 
 ### 本地基础版本与已知限制 / Local foundation and limitations
 
-学校页可谈判一年期工资、预算、NCAA 名次、2028 届承诺人数和阵容延续目标。每轮由主教练花两小时；校方可接受或还价，三轮未果可接受临时协议并标记学校寻找继任者。初始预算 200 万美元，协议预算通过现有球队预算与助教工资、招募、训练及统一存档联动。上一年度评审按可用证据逐项列示，资料缺失为暂定，可在补充证据后更新；可用评审结果会影响下一年度校方工资和预算初始方案。
+学校页可谈判一年期工资、预算、NCAA 名次、该赛季所评估届别的承诺人数和阵容延续目标。每轮由主教练花两小时；校方可接受或还价，三轮未果可接受临时协议并标记学校寻找继任者。初始预算 200 万美元，协议预算通过现有球队预算与助教工资、招募、训练及统一存档联动。上一年度评审按可用证据逐项列示，资料缺失为暂定，可在补充证据后更新；可用评审结果会影响下一年度校方工资和预算初始方案。
 
-目前只建模 2028 届招募和该届入学时的个人项目阵容位置替补，已确认第五年、2027 新生及已承诺的 2028 新生纳入预测；接力按四名不同运动员的各棒成绩单独预测，缺少数据的接力待核。未建模的届别不按失败计分；目前仅 2029 NCAA 有可读取的正式模拟结果，其余可使用明确标注的模拟自测预测。基础信用、替任招聘和换帅已实现，完整责任判定和跨校教练市场仍待开发。参数为测试假设，并非现实数据。
+2028 届使用离线包中的候选人；从 2027 年 6 月起，2029 届及以后按存档种子生成虚构候选人。相应届别可用于年度评审，已确认的第五年留队、新生和已承诺候选人纳入阵容预测；接力按四名不同运动员的各棒成绩单独预测，缺少数据的接力待核。未建模的届别不按失败计分；目前仅 2029 NCAA 有可读取的正式模拟结果，其余可使用明确标注的模拟自测预测。基础信用、替任招聘和换帅已实现，完整责任判定和跨校教练市场仍待开发。参数为测试假设，并非现实数据。
 
-The School page offers one-year salary, team budget, NCAA rank, 2028-class commitments and roster-continuity negotiations. A proposal uses two head-coach hours; the school accepts or counters, and after three unsuccessful rounds an interim agreement marks a replacement search. The initial $2 million budget flows through the existing team budget, assistant payroll, recruiting, training and unified save. The annual review reports each available component, remains provisional when evidence is missing, and can be updated. Available review results affect the school's initial salary and budget proposal for the following year.
+The School page offers one-year salary, team budget, NCAA rank, negotiations over commitments and roster continuity for the cohort evaluated that season. A proposal uses two head-coach hours; the school accepts or counters, and after three unsuccessful rounds an interim agreement marks a replacement search. The initial $2 million budget flows through the existing team budget, assistant payroll, recruiting, training and unified save. The annual review reports each available component, remains provisional when evidence is missing, and can be updated. Available review results affect the school's initial salary and budget proposal for the following year.
 
-Only the 2028 recruiting class and individual-event replacement slots for its entry year are currently modeled. Confirmed fifth-year returns, 2027 entrants and committed 2028 entrants contribute to the projection; relay contributions are assessed using four distinct swimmers and available leg marks; incomplete relays remain pending. Unmodeled classes are not treated as failures. The simulated 2029 NCAA result is readable; other years may use a clearly labeled trial projection. Basic trust incidents, replacement hiring and head-coach transitions are playable; detailed responsibility and a cross-school coaching market remain future work. Values are provisional game assumptions.
+The 2028 class uses imported prospects. From June 2027, the save seed generates fictional prospects for 2029 and later. A modeled cohort can contribute to annual review evidence. Confirmed fifth-year returns, incoming swimmers and committed prospects contribute to roster projections; relay contributions are assessed using four distinct swimmers and available leg marks; incomplete relays remain pending. Unmodeled classes are not treated as failures. The simulated 2029 NCAA result is readable; other years may use a clearly labeled trial projection. Basic trust incidents, replacement hiring and head-coach transitions are playable; detailed responsibility and a cross-school coaching market remain future work. Values are provisional game assumptions.
 
 
 ### 赛季中关注、信用和换帅 / In-season oversight, trust and coaching changes
@@ -215,11 +215,11 @@ Failed negotiations or persistent concerns can open a school search. At least fo
 
 ### 2028–29 年度评审与校方预算 / 2028–29 review and school budget
 
-2029 届及以后尚未建模时，招募、未来阵容与接力延续不作为零目标自动通过，也不作为失败。仍考核可用的当季 NCAA 名次和信用。只有取得已结算的锦标赛有效名次及信用分，年度评审才定稿；只有预测名次或缺少任一项时仍为暂定。Virginia 开档校方名次目标为第 1 名；该目标是游戏设定，可由教练谈判。未来可以在取得可靠赛会结果后考核个人冠军、接力冠军和得分深度，目前不会凭空计分。
+如果存档没有相应届别目标，招募、未来阵容与接力延续不作为零目标自动通过，也不作为失败。仍考核可用的当季 NCAA 名次和信用。评审定稿需有效的已结算锦标赛名次、信用分，以及已建模届别所需的阵容和接力证据；否则仍为暂定。Virginia 开档校方名次目标为第 1 名；该目标是游戏设定，可由教练谈判。未来可以在取得可靠赛会结果后考核个人冠军、接力冠军和得分深度，目前不会凭空计分。
 
 下一年校方预算初始方案按有证据的评审项目加权，名次权重 4、信用 3、招募／阵容／接力各 1。接近目标按半分，得分相对 70% 基准换算为预算变化，每一万美元取整，初始预算仍为 200 万美元。欠缺的项目不计分，暂定评审可更新；谈判后的实际合同预算由球队费用系统使用。学校信用和现任教练信用分别保留，换帅不抹除学校信用历史。
 
-When the 2029 class and later are unmodeled, recruiting and future roster and relay continuity are pending, not automatic passes or failures. Available NCAA rank and trust are still evaluated. The review is final only when a valid rank from the settled championship and a trust score are both available; a projected or missing rank or missing trust keeps it provisional. Virginia opens with a first-place target as a game assumption that the coach can negotiate. Individual titles, relay titles and scoring depth are future options once reliable meet evidence exists.
+When a save has no applicable cohort targets, recruiting and future roster and relay continuity are pending, not automatic passes or failures. Available NCAA rank and trust are still evaluated. A final review needs a valid settled championship rank, a trust score and, where the cohort is modeled, roster and relay evidence. A projected rank or missing evidence keeps it provisional. Virginia opens with a first-place target as a game assumption that the coach can negotiate. Individual titles, relay titles and scoring depth are future options once reliable meet evidence exists.
 
 The school's next opening budget proposal weights available review evidence: rank 4, trust 3, and recruiting, roster continuity and relay 1 each. A near miss earns half credit. The weighted score relative to 70% adjusts the $2 million base budget, rounded to $10,000. Missing evidence is excluded, a provisional review may be updated, and the negotiated contract funds the existing team budget. School and incumbent coach trust remain distinct after replacement.
 
