@@ -215,10 +215,10 @@ Failed negotiations or persistent concerns can open a school search. At least fo
 
 ### 2028–29 年度评审与校方预算 / 2028–29 review and school budget
 
-2029 届及以后尚未建模时，招募、未来阵容与接力延续不作为零目标自动通过，也不作为失败。保留可用的当季 NCAA 名次和信用，评审标为暂定。Virginia 开档校方名次目标为第 1 名；该目标是游戏设定，可由教练谈判。未来可以在取得可靠赛会结果后考核个人冠军、接力冠军和得分深度，目前不会凭空计分。
+2029 届及以后尚未建模时，招募、未来阵容与接力延续不作为零目标自动通过，也不作为失败。仍考核可用的当季 NCAA 名次和信用。只有取得已结算的锦标赛有效名次及信用分，年度评审才定稿；只有预测名次或缺少任一项时仍为暂定。Virginia 开档校方名次目标为第 1 名；该目标是游戏设定，可由教练谈判。未来可以在取得可靠赛会结果后考核个人冠军、接力冠军和得分深度，目前不会凭空计分。
 
 下一年校方预算初始方案按有证据的评审项目加权，名次权重 4、信用 3、招募／阵容／接力各 1。接近目标按半分，得分相对 70% 基准换算为预算变化，每一万美元取整，初始预算仍为 200 万美元。欠缺的项目不计分，暂定评审可更新；谈判后的实际合同预算由球队费用系统使用。学校信用和现任教练信用分别保留，换帅不抹除学校信用历史。
 
-When the 2029 class and later are unmodeled, recruiting and future roster and relay continuity are pending, not automatic passes or failures. Available NCAA rank and trust remain evaluated and the review stays provisional. Virginia opens with a first-place target as a game assumption that the coach can negotiate. Individual titles, relay titles and scoring depth are future options once reliable meet evidence exists.
+When the 2029 class and later are unmodeled, recruiting and future roster and relay continuity are pending, not automatic passes or failures. Available NCAA rank and trust are still evaluated. The review is final only when a valid rank from the settled championship and a trust score are both available; a projected or missing rank or missing trust keeps it provisional. Virginia opens with a first-place target as a game assumption that the coach can negotiate. Individual titles, relay titles and scoring depth are future options once reliable meet evidence exists.
 
 The school's next opening budget proposal weights available review evidence: rank 4, trust 3, and recruiting, roster continuity and relay 1 each. A near miss earns half credit. The weighted score relative to 70% adjusts the $2 million base budget, rounded to $10,000. Missing evidence is excluded, a provisional review may be updated, and the negotiated contract funds the existing team budget. School and incumbent coach trust remain distinct after replacement.
