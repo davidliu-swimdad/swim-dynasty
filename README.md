@@ -20,6 +20,10 @@ The initial save starts with a fictional team. For the 16-school preview, downlo
 
 **2029 NCAA projection:** After importing the complete bundle, open **Training and meets → Packs**, then scroll below the schools to the standalone projection. Use the four **View** buttons to reach 2029 standings. The projection covers 13 individual events and five relays among the 16 imported schools, without diving, qualification, or prelims. It does not advance the playable calendar or add a playable championship meet.
 
+**Play the 2029 NCAA championship in your save:** After importing school packs, open **Meets** in the week of March 12, 2029 to set the lineup. Settle the saved meet from March 19. See the [championship guide](docs/RECRUITING.en.md#2029-ncaa-championship-in-the-season-save).
+
+**School and Coaching Staff:** Use **School** to negotiate your annual agreement or review the previous season. Open **Coaching Staff** to hire, dismiss or assign fictional assistants. See the [school and staff guide](docs/RECRUITING.en.md#school-negotiations-and-annual-review).
+
 Versioned offline packs can be attached to [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases). The data collection pipeline runs separately. This repository includes the game, its localization, design, and fictional demo.
 
 To update English UI copy, edit `tools/english.txt` and run `python3 tools/build_english.py` after changing the Chinese source page. The generated English training page ships with the game.
