@@ -13,3 +13,9 @@ assert.equal(f.summary('stanford','2027-06-15',3,1200000,200000,5000).remaining,
 assert.equal(f.summary('stanford','2026-06-15',0).expenses.equipment,30000);assert.equal(f.summary('stanford','2026-06-15',0).expenses.travel,75000);
 assert.equal(f.spend('stanford','2026-06-15','travel',500,3,1200000,200000),true);assert.equal(f.summary('stanford','2026-06-15',3,1200000,200000).expenses.travel,75500);
 console.log('PASS common annual budget, salary, commitments, expenses, buffer and school isolation');
+
+assert(f.spend('stanford','2026-06-15','visits',1500,3,1200000,200000));
+const visitLedger=f.summary('stanford','2026-06-15',3,1200000,200000);
+assert.equal(visitLedger.expenses.visits,1500);
+assert.equal(visitLedger.expenses.travel,75500);
+assert.equal(visitLedger.remaining,282950);

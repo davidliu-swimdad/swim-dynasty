@@ -78,13 +78,15 @@
   const out={},sessions=new Map();
   for(const [id,visit] of Object.entries(t.visits)){
    if(id===except||week(visit.date)!==w)continue;
-   const set=sessions.get(visit.date)||new Set(),acting=root.SchoolOffice?.headAt(team,visit.date)?.sourceId;for(const coach of visit.coaches)set.add(coach===acting?'head':coach);sessions.set(visit.date,set);
+   const set=sessions.get(visit.date)||new Set(),acting=root.SchoolOffice?.headAt(team,visit.date)?.sourceId;const active=new Set(coachesAt(visit.date).map(coach=>coach.id));
+   for(const coach of visit.coaches){const worker=coach===acting?'head':coach;if(active.has(worker))set.add(worker)}
+   sessions.set(visit.date,set);
   }
   for(const coaches of sessions.values())for(const coach of coaches)out[coach]=(out[coach]||0)+visitHours;
   return out;
  }
 
- function hours(date){const t=teamData(load()),w=week(date);return breakdown(coaches,t.used[w],visitBookings(t,w))}
+ function hours(date){const t=teamData(load()),w=week(date);return breakdown(coachesAt(date),t.used[w],visitBookings(t,w))}
  function capacity(){return coaches.reduce((sum,c)=>sum+c.capacity,0)}
  function remaining(date){return hours(date).reduce((sum,c)=>sum+c.remaining,0)}
  function spend(date,n,{split=n>2,keep=0,headOnly=false,kind='recruiting'}={}){

@@ -10,7 +10,12 @@
  function get(team,year){return load()[clean(team)]?.[year]||null}
  function contractAt(team,date){
   const x=get(team,period(date));
-  if(x?.marketAppointment)return x.marketAppointment.start<=date?x.marketAppointment.contract:x.marketAppointment.previousContract;
+  let appointment=x?.marketAppointment;
+  while(appointment){
+   if(date>=appointment.start)return appointment.contract;
+   if(!appointment.previousAppointment)return appointment.previousContract;
+   appointment=appointment.previousAppointment;
+  }
   return x?.contract;
  }
  function budgetAdjustment(review){
@@ -20,18 +25,42 @@
   const total=evaluated.reduce((sum,part)=>sum+weights[part.name],0);
   if(!total)return 0;
   const earned=evaluated.reduce((sum,part)=>sum+weights[part.name]*(part.met?1:part.near?.5:0),0);
-  return Math.round((earned/total-.7)*200000/10000)*10000;
+  const change=Math.round((earned/total-.7)*20)*10000;
+  return evaluated.every(part=>part.name==='trust')?Math.min(0,change):change;
  }
  function initialOffer(team,year){const previous=get(team,year-1)?.review,delta=budgetAdjustment(previous);return {salary:180000+Math.round(delta/10000)*1000,budget:baseBudget+delta,rank:clean(team)==='virginia'?1:12,commitments:2,continuity:70}}
  function opening(team,year){const saved=get(team,year);if(saved){if(!saved.anchor&&saved.status==='negotiating'){saved.anchor=saved.round?initialOffer(team,year):{...saved.school};if(saved.round)saved.school={...saved.anchor}}if(saved.status==='negotiating'&&saved.anchor&&cost(saved.school,saved.anchor)>0)saved.school={...saved.anchor};return saved}return {year,status:'negotiating',round:0,school:initialOffer(team,year),history:[]}}
  function initialize(team,date,metrics){const y=period(date),existing=get(team,y);if(existing)return existing;const x=opening(team,y),prior=get(team,y-1);if(prior?.replacementSearch&&prior.contract){x.status='interim';x.contract={...prior.contract};x.replacementSearch=true;x.signedOn=prior.signedOn;x.searchOpenedOn=prior.searchOpenedOn||prior.signedOn;x.searchReason=prior.searchReason;x.interimCoach=prior.interimCoach;x.interimFallback=prior.interimFallback;x.carriedSearchFrom=y-1}else if(y>=2028&&!metrics?.modeled){x.school.commitments=0;x.school.continuity=70}else if(metrics){x.school.commitments=metrics.loss?Math.min(4,Math.max(1,Math.ceil(metrics.loss/4))):0;x.school.continuity=metrics.loss?70:0;if(metrics.modeled)x.school.cohortYear=metrics.targetYear}x.anchor={...x.school};return record(team,y,x)}
  function validate(p){if(!p||!Number.isInteger(p.salary)||p.salary<50000||p.salary>500000||!Number.isInteger(p.budget)||p.budget<1200000||p.budget>3000000||!Number.isInteger(p.rank)||p.rank<1||p.rank>50||!Number.isInteger(p.commitments)||p.commitments<0||p.commitments>10||!Number.isInteger(p.continuity)||p.continuity<0||p.continuity>100)throw Error('Invalid proposal')}
  function cost(p,base){return (p.budget-base.budget)/100000+(p.salary-base.salary)/20000+(p.rank-base.rank)*.4+(base.commitments-p.commitments)*1.5+(base.continuity-p.continuity)/10}
+ // Credit at most one extra recruit, ten points of continuity and two places
+ // above demonstrated or requested performance. The signed targets still stand.
+ function evaluatedCost(offer,base,year,provenRank=base.rank){
+  const hasClass=year<2028||base.cohortYear===year+2;
+  return cost({...offer,
+   commitments:hasClass?Math.min(offer.commitments,base.commitments+(base.commitments>0?1:0)):base.commitments,
+   continuity:hasClass?Math.min(offer.continuity,base.continuity+(base.continuity>0?10:0)):base.continuity,
+   rank:Math.max(offer.rank,Math.min(base.rank,provenRank)-2)
+  },base);
+ }
+ function leadership(coach,goals){
+  const training=goals.rank<=3?.45:.35,recruiting=goals.commitments>=3?.4:.3;
+  const a=coach.ability;
+  return a.training*training+a.recruiting*recruiting+a.management*(1-training-recruiting);
+ }
  function record(team,year,value){const all=load();all[clean(team)]??={};all[clean(team)][year]=value;save(all);return value}
- function propose(team,date,p){const year=period(date),x=opening(team,year);validate(p);if(x.status!=='negotiating')throw Error('Contract already settled');const offer={...p};if(x.school.cohortYear)offer.cohortYear=x.school.cohortYear;x.round++;const acceptable=cost(offer,x.school)<=2;const counter={...(x.anchor||x.school)};x.history.push({date,offer,accepted:acceptable,counter:acceptable?null:counter});if(acceptable){x.status='signed';x.contract=offer;x.signedOn=date}else x.school=counter;return record(team,year,x)}
+ function propose(team,date,p){const year=period(date),x=opening(team,year);validate(p);if(x.status!=='negotiating')throw Error('Contract already settled');const offer={...p};if(x.school.cohortYear)offer.cohortYear=x.school.cohortYear;x.round++;const acceptable=evaluatedCost(offer,x.school,year)<=0.5;const counter={...(x.anchor||x.school)};x.history.push({date,offer,accepted:acceptable,counter:acceptable?null:counter});if(acceptable){x.status='signed';x.contract=offer;x.signedOn=date}else x.school=counter;return record(team,year,x)}
  function accept(team,date){const y=period(date),x=opening(team,y);if(x.status!=='negotiating')throw Error('Contract already settled');x.status='signed';x.contract={...x.school};x.signedOn=date;return record(team,y,x)}
- function setInterim(team,date,x){if(x.interimCoach)return;const staff=root.AssistantTeam?.active(team,date)||[],source=staff.filter(c=>c.title==='associate').sort((a,b)=>(b.ability.training+b.ability.recruiting+b.ability.management)-(a.ability.training+a.ability.recruiting+a.ability.management)||a.id.localeCompare(b.id))[0];if(source)x.interimCoach={id:'interim:'+source.id,sourceId:source.id,name:source.name,ability:{...source.ability},start:root.AssistantTeam.nextWeek(date),interim:true};else x.interimFallback=true}
- function compromise(team,date){const y=period(date),x=opening(team,y);if(x.status!=='negotiating'||x.round<3)throw Error('Three negotiation rounds required');x.status='interim';x.contract={...x.school};x.signedOn=date;x.replacementSearch=true;x.searchOpenedOn=date;setInterim(team,date,x);return record(team,y,x)}
+ function setInterim(team,date,x){
+  if(x.interimCoach)return;
+  const staff=root.AssistantTeam,start=staff?.nextWeek(date);
+  const available=start?staff.active(team,start).filter(c=>c.title==='associate'&&!c.end):[];
+  available.sort((a,b)=>leadership(b,x.contract)-leadership(a,x.contract)||a.id.localeCompare(b.id));
+  const source=available[0];
+  if(source)x.interimCoach={id:'interim:'+source.id,sourceId:source.id,name:source.name,ability:{...source.ability},start,interim:true};
+  else x.interimFallback=true;
+ }
+ function compromise(team,date){const y=period(date),x=opening(team,y);if(x.status!=='negotiating'||x.round<3)throw Error('Three negotiation rounds required');x.status='interim';x.searchReason='nonrenewal';x.contract={...x.school};x.signedOn=date;x.replacementSearch=true;x.searchOpenedOn=date;setInterim(team,date,x);return record(team,y,x)}
  function budget(team,year,date=year+'-06-15'){return contractAt(team,date)?.budget??baseBudget}
  const raceEvents=new Set(['50 Free','100 Free','200 Free','500 Free','1650 Free','100 Back','200 Back','100 Breast','200 Breast','100 Fly','200 Fly','200 IM','400 IM']);
  const grades={'Fr.':1,Freshman:1,'1st Year':1,'So.':2,Sophomore:2,'2nd Year':2,'R-So.':2,'Jr.':3,Junior:3,'3rd Year':3,'Sr.':4,Senior:4,'4th Year':4,'Gr.':5,'Fifth Year':5,'5th Year':5};
@@ -56,8 +85,8 @@
  }
  function recruitingTrust(team,date,world,club){const t=trust(team,date,world),clubScore=club?t.clubScores[club]??100:100;return .5+.5*(t.score*.5+t.coachScore*.3+clubScore*.2)/100}
  function meeting(team,date,kind,response){const y=period(date),x=get(team,y),c=x?.concerns?.find(c=>c.kind===kind&&!c.resolved);if(!c||!['plan','discuss'].includes(response))throw Error('Concern unavailable');if(c.meetings.some(m=>m.date===date))throw Error('Already discussed this week');c.meetings.push({date,response});record(team,y,x);return c}
- function appoint(team,date,candidate){const y=period(date),id=clean(team),x=get(id,y);if(!x?.replacementSearch||x.status!=='interim')throw Error('No open head coach search');if(!candidate||!['external','assistant'].includes(candidate.type))throw Error('Invalid candidate');const d=new Date((x.searchOpenedOn||x.signedOn)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+28);if(date<d.toISOString().slice(0,10))throw Error('Search still in progress');const prior=storage.getItem('swim-dynasty-staff-team-v1');let coach;if(candidate.type==='assistant'){const source=root.AssistantTeam?.active(id,date).find(c=>c.id===candidate.id);if(!source)throw Error('Assistant unavailable');coach={id:'promoted:'+source.id,name:source.name,ability:{...source.ability},experience:{...source.experience}};root.AssistantTeam.fire(id,source.id,date,true)}else coach={id:'external:'+id+':'+date,name:'Coach Morgan',ability:{training:82,recruiting:78,management:80},experience:{training:0,recruiting:0}};coach.start=root.AssistantTeam?.nextWeek(date)||date;coach.previous=headAt(id,date).id;try{const all=load();all[id]??={};all[id].coachHistory??=[];all[id].coachHistory.push(coach);const contract=all[id][y];contract.replacementSearch=false;contract.terminationPay??=contract.vacancyOpened?0:severance(contract.contract,y,coach.start);contract.status='signed';contract.replacedOn=coach.start;contract.replacement=coach.id;for(const concern of contract.concerns||[])if(!concern.resolved){concern.resolved=coach.start;concern.resolution='head-change'}save(all)}catch(e){if(prior===null)storage.removeItem('swim-dynasty-staff-team-v1');else storage.setItem('swim-dynasty-staff-team-v1',prior);throw e}return coach}
- function resolveSearch(team,date){const x=get(team,period(date));if(!x?.replacementSearch)throw Error('No open head coach search');const interim=x.interimCoach,source=interim&&root.AssistantTeam?.active(team,date).find(c=>c.id===interim.sourceId);const score=c=>c.ability.training+c.ability.recruiting+c.ability.management*.5;const candidate=source&&score(source)+10>=200?{type:'assistant',id:source.id}:{type:'external'};return appoint(team,date,candidate)}
+ function appoint(team,date,candidate){const y=period(date),id=clean(team),x=get(id,y);if(!x?.replacementSearch||x.status!=='interim')throw Error('No open head coach search');if(!candidate||!['external','assistant'].includes(candidate.type))throw Error('Invalid candidate');const d=new Date((x.searchOpenedOn||x.signedOn)+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+28);if(date<d.toISOString().slice(0,10))throw Error('Search still in progress');const prior=storage.getItem('swim-dynasty-staff-team-v1');let coach;if(candidate.type==='assistant'){const source=root.AssistantTeam?.active(id,date).find(c=>c.id===candidate.id);if(!source)throw Error('Assistant unavailable');coach={id:'promoted:'+source.id,name:source.name,ability:{...source.ability},experience:{...source.experience}};root.AssistantTeam.fire(id,source.id,date,true)}else coach={id:'external:'+id+':'+date,name:'Coach Morgan',ability:{training:82,recruiting:78,management:80},experience:{training:0,recruiting:0}};coach.start=root.AssistantTeam?.nextWeek(date)||date;coach.previous=headAt(id,date).id;try{const all=load();all[id]??={};all[id].coachHistory??=[];all[id].coachHistory.push(coach);const contract=all[id][y];contract.replacementSearch=false;contract.terminationPay??=contract.searchReason==='persistent-concerns'&&!contract.carriedSearchFrom?severance(contract.contract,y,coach.start):0;contract.status='signed';contract.replacedOn=coach.start;contract.replacement=coach.id;for(const concern of contract.concerns||[])if(!concern.resolved){concern.resolved=coach.start;concern.resolution='head-change'}save(all)}catch(e){if(prior===null)storage.removeItem('swim-dynasty-staff-team-v1');else storage.setItem('swim-dynasty-staff-team-v1',prior);throw e}return coach}
+ function resolveSearch(team,date){const x=get(team,period(date));if(!x?.replacementSearch)throw Error('No open head coach search');const interim=x.interimCoach,source=interim&&root.AssistantTeam?.active(team,date).find(c=>c.id===interim.sourceId);const external=marketCoach({kind:'free',id:'morgan'},date);const candidate=source&&!source.end&&leadership(source,x.contract)+3>=leadership(external,x.contract)?{type:'assistant',id:source.id}:{type:'external'};return appoint(team,date,candidate)}
  const endOfContract=year=>(year+1)+'-06-15';
  const days=(a,b)=>(Date.parse(b)-Date.parse(a))/86400000;
  function severance(contract,year,start,end=endOfContract(year)){
@@ -68,7 +97,7 @@
  function dismiss(team,date,reason){
   if(!['misconduct','performance'].includes(reason))throw Error('Invalid dismissal reason');
   const id=clean(team),year=period(date),all=load(),school=all[id],x=school?.[year],contract=contractAt(id,date);
-  if(!contract||x.replacementSearch||x.dismissal||market(id).hires.some(h=>!h.withdrawnOn&&h.start>date))throw Error('No eligible incumbent');
+  if(!contract||x.replacementSearch||x.dismissal?.coach===headAt(id,date).id||market(id).hires.some(h=>!h.withdrawnOn&&h.start>date))throw Error('No eligible incumbent');
   const head=headAt(id,date);
   if(head.interim||head.id.startsWith('vacant:'))throw Error('No eligible incumbent');
   x.dismissal={date,reason,coach:head.id};
@@ -96,8 +125,7 @@
    }
    school.coachHistory=school.coachHistory.filter(c=>c.id!=='market:'+key+':'+hire.start);
    const target=school[year];
-   delete target.marketAppointment;
-   for(const field of ['status','replacementSearch','replacedOn']){
+   for(const field of ['marketAppointment','status','replacementSearch','replacedOn']){
     if(hire.previousYear?.[field]!==undefined)target[field]=hire.previousYear[field];else delete target[field];
    }
    target.status??='negotiating';
@@ -112,8 +140,9 @@
   const source=clean(candidate.team);
   if(candidate.kind==='head'){
    const head=headAt(source,date);
-   if(head.interim||head.id.startsWith('vacant:')||head.id!==candidate.id||!contractAt(source,date))return null;
-   return {...head,id:source+':'+head.id};
+   if(head.interim||head.id.startsWith('vacant:')||head.id!==candidate.id||(!contractAt(source,date)&&!root.AssistantTeam?.get(source)))return null;
+   const appointment=market(source).hires.find(h=>!h.withdrawnOn&&head.id==='market:'+h.key+':'+h.start);
+   return {...head,id:source+':'+head.id,marketKey:head.marketKey||appointment?.key};
   }
   if(candidate.kind==='staff')return root.AssistantTeam?.active(source,date).find(c=>c.id===candidate.id&&!c.end&&c.id!==headAt(source,date).sourceId);
   return null;
@@ -123,32 +152,34 @@
   const id=clean(team),coach=marketCoach(candidate,date);
   if(!coach||(candidate.kind!=='free'&&clean(candidate.team)===id))throw Error('Candidate unavailable');
   const all=load(),school=all[id]??={},m=school.market??={offers:[],hires:[]};
-  const key=candidate.kind==='free'?coach.id:clean(candidate.team)+':'+coach.id;
+  const key=coach.marketKey||(candidate.kind==='free'?coach.id:clean(candidate.team)+':'+coach.id);
   const offer={key,date,candidate:{...candidate},coach,terms:{...terms},afterExpiry:!!afterExpiry,status:'pending'};
   m.offers=m.offers.filter(o=>o.key!==key||o.status!=='pending');m.offers.push(offer);save(all);return offer;
  }
  function decideMarket(team,date,key,preview=false,comparison=null){
   const id=clean(team),all=load(),school=all[id],m=school?.market,offer=m?.offers.find(o=>o.key===key&&o.status==='pending');
   if(!offer)throw Error('Offer unavailable');
-  const year=period(date),current=school[year],incumbent=current?.contract||initialOffer(id,year);
+  const year=period(date),current=school[year];
   const {candidate,terms}=offer,coach=marketCoach(candidate,date);
   if(!coach||coach.id!==offer.coach.id)throw Error('Candidate unavailable');
   const source=clean(candidate.team),staff=root.AssistantTeam,next=staff.nextWeek(date);
   const earliest=candidate.kind==='free'&&!offer.afterExpiry?next:[next,endOfContract(period(date))].sort().at(-1);
   const start=new Date(earliest+'T12:00:00Z').getUTCDay()===1?earliest:staff.nextWeek(earliest);
   const startYear=period(start),contractEnd=endOfContract(startYear);
+  const incumbent=contractAt(id,start)||school[startYear]?.school||initialOffer(id,startYear);
   const allHires=Object.values(all).flatMap(s=>s.market?.hires||[]);
-  if(allHires.some(h=>!h.withdrawnOn&&h.end>date&&(h.key===key||(h.team===id&&h.start>date))))throw Error('Appointment already scheduled');
+  if(allHires.some(h=>!h.withdrawnOn&&((h.team===id&&h.start>date)||
+   (h.key===key&&(h.start>date||(candidate.kind==='free'?h.end>date:h.end>start))))))throw Error('Appointment already scheduled');
   if(!preview&&current?.replacementSearch&&days(current.searchOpenedOn||current.signedOn,date)<28)throw Error('Search still in progress');
   const outgoing=school[startYear];
-  const priorContract=outgoing?.marketAppointment?.contract||outgoing?.contract,terminationPay=(outgoing?.vacancyOpened||outgoing?.dismissal)?0:severance(priorContract,startYear,start);
+  const priorContract=contractAt(id,start);
+  const vacant=outgoing?.replacementSearch&&(outgoing.vacancyOpened||outgoing.dismissal||outgoing.searchReason==='nonrenewal'||outgoing.carriedSearchFrom);
+  const terminationPay=vacant?0:severance(priorContract,startYear,start);
   const history=candidate.kind==='head'&&get(source,year-1)?.review;
   const credibleRank=Number.isInteger(history?.rank)&&!history.provisional?history.rank:incumbent.rank;
   const credibility=credit(key)/100;
-  const evaluated={...terms,rank:Math.max(terms.rank,Math.min(incumbent.rank,credibleRank)-2)};
-  const advantage=-cost(evaluated,incumbent)*credibility-(1-credibility)*3;
-  const ability=coach.ability;
-  const interviewFit=(ability.training+ability.recruiting+ability.management-225)/30;
+  const advantage=-evaluatedCost(terms,incumbent,startYear,credibleRank)*credibility-(1-credibility)*3;
+  const interviewFit=(leadership(coach,incumbent)-75)/10;
   const score=advantage+interviewFit-terminationPay/20000;
   if(preview)return {score,start,terminationPay,termsScore:advantage,abilityScore:interviewFit};
   if(score<=0){offer.status='declined';offer.terminationPay=terminationPay;save(all);return offer}
@@ -157,7 +188,7 @@
   try{
    if(candidate.kind==='staff')staff.releaseOn(source,candidate.id,start,date);
    if(candidate.kind==='head'){
-    const old=all[source],ending=old?.[period(date)],sourceContract=contractAt(source,date);
+    const old=all[source]??={},ending=old[year],sourceContract=contractAt(source,date)||initialOffer(source,year);
     if(ending)ending.voluntaryDepartureOn=start;
     old.coachHistory??=[];
     const sourceYear=period(start),vacancy=old[sourceYear]??{year:sourceYear,school:initialOffer(source,sourceYear),round:0,history:[]};
@@ -166,9 +197,9 @@
     old.coachHistory.push({id:'vacant:'+source+':'+start,name:'Interim vacancy',ability:{training:75,recruiting:75,management:75},start});
    }
    school.coachHistory??=[];
-   school.coachHistory.push({...coach,id:'market:'+key+':'+start,start});
+   school.coachHistory.push({id:'market:'+key+':'+start,marketKey:key,name:coach.name,ability:coach.ability,experience:coach.experience,start});
    const target=school[startYear]??{year:startYear,school:initialOffer(id,startYear),round:0,history:[]};
-   target.marketAppointment={start,previousContract:target.contract,contract:{...terms,...(target.contract?.cohortYear?{cohortYear:target.contract.cohortYear}:{})}};
+   target.marketAppointment={start,previousAppointment:target.marketAppointment,previousContract:priorContract,contract:{...terms,...(target.contract?.cohortYear?{cohortYear:target.contract.cohortYear}:{})}};
    target.replacementSearch=false;target.replacedOn=start;target.status='signed';
    school[startYear]=target;
    if(comparison)m.lastDecision=comparison;

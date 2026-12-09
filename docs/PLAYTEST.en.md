@@ -82,3 +82,31 @@ The same save advanced weekly from June 2026 to March 19, 2029. Four-week advanc
 The 2029 NCAA simulation placed Stanford first with 577 points, Virginia second with 532 and Texas third with 419. It covers swimming events for the 16 imported schools only, without diving, preliminaries or other schools; it is not a complete real-world prediction. The final, calendar and successor were exported and restored in the browser.
 
 Fixes address browser quota exhaustion, repeated decompression freezing the final-week page, showing a completed final before persistence, and fixed coach names after replacement. This single playthrough does not calibrate all decisions or seeds; recruiting beyond the 2028 class is not modeled and school ranking remains a simulated trial projection.
+
+## Coaching staff, negotiations, and hiring regression tests
+
+Staffing and recruiting use the same four-year scholarship reservations, including signed AI commitments, overlapping classes, and class-specific buffers. A pay increase or new hire starts the following Monday. The first season uses prorated payroll and future seasons reserve the full annual increase.
+
+Uncontested concessions now have a ceiling equivalent to $50,000 in team budget or $10,000 in head-coach salary. The school credits at most one extra recruit, ten percentage points of roster continuity, and two places beyond an assessed ranking. Recruiting goals for a class outside the simulation carry no bargaining value. These are gameplay settings.
+
+The school compares associate coaches for the acting role using the team's goals and checks that they will still be available on the appointment date. Failed renewal talks incur no severance. A coach's market credit follows them across appointments, and cancelling a scheduled hire restores the preceding contract.
+
+In the 16-school opening roster audit, two to six swimming assistants cost $165,000–$470,000 per year, or 8.25%–23.5% of the $2 million opening budget. Initial assistant contributions raise the training multiplier by 1.58%–2.52%. Staff count therefore has a larger immediate effect on payroll and available hours than on training quality.
+
+Two offline engine runs used the 16-school bundle and advanced 158 weeks to June 18, 2029. The accepted-contract run (seed 98765) recorded 10 school meetings across Virginia, Michigan and Minnesota. The failed-renewal run (seed 11) recorded 12 meetings and three replacements. Both March 2029 swimming projections ranked those schools second, eleventh and sixteenth, respectively. The accepted-contract run showed a $24,969 opening-year shortfall for Virginia before visit costs, driven by estimated existing aid, staff payroll and fixed operating costs.
+
+## Chrome offline playtest and Virginia's opening deficit
+
+The public v0.3.0 ZIP was used in a fresh Chrome profile. Chrome loaded the game shell into its service-worker cache first. The test then stopped the local HTTP server, enabled browser-wide offline mode for the game tab, and confirmed an uncached request failed before importing the ZIP. The bundle imported all 16 schools.
+
+Virginia opened with a $2,000,000 team budget and a projected $24,969 deficit. Recruiting calls and regular training still work. A new $1,500 campus visit is blocked while the team is over budget. The recruiting dashboard links to coaching staff and the school agreement when it shows a shortfall.
+
+| Opening decision | Projected current-season balance |
+| --- | ---: |
+| Reduce one fictional assistant's annual salary from $70,000 to $40,000, effective next Monday | $4,455 |
+| Dismiss that assistant effective next Monday | $43,688 |
+| During opening negotiations, secure $30,000 in additional team funding with the other targets unchanged | $5,031 |
+
+The main playthrough kept the $2 million agreement and used the pay cut. Booking a visit reduced the balance to $2,955. Moving the booking to another Saturday kept the same total charge. The athlete completed the visit and received a 25% offer for the 2028 entering class. The recruiting budget shows current-season visit costs separately and uses any school agreement already in effect on the current game date.
+
+After advancing the shared calendar to June 21, 2027, the assistant recruited from Minnesota took over as Virginia's head coach. Minnesota's active staff list removed the outgoing coach. Virginia's school agreement showed a $150,000 head-coach salary and a $2 million team budget with no buyout. The exported save was restored after clearing game storage in the test profile. The renewed appointment, assistant pay, recruiting record, and calendar persisted, and the restored game advanced offline to June 28, 2027. The English and Chinese pages both loaded while the HTTP server was stopped.

@@ -10,3 +10,8 @@ state.people.demo={a:{committed:true,cost:40000,percent:50},b:{committed:true,co
 assert.equal(vm.runInContext('annualReserved(2028)',ctx),20000);
 assert.equal(vm.runInContext('annualReserved(2029)',ctx),60000,'saved commitments and pending offers are charged once in their relevant years');
 assert.equal(vm.runInContext('annualReserved(2032)',ctx),40000,'earlier class expires after four years');
+
+state.date='2026-10-05';
+ctx.window.SchoolOffice={budget:(_school,year,date)=>year===2026&&date>='2026-09-01'?2030000:2000000};
+assert.equal(vm.runInContext('budgetFor(2026).budget',ctx),2030000,'the recruiting screen uses the agreement effective on the current date');
+assert.equal(vm.runInContext('budgetFor(2027).budget',ctx),2000000);
