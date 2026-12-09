@@ -141,7 +141,7 @@ window.Dynasty=(()=>{
    const head=team.coaches?.find(c=>c.role==='head')||{id:'head',role:'head',capacity:60};
    const successor=window.SchoolOffice?.headAt(team.id,date);
    const updatedHead=successor&&successor.id!=='player'?{...head,name:successor.name,ability:successor.ability,headIdentity:successor.id}:head;
-   team.coaches=[updatedHead,...window.AssistantTeam.active(team.id,date)];
+   team.coaches=[updatedHead,...window.AssistantTeam.active(team.id,date).filter(c=>c.id!==successor?.sourceId)];
    team.capacity=team.coaches.reduce((sum,c)=>sum+(c.capacity||0),0);
   }
  }

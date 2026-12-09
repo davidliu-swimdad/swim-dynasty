@@ -13,7 +13,7 @@
   return [{id:'head',role:'head',name:head?.name||'',capacity:headHours},...assistants.map(s=>{
    const token=String(s.id||s.name||s.position||'assistant').trim().toLowerCase();
    const n=(seen.get(token)||0)+1;seen.set(token,n);
-   return {id:'assistant:'+token+':'+n,role:'assistant',name:s.name||'',capacity:assistantHours};
+   return {id:'assistant:'+token+':'+n,role:'assistant',title:/associate/i.test(s.position||'')?'associate':'assistant',name:s.name||'',capacity:assistantHours};
   })];
  }
  // Historic AI saves had only a team capacity, not individual records.
@@ -43,7 +43,7 @@
   v.teams[team]=teamData;v.migrated[team]=true;write(v);
  }
  function roster(){return coaches.map(c=>({...c}))}
- function coachesAt(date){const base=profiles(selectedStaff),head=root.SchoolOffice?.headAt(team,date);if(head&&head.id!=='player')base[0]={...base[0],name:head.name,ability:head.ability,headIdentity:head.id};return root.AssistantTeam?.get(team)?[base[0],...root.AssistantTeam.active(team,date)]:base}
+ function coachesAt(date){const base=profiles(selectedStaff),head=root.SchoolOffice?.headAt(team,date);if(head&&head.id!=='player')base[0]={...base[0],name:head.name,ability:head.ability,headIdentity:head.id};return root.AssistantTeam?.get(team)?[base[0],...root.AssistantTeam.active(team,date).filter(c=>c.id!==head?.sourceId)]:base}
  function booked(hosting,id){return typeof hosting==='number'?hosting:hosting[id]||0}
  function breakdown(list,used={},hosting=0){return list.map(c=>{
   const bookedForCoach=booked(hosting,c.id),regular=used[c.id]||0;
@@ -78,7 +78,7 @@
   const out={},sessions=new Map();
   for(const [id,visit] of Object.entries(t.visits)){
    if(id===except||week(visit.date)!==w)continue;
-   const set=sessions.get(visit.date)||new Set();for(const coach of visit.coaches)set.add(coach);sessions.set(visit.date,set);
+   const set=sessions.get(visit.date)||new Set(),acting=root.SchoolOffice?.headAt(team,visit.date)?.sourceId;for(const coach of visit.coaches)set.add(coach===acting?'head':coach);sessions.set(visit.date,set);
   }
   for(const coaches of sessions.values())for(const coach of coaches)out[coach]=(out[coach]||0)+visitHours;
   return out;
@@ -89,12 +89,12 @@
  function remaining(date){return hours(date).reduce((sum,c)=>sum+c.remaining,0)}
  function spend(date,n,{split=n>2,keep=0,headOnly=false,kind='recruiting'}={}){
   coaches=coachesAt(date);const v=load(),t=teamData(v),w=week(date),next=allocate(headOnly?coaches.filter(c=>c.role==='head'):coaches,t.used[w],n,visitBookings(t,w),split);
-  if(!next||(keep&&!t.trained?.[w]&&!allocateGroup(coaches,next,keep,visitBookings(t,w))))return false;const worked=Object.keys(next).filter(id=>(next[id]||0)>(t.used[w]?.[id]||0));lastWorkerId=worked.length===1?worked[0]:null;t.used[w]=next;if(!write(v))return false;if(kind==='recruiting')root.AssistantTeam?.addExperience(team,date,'recruiting',worked,n);return true;
+  if(!next||(keep&&!t.trained?.[w]&&!allocateGroup(coaches,next,keep,visitBookings(t,w))))return false;const worked=Object.keys(next).filter(id=>(next[id]||0)>(t.used[w]?.[id]||0));lastWorkerId=worked.length===1?worked[0]:null;t.used[w]=next;if(!write(v))return false;if(kind==='recruiting')root.AssistantTeam?.addExperience(team,date,'recruiting',worked.map(id=>id==='head'?(root.SchoolOffice?.headAt(team,date)?.sourceId||id):id),n);return true;
  }
  function spendGroup(date,n){
   coaches=coachesAt(date);const v=load(),t=teamData(v),w=week(date);t.trained??={};if(t.trained[w])return true;
   const next=allocateGroup(coaches,t.used[w],n,visitBookings(t,w));
-  if(!next)return false;t.used[w]=next;t.trained[w]=true;if(!write(v))return false;root.AssistantTeam?.addExperience(team,date,'training',coaches.map(c=>c.id),n);return true;
+  if(!next)return false;t.used[w]=next;t.trained[w]=true;if(!write(v))return false;root.AssistantTeam?.addExperience(team,date,'training',coaches.map(c=>c.id==='head'?(root.SchoolOffice?.headAt(team,date)?.sourceId||c.id):c.id),n);return true;
  }
  function canReserveVisit(id,date,training=trainingHours){
   const t=teamData(load()),w=week(date);
