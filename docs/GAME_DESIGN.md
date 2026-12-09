@@ -262,3 +262,11 @@ Open design decisions include renewal conflicts with scheduled hires, who covers
 Confirmed serious misconduct allows immediate dismissal with no remaining salary payout. Mid-contract dismissal for performance requires the athletics department to pay the remaining salary. Non-renewal at expiry carries no payout, and the school may agree on a successor's start date in advance. Misconduct is handled as a confirmed game event without making claims about actual coaches.
 
 Schools assess promises using settled past rankings and the coach's hiring credit. With no usable record, the school estimates conservatively from its existing target. Hiring credit starts at 100 for coaches and schools. Both parties are expected to honor accepted appointments. Either may withdraw before the start date, losing 20 credit points and canceling the appointment and associated departure. These are provisional game values.
+
+一个主教练职位可以同时收到多份报价。学校逐人面试，可先查看评分再继续约谈。决定录取时重新核实已面试者的可用性，按能力、合同条件、承诺可信度和解约成本综合择优。最高分仍不足时可全部拒绝，落选不会扣信用。
+
+A head coaching position can receive several offers. Interview candidates individually and inspect their scores before deciding. At selection the school rechecks availability and compares ability, contract terms, credible promises and termination cost. It can decline every finalist if the best score is insufficient. Unsuccessful applicants retain their credit.
+
+学校页面保留最近一次遴选结果，列出各候选人的报价与信用得分、能力得分和解约成本扣分。已不可聘的人选退出比较。如果所有入围者均已不可聘，学校可继续面试。
+
+The school retains its latest selection, showing terms and credit, ability, and the deduction for severance. Candidates who are unavailable at selection drop out of the comparison. If all finalists are unavailable, interviews can continue.

@@ -127,7 +127,7 @@
   const offer={key,date,candidate:{...candidate},coach,terms:{...terms},afterExpiry:!!afterExpiry,status:'pending'};
   m.offers=m.offers.filter(o=>o.key!==key||o.status!=='pending');m.offers.push(offer);save(all);return offer;
  }
- function decideMarket(team,date,key){
+ function decideMarket(team,date,key,preview=false,comparison=null){
   const id=clean(team),all=load(),school=all[id],m=school?.market,offer=m?.offers.find(o=>o.key===key&&o.status==='pending');
   if(!offer)throw Error('Offer unavailable');
   const year=period(date),current=school[year],incumbent=current?.contract||initialOffer(id,year);
@@ -139,7 +139,7 @@
   const startYear=period(start),contractEnd=endOfContract(startYear);
   const allHires=Object.values(all).flatMap(s=>s.market?.hires||[]);
   if(allHires.some(h=>!h.withdrawnOn&&h.end>date&&(h.key===key||(h.team===id&&h.start>date))))throw Error('Appointment already scheduled');
-  if(current?.replacementSearch&&days(current.searchOpenedOn||current.signedOn,date)<28)throw Error('Search still in progress');
+  if(!preview&&current?.replacementSearch&&days(current.searchOpenedOn||current.signedOn,date)<28)throw Error('Search still in progress');
   const outgoing=school[startYear];
   const priorContract=outgoing?.marketAppointment?.contract||outgoing?.contract,terminationPay=(outgoing?.vacancyOpened||outgoing?.dismissal)?0:severance(priorContract,startYear,start);
   const history=candidate.kind==='head'&&get(source,year-1)?.review;
@@ -147,7 +147,11 @@
   const credibility=credit(key)/100;
   const evaluated={...terms,rank:Math.max(terms.rank,Math.min(incumbent.rank,credibleRank)-2)};
   const advantage=-cost(evaluated,incumbent)*credibility-(1-credibility)*3;
-  if(advantage<=0||advantage*20000<terminationPay){offer.status='declined';offer.terminationPay=terminationPay;save(all);return offer}
+  const ability=coach.ability;
+  const interviewFit=(ability.training+ability.recruiting+ability.management-225)/30;
+  const score=advantage+interviewFit-terminationPay/20000;
+  if(preview)return {score,start,terminationPay,termsScore:advantage,abilityScore:interviewFit};
+  if(score<=0){offer.status='declined';offer.terminationPay=terminationPay;save(all);return offer}
   const hire={key,team:id,start,end:contractEnd,terminationPay,coach:coach.name,previousYear:outgoing?JSON.parse(JSON.stringify(outgoing)):null};
   const staffBefore=storage.getItem(staff.key);
   try{
@@ -167,8 +171,40 @@
    target.marketAppointment={start,previousContract:target.contract,contract:{...terms,...(target.contract?.cohortYear?{cohortYear:target.contract.cohortYear}:{})}};
    target.replacementSearch=false;target.replacedOn=start;target.status='signed';
    school[startYear]=target;
-   offer.status='accepted';m.hires.push(hire);save(all);return hire;
+   if(comparison)m.lastDecision=comparison;
+   offer.status='accepted';for(const other of m.offers)if(other.status==='pending')other.status='not-selected';m.hires.push(hire);save(all);return hire;
   }catch(error){if(staffBefore===null)storage.removeItem(staff.key);else storage.setItem(staff.key,staffBefore);throw error}
  }
- root.SchoolOffice={key,period,budgetAdjustment,opening,initialize,get,propose,accept,compromise,budget,metrics,review,trust,recruitingTrust,headAt,observe,onWeek,meeting,appoint,resolveSearch,market,offerMarket,decideMarket,contractAt,advanceMarket,credit,dismiss,withdrawHire};if(typeof module!=='undefined')module.exports=root.SchoolOffice;
+ function interview(team,date,key){
+  const all=load(),offer=all[clean(team)]?.market?.offers.find(o=>o.key===key&&o.status==='pending');
+  if(!offer)throw Error('Offer unavailable');
+  if(!offer.interview){
+   offer.interview={date,...decideMarket(team,date,key,true)};
+   save(all);
+  }
+  return offer.interview;
+ }
+ function selectFinalist(team,date){
+  const search=get(team,period(date));
+  if(search?.replacementSearch&&days(search.searchOpenedOn||search.signedOn,date)<28)throw Error('Search still in progress');
+  const offers=market(team).offers.filter(o=>o.status==='pending'&&o.interview);
+  if(!offers.length)throw Error('Interview a candidate first');
+  const ranked=[],unavailable=[];
+  for(const offer of offers){
+   const label=offer.candidate.team?offer.candidate.team+' · '+offer.coach.name:offer.coach.name;
+   try{ranked.push({key:offer.key,label,...decideMarket(team,date,offer.key,true)})}
+   catch(error){
+    if(!['Candidate unavailable','Appointment already scheduled'].includes(error.message))throw error;
+    unavailable.push({key:offer.key,label});
+   }
+  }
+  ranked.sort((a,b)=>b.score-a.score||a.start.localeCompare(b.start)||a.key.localeCompare(b.key));
+  const decision={date,ranked,unavailable,winner:ranked[0]?.score>0?ranked[0].key:null};
+  if(decision.winner)return decideMarket(team,date,decision.winner,false,decision);
+  const all=load(),m=all[clean(team)].market;
+  for(const offer of m.offers)if(offer.status==='pending'&&offer.interview)
+   offer.status=unavailable.some(c=>c.key===offer.key)?'unavailable':'declined';
+  m.lastDecision=decision;save(all);return {status:ranked.length?'declined':'unavailable'};
+ }
+ root.SchoolOffice={key,period,budgetAdjustment,opening,initialize,get,propose,accept,compromise,budget,metrics,review,trust,recruitingTrust,headAt,observe,onWeek,meeting,appoint,resolveSearch,market,offerMarket,interview,selectFinalist,decideMarket,contractAt,advanceMarket,credit,dismiss,withdrawHire};if(typeof module!=='undefined')module.exports=root.SchoolOffice;
 })(typeof window==='undefined'?globalThis:window);

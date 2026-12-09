@@ -47,3 +47,19 @@ offer=o.offerMarket('ucla',open,free,terms,true);
 const renewal=o.decideMarket('ucla',open,offer.key);
 assert.equal(renewal.start,'2027-06-21');
 assert.equal(renewal.terminationPay,0);
+
+// Two employed finalists for one post; the later, better offer wins.
+for(const id of ['cal','indiana','tennessee']){
+ o.initialize(id,open,{loss:8});o.accept(id,open);
+}
+const first=o.offerMarket('cal',open,{kind:'head',team:'indiana',id:'player'},{...terms,salary:120000});
+const second=o.offerMarket('cal',open,{kind:'head',team:'tennessee',id:'player'},terms);
+assert.throws(()=>o.selectFinalist('cal',open),/Interview/);
+const firstInterview=o.interview('cal',open,first.key);
+assert.equal(o.interview('cal','2026-06-22',first.key).date,open);
+assert(o.interview('cal',open,second.key).score>firstInterview.score);
+assert.equal(o.market('cal').hires.length,0);
+assert.equal(o.selectFinalist('cal',open).key,second.key);
+assert.equal(o.market('cal').offers.find(o=>o.key===first.key).status,'not-selected');
+assert.equal(o.credit(first.key),100);
+assert.equal(o.market('cal').hires.length,1);
