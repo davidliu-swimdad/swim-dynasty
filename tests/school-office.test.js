@@ -15,3 +15,12 @@ const archive=Object.fromEntries(data);data.clear();for(const [k,v] of Object.en
 console.log('PASS annual negotiation, interim search, annual budgets, dated commitments, roster replacements, review and restore');
 
 const legacy=JSON.parse(localStorage.getItem(o.key));legacy.virginia[2026]={...legacy.virginia[2026],status:'negotiating',round:3,anchor:{salary:180000,budget:2000000,rank:12,commitments:2,continuity:70},school:{salary:290000,budget:2400000,rank:21,commitments:1,continuity:40}};localStorage.setItem(o.key,JSON.stringify(legacy));assert.equal(o.opening('virginia',2026).school.budget,2000000,'unsafe existing counter is corrected before compromise');assert.equal(o.compromise('virginia','2026-06-15').contract.budget,2000000);
+
+assert.equal(o.opening('virginia',2029).school.rank,1,'Virginia opens negotiations with a championship target');
+const later='2028-06-19';o.initialize('minnesota',later,{loss:7});o.accept('minnesota',later);
+const laterReview=o.review('minnesota','2029-06-18',2028,{metrics:{commitments:0,continuity:0,unknown:0},relay:{continuity:0,total:5},rank:8,trust:{score:100}}).review;
+assert.deepEqual(Array.from(laterReview.components,p=>p.name),['rank','trust'],'unmodeled future-class goals are not automatic successes or failures');
+assert(laterReview.provisional);
+const strong={components:[{name:'rank',met:true},{name:'trust',met:true}]};
+const broken={components:[{name:'rank',met:true},{name:'trust',met:false,near:false}]};
+assert(o.budgetAdjustment(strong)>o.budgetAdjustment(broken),'broken trust affects budget even with equal rank');

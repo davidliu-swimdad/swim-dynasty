@@ -211,3 +211,14 @@ Besides annual reviews, the school monitors recruiting commitments and trust dur
 Revoking a commitment before entry records a simulated school, coach, individual and known-club trust incident, affecting subsequent recruiting contact and the annual review. The player may enter a missing club; an unknown club is never guessed. An absence of incidents is not a judgment about real people. Annual reviews include relay continuity and season trust; incomplete relay data or missing official results remain pending or provisional. Trial projections are never labeled as official results.
 
 Failed negotiations or persistent concerns can open a school search. At least four weeks later, the school may appoint a fictional external candidate or promote an existing assistant; the new head coach starts the next week and the player continues in that role. Assistant payroll is prorated, completed visit history is kept and future visit staffing is updated. Team commitments and budgets remain. The shortlist is a playable foundation, not yet a complete cross-school career market. Fifth-year projections are not date-versioned, so a later change may affect a historical review. All weights remain provisional.
+
+
+### 2028–29 年度评审与校方预算 / 2028–29 review and school budget
+
+2029 届及以后尚未建模时，招募、未来阵容与接力延续不作为零目标自动通过，也不作为失败。保留可用的当季 NCAA 名次和信用，评审标为暂定。Virginia 开档校方名次目标为第 1 名；该目标是游戏设定，可由教练谈判。未来可以在取得可靠赛会结果后考核个人冠军、接力冠军和得分深度，目前不会凭空计分。
+
+下一年校方预算初始方案按有证据的评审项目加权，名次权重 4、信用 3、招募／阵容／接力各 1。接近目标按半分，得分相对 70% 基准换算为预算变化，每一万美元取整，初始预算仍为 200 万美元。欠缺的项目不计分，暂定评审可更新；谈判后的实际合同预算由球队费用系统使用。学校信用和现任教练信用分别保留，换帅不抹除学校信用历史。
+
+When the 2029 class and later are unmodeled, recruiting and future roster and relay continuity are pending, not automatic passes or failures. Available NCAA rank and trust remain evaluated and the review stays provisional. Virginia opens with a first-place target as a game assumption that the coach can negotiate. Individual titles, relay titles and scoring depth are future options once reliable meet evidence exists.
+
+The school's next opening budget proposal weights available review evidence: rank 4, trust 3, and recruiting, roster continuity and relay 1 each. A near miss earns half credit. The weighted score relative to 70% adjusts the $2 million base budget, rounded to $10,000. Missing evidence is excluded, a provisional review may be updated, and the negotiated contract funds the existing team budget. School and incumbent coach trust remain distinct after replacement.
