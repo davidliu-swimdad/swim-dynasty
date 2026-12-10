@@ -161,8 +161,17 @@ function renderRelationships(world,team,year){
  const club=world.schools?.[team], date=state.date;
  const recruits=new Map(Object.values(world.commitments?.[team]||{}).map(p=>[p.id,p]));
  const members=state.members?.[team]||{};
+ const estimates=CoachFinance.rosterAid(school(),data.schoolCosts?.[school().name]);
+ const fixed=new Map((school().recruits2027||[]).map(a=>['fixed-'+a.id,a]));
+ const cycle=date.slice(5)>='06-15'&&date.slice(5)<'07-13'?year:year+1;
+ const priorities={
+  racing:T('比赛机会','Race opportunities'),
+  'aid-academics':T('资助与学业稳定','Aid and academic stability'),
+  development:T('训练成长','Training development')
+ };
  const athletes=Object.values(club?.athletes||{}).filter(a=>{
   const p=recruits.get(a.id);
+  if(a.departedOn&&date>=a.departedOn)return false;
   return p?Dynasty.recruitEligible(p,date):a.entryDate?Dynasty.recruitEligible({...a,entryYear:Number(a.entryDate.slice(0,4))},date):
    !years[a.openingYear]||years[a.openingYear]+year-2026<=(a.openingYear==='5th Year'||years[a.openingYear]===5||members[a.id]?.retention==='retain'?5:4);
  });
@@ -175,8 +184,17 @@ function renderRelationships(world,team,year){
    if(!currentTab())return;
    if(action==='promise'&&!confirm(T('承诺让队员在本赛季下一场实际结算的大赛出场。兑现加 5 点，跳票扣 7 点。继续？','Promise a lineup spot in the next scored major meet this season? Keeping it adds five loyalty points. Breaking it costs seven.')))return;
    try{
-    Dynasty.relationshipAction(team,id,date,action,{members,aid:aidFor(year),reserved:annualReserved(year),extra:buffer(year)});
-    render();el('roster').querySelector('[data-relationships]')?.setAttribute('open','');fail('已记录。','Recorded.');
+    let result;
+    if(action==='role'||action==='departure'){
+     if(action==='departure'&&club.roleDiscussions?.[id]?.[cycle]?.requests&&
+        !confirm(T('再次提出离队会降低教练信用。继续？','Asking again costs coach credibility. Continue?')))return;
+     result=Dynasty.discussRole(team,id,date,action,members,
+      fixed.has(id)?recruit2027Aid(fixed.get(id)):memberAid({id},estimates));
+    }else Dynasty.relationshipAction(team,id,date,action,{members,aid:aidFor(year),reserved:annualReserved(year),extra:buffer(year)});
+    render();el('roster').querySelector('[data-relationships]')?.setAttribute('open','');
+    if(result==='accepted')fail('队员同意在门户开放后寻求转会。名额和资助仍保留。','The swimmer agreed to seek a transfer when the portal opens. Her spot and aid stay reserved.');
+    else if(result==='declined')fail('队员拒绝离队。','The swimmer declined to leave.');
+    else fail('已记录。','Recorded.');
    }catch{fail('行动不可用。请检查工时、预算和使用次数。','Check coaching hours, budget and action limits.')}
   };
   return b;
@@ -187,10 +205,19 @@ function renderRelationships(world,team,year){
   const row=document.createElement('p');
   const record=club.relationships?.[year]?.people?.[a.id];
   const status={pending:T('承诺待核验','Promise pending'),kept:T('已兑现','Promise kept'),broken:T('已跳票','Promise broken')}[record?.promise?.status];
-  row.textContent=a.name+' · '+T('忠诚度','Loyalty')+' '+(recruits.get(a.id)?.loyalty??a.loyalty??100)+' / 100'+(status?' · '+status:'')+' ';
+  const discussion=club.roleDiscussions?.[a.id]?.[cycle];
+  const answer={accepted:T('同意寻求转会','Agreed to seek a transfer'),declined:T('拒绝离队','Declined to leave')}[discussion?.answer];
+  const outlook=discussion?.roleOn?({1:T('主力前景','Starting outlook'),0.6:T('轮换前景','Rotation outlook'),0.2:T('出场机会有限','Limited race opportunities')})[discussion.opportunity]||T('出场前景待定','Race outlook uncertain'):null;
+  const entry=recruits.get(a.id)?.entryYear??(a.entryDate?Number(a.entryDate.slice(0,4)):2027-years[a.openingYear]);
+  row.textContent=[a.name,T('忠诚度','Loyalty')+' '+(recruits.get(a.id)?.loyalty??a.loyalty??100)+' / 100',
+   T('首要诉求','Priority')+' '+priorities[Dynasty.swimmerPriority(a.id)],status,outlook,answer].filter(Boolean).join(' · ')+' ';
   row.append(button(T('一对一谈话（1 小时）','One-on-one (1 hour)'),'talk',a.id),
    button(T('谈话并承诺出场（1 小时）','Talk and promise a lineup spot (1 hour)'),'promise',a.id),
    button(T('专项支持（2 小时，$2,500）','Individual support (2 hours, $2,500)'),'support',a.id));
+  if(!discussion?.roleOn)row.append(button(T('谈竞技定位（1 小时）','Discuss role (1 hour)'),'role',a.id));
+  if(cycle<entry+4&&discussion?.answer!=='accepted'&&(discussion?.requests||0)<2&&recruits.get(a.id)?.transferIntentFor!==cycle&&
+     discussion?.week!==CoachEnergy.week(date))
+   row.append(button(T('协商自愿离队（2 小时）','Discuss voluntary departure (2 hours)'),'departure',a.id));
   box.append(row);
  }
  el('roster').append(box);
