@@ -147,7 +147,7 @@ window.Dynasty=(()=>{
    const currentBalance=adjusted(season),previousBalance=adjusted(entryYear-1);
    for(let y=entryYear;y<entryYear+4;y++)balances[y]=adjusted(y);
    const entryBalance=balances[entryYear];
-   baseline[t.id]={remaining26:currentBalance,remaining27:previousBalance,years:balances,basis,pool:Math.max(0,Math.min(...Object.values(balances),entryBalance-previousBalance)),gaps:futureGaps(world,t.id,date,entryYear,recruitState?.members?.[t.id]).gaps,capacity:t.capacity,coaches:t.coaches};
+   baseline[t.id]={remaining26:currentBalance,remaining27:previousBalance,years:balances,basis,pool:entryBalance-previousBalance,gaps:futureGaps(world,t.id,date,entryYear,recruitState?.members?.[t.id]).gaps,capacity:t.capacity,coaches:t.coaches};
   }
   const people=engine.generateClass(previous.people,entryYear,previous.random^entryYear),archive=previous.archive||[];
   archive.push({entryYear:previous.entryYear||2028,decisions:previous.decisions,log:previous.log,teams:Object.fromEntries(Object.values(previous.teams).map(t=>[t.id,{visits:t.visits,offers:t.offers,commits:t.commits}]))});
@@ -156,6 +156,9 @@ window.Dynasty=(()=>{
  function refreshRecruitBudgets(ai,date){
   const season=Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0);
   for(const team of Object.values(ai.teams)){
+   // Recruiting aid is based on the room freed between the two roster years.
+   let poolChange=0;
+   const entryYear=ai.entryYear||2028;
    for(const [year,previous] of Object.entries(team.basis||{})){
     const budget=window.SchoolOffice?.budget?.(team.id,Number(year),Number(year)===season?date:undefined);
     if(!Number.isFinite(budget)||budget===previous.budget)continue;
@@ -163,8 +166,11 @@ window.Dynasty=(()=>{
     if(Number(year)===season)team.remaining26+=difference;
     if(Number(year)===season+1)team.remaining27+=difference;
     if(Object.hasOwn(team.years,year))team.years[year]+=difference;
+    if(Number(year)===entryYear)poolChange+=difference;
+    if(Number(year)===entryYear-1)poolChange-=difference;
     previous.budget=budget;
    }
+   team.pool+=poolChange;
   }
  }
  function refreshAIStaff(ai,date){
