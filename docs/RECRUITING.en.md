@@ -50,6 +50,8 @@ Verified relay lead-off times retain their relay marker and can be used for indi
 
 The **This week** panel lists offers expiring within seven days, completed visits to review for an offer, and prospects needing a second call. Open a name to take an action; resolved prospects are excluded.
 
+When revising a pending offer, its existing deadline is shown and kept by default. Choose **None** to remove it, or set a new two- or four-week deadline starting on the current game date.
+
 ### Live calendar: visits and recruit decisions
 
 Before scheduling a visit, opponent schools check available needs after pending-offer reservations, estimated aid, and the current season travel budget. A recruit may fill a need within 5% of the departing swimmer's benchmark; each need can still be reserved by only one pending offer. The 5% is a game parameter, not a real coaching standard. Reservations are released when an offer is withdrawn or the recruit chooses elsewhere.
