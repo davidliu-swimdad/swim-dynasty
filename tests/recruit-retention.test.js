@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const storage=new Map();
 const c={localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
-c.CoachEnergy={spendGroup:()=>true,spend:()=>true,trainingHours:24};
+c.CoachEnergy={spendGroup:()=>true,spend:()=>true,week:d=>d,trainingHours:24};
 c.window=c;
 vm.createContext(c);
 for(const name of ['coach-finance','dynasty-state'])vm.runInContext(fs.readFileSync(name+'.js','utf8'),c);
@@ -146,14 +146,36 @@ for(const seed of [11,37,101,65537,98765])for(const year of [2029,2030,2031]){
 assert(outcomes.return&&outcomes.fifth&&outcomes.npc);
 console.log('Three-school, three-season transfer scenarios:',outcomes);
 
-const privateDate='2029-02-12';
+const privateDate='2029-02-12', contactKey='virginia:p:2029', opened='2029-07-13';
 storage.set(D.key,JSON.stringify({version:1,date:privateDate,activeSchool:'michigan',schools:{virginia:{athletes:{}}},
- commitments:{virginia:{p:{id:'p',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-11-14',aid:50000}}}}));
-D.contactTransfer('virginia','p','michigan',privateDate);
-assert.equal(D.state().transferContacts['virginia:p:2029'].michigan.count,1);
-assert.equal(D.state().transferPortal,undefined,'a private contact cannot open the portal midseason');
+ commitments:{virginia:{p:{id:'p',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-11-14',aid:50000}}},
+ transferContacts:{[contactKey]:{michigan:{date:privateDate,count:3}}}}));
+let contactHours=0;
+const originalSpend=c.CoachEnergy.spend;
+c.CoachEnergy.spend=(_d,n)=>{contactHours+=n;return true};
+assert.throws(()=>D.contactTransfer(contactKey,'michigan',privateDate),/Contact unavailable/);
+assert.equal(contactHours,0);
 assert.equal(D.recruitsAt('virginia',privateDate).length,1);
-assert.throws(()=>D.contactTransfer('virginia','p','michigan',privateDate));
+const enrolled=D.state();
+enrolled.date='2029-07-09';
+enrolled.transferPortal={[contactKey]:{from:'virginia',personId:'p',athleteId:'p',entryYear:2028,openedOn:opened,offers:{}}};
+storage.set(D.key,JSON.stringify(enrolled));
+assert.throws(()=>D.contactTransfer(contactKey,'michigan',enrolled.date),/Contact unavailable/);
+assert.throws(()=>D.offerTransfer(contactKey,'michigan',enrolled.date,50000,70000,50000),/Transfer offer unavailable/);
+enrolled.date=opened;
+storage.set(D.key,JSON.stringify(enrolled));
+D.contactTransfer(contactKey,'michigan',opened);
+assert.equal(contactHours,2);
+assert.equal(D.state().transferPortal[contactKey].outreach.michigan.count,1);
+assert.equal(D.state().transferContacts[contactKey].michigan.count,3,'legacy contact records are preserved, but not counted');
+assert.throws(()=>D.contactTransfer(contactKey,'michigan',opened),/Contact limit/);
+assert.equal(contactHours,2);
+const closed=D.state();
+closed.transferPortal[contactKey].closed=true;
+storage.set(D.key,JSON.stringify(closed));
+assert.throws(()=>D.contactTransfer(contactKey,'michigan',opened),/Contact unavailable/);
+assert.equal(contactHours,2);
+c.CoachEnergy.spend=originalSpend;
 
 // Rule opponents recycle slots and reserves after the comparison window.
 c.RecruitSeasonAI={step:()=>{}};

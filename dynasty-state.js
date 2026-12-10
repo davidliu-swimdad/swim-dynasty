@@ -332,9 +332,8 @@ window.Dynasty=(()=>{
   const expected=x.schools[team]?.roleDiscussions?.[p.id]?.[year]?.opportunity??evidence.opportunity;
   const need=priority==='racing'?.16*(.5-expected):
    priority==='development'?10*(.004-evidence.progress):-.055;
-  const contacts=Object.values(x.transferContacts?.[team+':'+p.id+':'+year]||{});
   const chance=fifth?fifthYearDeclineOdds(evidence.opportunity,evidence.progress,p.loyalty??100):
-   Math.max(.015,Math.min(.85,retentionOdds(p.loyalty??100,evidence.opportunity,evidence.progress)+need+Math.min(.24,contacts.reduce((n,c)=>n+(c.count||0)*.06,0))));
+   Math.max(.015,Math.min(.85,retentionOdds(p.loyalty??100,evidence.opportunity,evidence.progress)+need));
   const seed=x.retentionSeed??=(x.recruitAI?.outsideSeed??1);
   const roll=hash(seed+'|'+team+'|'+p.id+'|'+year)/4294967296;
   const leaving=roll<chance||(!fifth&&p.transferIntentFor===year);
@@ -357,10 +356,14 @@ window.Dynasty=(()=>{
    adjustRecruitLedger(x,team,y=>y===year,amount);
   }
  }
+ function transferOpen(portal,date){
+  const year=seasonOf(date);
+  return !!portal?.openedOn&&portal.openedOn<=date&&!portal.to&&!portal.closed&&
+   seasonOf(portal.openedOn)===year&&date<=year+'-08-31'&&year<transferEnd(portal);
+ }
  function offerTransfer(key,team,date,amount,fullCost,room){
   const x=load(), portal=x.transferPortal?.[key], year=seasonOf(date);
-  if(!portal||portal.to||portal.closed||portal.offers[team]||x.activeSchool!==team||
-    x.date!==date||seasonOf(portal.openedOn)!==year||date>year+'-08-31'||year>=transferEnd(portal))
+  if(!transferOpen(portal,date)||portal.offers[team]||x.activeSchool!==team||x.date!==date)
    throw Error('Transfer offer unavailable');
   if(!Number.isFinite(amount)||amount<0||!Number.isFinite(fullCost)||fullCost<=0||
     amount>fullCost||!Number.isFinite(room)||amount>Math.max(0,room))throw Error('Transfer offer exceeds budget');
@@ -402,13 +405,12 @@ window.Dynasty=(()=>{
     priorAward:0,fifthYear:year===entryYear+4,source,offers:{}};
   }
  }
- function contactTransfer(from,athleteId,team,date){
-  const x=load(), year=seasonOf(date)+1;
-  const p=Object.values(x.commitments?.[from]||{}).find(p=>p.id===athleteId);
-  if(x.activeSchool!==team||x.date!==date||from===team||!p||!recruitEligible(p,date)||year>=p.entryYear+4)throw Error('Contact unavailable');
-  const key=from+':'+athleteId+':'+year, contacts=(x.transferContacts??={})[key]??={};
-  const previous=contacts[team], count=previous?.count||0;
-  if(count>=3||previous?.date===date)throw Error('Contact limit');
+ function contactTransfer(key,team,date){
+  const x=load(), portal=x.transferPortal?.[key];
+  if(x.activeSchool!==team||x.date!==date||!transferOpen(portal,date)||portal.from===team||!transferSource(x,portal))throw Error('Contact unavailable');
+  // Legacy pre-entry contact records remain in the save, but only portal outreach affects bids.
+  const contacts=portal.outreach??={}, previous=contacts[team], count=previous?.count||0;
+  if(count>=3||(previous&&CoachEnergy.week(previous.date)===CoachEnergy.week(date)))throw Error('Contact limit');
   if(!CoachEnergy.spend(date,2,{split:false,keep:rest(date)?0:CoachEnergy.trainingHours,kind:'research'}))throw Error('Insufficient coaching hours');
   contacts[team]={date,count:count+1};
   save(x);
@@ -423,7 +425,7 @@ window.Dynasty=(()=>{
    const first=offers.map(([,o])=>o.date).sort()[0];
    if(!final&&(!first||Date.parse(date)-Date.parse(first)<14*86400000))continue;
    const ranked=offers.map(([team,o])=>{
-    const contact=x.transferContacts?.[key]?.[team]?.count||0;
+    const contact=portal.outreach?.[team]?.count||0;
     const chance=Math.min(.92,.28+.45*o.amount/o.fullCost+.20*o.opportunity+.02*contact);
     const roll=hash((x.retentionSeed??1)+'|transfer|'+key+'|'+team)/4294967296;
     return {team,offer:o,score:chance-roll};
@@ -474,7 +476,7 @@ window.Dynasty=(()=>{
  function bidTransfers(x,date){
   const ai=x.recruitAI, year=seasonOf(date);
   if(!ai||date<year+'-07-13'||date>year+'-08-31')return;
-  const open=Object.entries(x.transferPortal||{}).filter(([,p])=>!p.to&&!p.closed&&seasonOf(p.openedOn)===year);
+  const open=Object.entries(x.transferPortal||{}).filter(([,p])=>transferOpen(p,date));
   for(const t of Object.values(ai.teams)){
    if(t.id===ai.player)continue;
    let slots=3-open.filter(([,p])=>p.offers[t.id]?.accepted===undefined&&p.offers[t.id]).length;
@@ -709,5 +711,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {firstTeamSeason,swimmerPriority,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {firstTeamSeason,swimmerPriority,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,transferOpen,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();
