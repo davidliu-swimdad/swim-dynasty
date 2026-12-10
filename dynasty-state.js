@@ -247,9 +247,14 @@ window.Dynasty=(()=>{
   const x=load(), p=x.commitments?.[team]?.[person], year=CoachFinance.period(date);
   if(!p||x.date!==date||(x.activeSchool||'demo')!==team||year<=p.entryYear||year>=p.entryYear+4||p.annualAid?.[year]!=null)throw Error('Annual review unavailable');
   const previous=CoachFinance.annualRecruitAid(p,year-1);
-  const maximum=Math.max(previous,(p.fullCost||fullCost||previous)+(Number(p.bonus)||0)/4);
-  if(!Number.isFinite(amount)||amount<previous||amount>maximum||!Number.isFinite(room)||amount-previous>Math.max(0,room))throw Error('Invalid annual award');
+  const allowance=(Number(p.bonus)||0)/4;
+  const maximum=Math.max(previous,(p.fullCost||fullCost||0)+allowance);
+  if(!Number.isFinite(amount)||amount<allowance||amount>maximum||!Number.isFinite(room)||amount-previous>Math.max(0,room))throw Error('Invalid annual award');
   (p.annualAid??={})[year]=amount;
+  if(amount<previous){
+   const penalty=Math.max(1,Math.round(25*(previous-amount)/(previous-allowance)));
+   p.loyalty=Math.max(0,(p.loyalty??100)-penalty);
+  }
   const current=x.recruitAI?.teams?.[team], entry=x.recruitAI?.entryYear;
   if(current){
    const delta=amount-previous, charged=y=>y>=year&&y<p.entryYear+4;

@@ -115,7 +115,7 @@ function renderAnnualAid(world){
  if(!recruits.length)return;
  const section=document.createElement('section');
  section.innerHTML='<h3>'+T('招募生年度奖学金复核','Annual scholarship review for recruits')+'</h3><p>'+
-  T('根据上一季表现确认或调增；未操作时按原额续签。','Review the prior season and keep or increase the award. The current amount carries forward by default.')+'</p>';
+  T('根据上一季表现调整奖学金。降奖会降低队员忠诚度；未操作时按原额续签。','Adjust scholarships after reviewing the prior season. Reducing aid lowers swimmer loyalty. The current amount carries forward by default.')+'</p>';
  for(const [id,p] of recruits){
   const previous=CoachFinance.annualRecruitAid(p,year-1);
   const history=world.schools[team]?.athletes?.[p.id]?.history||[];
@@ -123,16 +123,22 @@ function renderAnnualAid(world){
   const improvement=100*last.reduce((sum,w)=>sum+w.delta,0);
   const row=document.createElement('p');
   row.innerHTML=esc(p.name)+' · '+T('上季训练进步估计','Prior season estimated training improvement')+' '+(last.length?improvement.toFixed(2)+'%':T('暂无','Unavailable'))+' · '+
-   (p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+previous+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+T('确认本年资助','Confirm annual aid')+'</button>');
+   T('忠诚度','Loyalty')+' '+(p.loyalty??100)+' / 100 · '+
+   (p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+((Number(p.bonus)||0)/4)+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+T('确认本年资助','Confirm annual aid')+'</button>');
   const button=row.querySelector('button');
   if(button)button.onclick=()=>{
    if(!currentTab())return;
    try{
     const room=Math.min(...Array.from({length:p.entryYear+4-year},(_,i)=>budgetFor(year+i).remaining));
     const prices=data.schoolCosts?.[school().name];
-    Dynasty.renewRecruitAid(team,id,state.date,Number(row.querySelector('input').value),room,prices?.nonresident);
-    render();fail('本年奖学金已确认。','Annual scholarship confirmed.');
-   }catch{fail('奖学金不可低于上一年，也不可超过全奖或可用预算。','Award must stay at or above last year and within full cost and available funds.')}
+    const input=row.querySelector('input');
+    if(input.value==='')throw Error('Missing award');
+    const amount=Number(input.value);
+    Dynasty.renewRecruitAid(team,id,state.date,amount,room,prices?.nonresident);
+    render();
+    if(amount<previous)fail('本年奖学金已确认，队员忠诚度下降。','Annual scholarship confirmed. Swimmer loyalty decreased.');
+    else fail('本年奖学金已确认。','Annual scholarship confirmed.');
+   }catch{fail('资助必须覆盖已承诺的补贴，且不得超过全奖或可用预算。','Award must cover any promised allowance and stay within full cost and available funds.')}
   };
   section.append(row);
  }

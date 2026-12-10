@@ -1,6 +1,6 @@
 # Recruiting preview
 
-Recruit scholarships are annual awards. After the first season, the recruiting roster shows prior-season training progress and lets the player confirm or increase the next annual amount, subject to full cost and budget. Without a change the last amount carries forward. Later years project the latest award for budgeting, and past awards remain fixed.
+Recruit scholarships are annual awards. After the first season, the coach can use prior-season training progress to keep, increase or decrease the next award. Without a change the last amount carries forward. A cut reduces loyalty in proportion to the reduction, up to 25 points. Any promised allowance remains in place. Later budgets project the new amount, and past awards remain fixed.
 
 When a prospect holds full scholarships from at least two schools, a coach can spend three research hours to add a one-time allowance, such as airfare, up to $10,000. The total is reserved evenly over four years, subject to each year's budget, and released if the offer is declined. Opponents follow the same eligibility, time and budget checks and vary the amount. An allowance improves the offer while school rank and prospect preferences still matter.
 
