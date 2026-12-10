@@ -377,6 +377,10 @@ window.Dynasty=(()=>{
   const reserved=team===portal.from&&!portal.fifthYear?Math.max(0,amount-portal.priorAward):amount;
   portal.offers[team]={date,amount,fullCost,opportunity:transferOpportunity(roster,athlete||source,date),reserved};
   adjustRecruitLedger(x,team,y=>y>=year&&y<transferEnd(portal),reserved);
+  if(portal.playerReplacement?.date===date&&portal.playerReplacement.team===team){
+   delete portal.playerReplacement;
+   settleOneTransfer(x,key,portal,date);
+  }
   save(x);
  }
  const transferEnd=p=>p.entryYear+(p.fifthYear?5:4);
@@ -518,77 +522,125 @@ window.Dynasty=(()=>{
    return {team,offer,score};
   }).sort((a,b)=>b.score-a.score||a.team.localeCompare(b.team));
  }
- function settleTransfers(x,date){
-  const year=seasonOf(date);
-  const final=date>=year+'-09-01';
-  for(const [key,portal] of Object.entries(x.transferPortal||{})){
-   if(portal.to||portal.closed||seasonOf(portal.openedOn)!==year)continue;
-   const source=transferSource(x,portal);
-   const offers=Object.entries(portal.offers).filter(([,o])=>o.fullCost>0&&o.accepted===undefined);
-   const first=offers.map(([,o])=>o.date).sort()[0];
-   if(!final&&(!first||Date.parse(date)-Date.parse(first)<14*86400000))continue;
-   const ranked=rankTransferOffers(x,key,offers);
-   const seed=x.retentionSeed??1;
-   const outsideValue=-28000+20000*hash(seed+'|transfer-outside|'+key)/4294967296;
-   const choice=source&&ranked[0]?.score>=outsideValue?ranked[0]:null;
-   const waiting=portal.waitUntil&&date<portal.waitUntil;
-   if(!final&&waiting)continue;
-   const early=choice&&hash(seed+'|transfer-early|'+key)/4294967296<(choice.score>=10000?.35:.15);
-   if(!final&&choice&&!early&&!portal.waitUntil&&Object.entries(portal.waitRequests||{}).some(([team,request])=>{
-    const original=x.transferPortal?.[request.outgoing];
-    return request.willing&&!portal.offers[team]&&(!original?.closed||original.to!==team);
-   })){
-    portal.waitUntil=new Date(Date.parse(date)+7*86400000).toISOString().slice(0,10);
-    continue;
-   }
-   if(!choice&&!final){
-    for(const [team,o] of offers)if(o.accepted===undefined){
-     o.accepted=false;
-     adjustRecruitLedger(x,team,y=>y>=year&&y<transferEnd(portal),-(o.reserved??o.amount));
-    }
-    continue;
-   }
-   portal.closed=true;
-   portal.to=choice?.team||'outside';
-   const sourceStays=choice?.team===portal.from;
-   if(source&&portal.from!=='outside'&&!portal.fifthYear&&!sourceStays){
-    source.departedOn=year+'-09-01';
-    const original=x.schools[portal.from]?.athletes?.[source.id];
-    if(original)original.departedOn=source.departedOn;
-    adjustRecruitLedger(x,portal.from,y=>y>=year&&y<transferEnd(portal),-portal.priorAward);
-   }
-   for(const [team,o] of offers){
-    o.accepted=team===choice?.team;
-    const reserved=o.reserved??o.amount;
-    const debit=o.accepted?(sourceStays&&!portal.fifthYear?o.amount-portal.priorAward:o.amount):0;
-    adjustRecruitLedger(x,team,y=>y>=year&&y<transferEnd(portal),debit-reserved);
-   }
-   if(!choice)continue;
-   const {team,offer:{amount,fullCost}}=choice;
-   const arrivalOn=year+'-09-01';
-   portal.to=team;portal.arrivalOn=arrivalOn;
-   if(sourceStays){
-    (source.annualAid??={})[year]=amount;
-    if(portal.source&&portal.from!=='outside')portal.baselineAidChange=amount-portal.priorAward;
-    if(portal.fifthYear){
-     source.fifthYear=true;
-     const athlete=x.schools[team]?.athletes?.[source.id];
-     if(athlete)athlete.fifthYear=true;
-    }
-    continue;
-   }
-   const commitments=(x.commitments??={})[team]??={};
-   commitments[portal.personId]={id:source.id,personId:portal.personId,name:source.name,entryYear:source.entryYear,
-    entryDate:source.entryDate,arrivalOn,committedOn:arrivalOn,fullCost,aid:amount,marks:source.marks,
-    fifthYear:!!portal.fifthYear,transferFrom:portal.from};
-  }
+ function transferDue(portal,date){
+  if(portal.closed||portal.to||seasonOf(portal.openedOn)!==seasonOf(date))return false;
+  if(date>=seasonOf(date)+'-09-01')return true;
+  const first=Object.values(portal.offers).filter(o=>o.fullCost>0&&o.accepted===undefined).map(o=>o.date).sort()[0];
+  return !!first&&Date.parse(date)-Date.parse(first)>=14*86400000&&(!portal.waitUntil||date>=portal.waitUntil);
  }
- function bidTransfers(x,date){
+ function settleTransfers(x,date,finishPlayer=false){
+  const year=seasonOf(date),entries=Object.entries(x.transferPortal||{});
+  if(finishPlayer){
+   for(const [key,portal] of entries)if(!portal.closed&&portal.playerReplacement?.date===date){
+    delete portal.playerReplacement;
+    settleOneTransfer(x,key,portal,date);
+   }
+   return;
+  }
+  const due=new Map(entries.filter(([,p])=>transferDue(p,date)));
+  // Resolve linked departures before the prepared targets in this comparison batch.
+  const dependencies=new Map();
+  if(date<year+'-09-01')for(const team of Object.keys(x.schools))for(const plan of transferReplacements(x,team,date)){
+   if(plan.status!=='pending'||!due.has(plan.outgoing))continue;
+   for(const key of Object.values(plan.choices)){
+    if(key===plan.outgoing||!due.has(key))continue;
+    const plans=dependencies.get(key)||[];
+    plans.push({team,...plan});
+    dependencies.set(key,plans);
+   }
+  }
+  const processed=new Set();
+  function resolve(key){
+   if(processed.has(key))return;
+   processed.add(key);
+   const portal=due.get(key),plans=dependencies.get(key)||[];
+   for(const plan of plans)resolve(plan.outgoing);
+   const targeted=new Map();
+   for(const plan of plans){
+    const original=x.transferPortal[plan.outgoing];
+    if(!original.closed||!original.to||original.to===plan.team)continue;
+    const keys=targeted.get(plan.team)||new Set();
+    for(const target of Object.values(plan.choices))keys.add(target);
+    targeted.set(plan.team,keys);
+   }
+   if(targeted.size){
+    bidTransfers(x,date,targeted);
+    const player=x.recruitAI?.player??x.activeSchool;
+    if(player&&targeted.has(player)&&!portal.offers[player]&&replacementStatus(x,player,key,year)==='ready'){
+     portal.playerReplacement={date,team:player};
+     return;
+    }
+   }
+   settleOneTransfer(x,key,portal,date);
+  }
+  for(const key of due.keys())resolve(key);
+ }
+ function settleOneTransfer(x,key,portal,date){
+  const year=seasonOf(date),final=date>=year+'-09-01';
+  const source=transferSource(x,portal);
+  const offers=Object.entries(portal.offers).filter(([,o])=>o.fullCost>0&&o.accepted===undefined);
+  const ranked=rankTransferOffers(x,key,offers);
+  const seed=x.retentionSeed??1;
+  const outsideValue=-28000+20000*hash(seed+'|transfer-outside|'+key)/4294967296;
+  const choice=source&&ranked[0]?.score>=outsideValue?ranked[0]:null;
+  const waiting=portal.waitUntil&&date<portal.waitUntil;
+  if(!final&&waiting)return;
+  const early=choice&&hash(seed+'|transfer-early|'+key)/4294967296<(choice.score>=10000?.35:.15);
+  if(!final&&choice&&!early&&!portal.waitUntil&&Object.entries(portal.waitRequests||{}).some(([team,request])=>{
+   const original=x.transferPortal?.[request.outgoing];
+   return request.willing&&!portal.offers[team]&&(!original?.closed||original.to!==team);
+  })){
+   portal.waitUntil=new Date(Date.parse(date)+7*86400000).toISOString().slice(0,10);
+   return;
+  }
+  if(!choice&&!final){
+   for(const [team,o] of offers)if(o.accepted===undefined){
+    o.accepted=false;
+    adjustRecruitLedger(x,team,y=>y>=year&&y<transferEnd(portal),-(o.reserved??o.amount));
+   }
+   return;
+  }
+  portal.closed=true;
+  portal.to=choice?.team||'outside';
+  const sourceStays=choice?.team===portal.from;
+  if(source&&portal.from!=='outside'&&!portal.fifthYear&&!sourceStays){
+   source.departedOn=year+'-09-01';
+   const original=x.schools[portal.from]?.athletes?.[source.id];
+   if(original)original.departedOn=source.departedOn;
+   adjustRecruitLedger(x,portal.from,y=>y>=year&&y<transferEnd(portal),-portal.priorAward);
+  }
+  for(const [team,o] of offers){
+   o.accepted=team===choice?.team;
+   const reserved=o.reserved??o.amount;
+   const debit=o.accepted?(sourceStays&&!portal.fifthYear?o.amount-portal.priorAward:o.amount):0;
+   adjustRecruitLedger(x,team,y=>y>=year&&y<transferEnd(portal),debit-reserved);
+  }
+  if(!choice)return;
+  const {team,offer:{amount,fullCost}}=choice;
+  const arrivalOn=year+'-09-01';
+  portal.to=team;portal.arrivalOn=arrivalOn;
+  if(sourceStays){
+   (source.annualAid??={})[year]=amount;
+   if(portal.source&&portal.from!=='outside')portal.baselineAidChange=amount-portal.priorAward;
+   if(portal.fifthYear){
+    source.fifthYear=true;
+    const athlete=x.schools[team]?.athletes?.[source.id];
+    if(athlete)athlete.fifthYear=true;
+   }
+   return;
+  }
+  const commitments=(x.commitments??={})[team]??={};
+  commitments[portal.personId]={id:source.id,personId:portal.personId,name:source.name,entryYear:source.entryYear,
+   entryDate:source.entryDate,arrivalOn,committedOn:arrivalOn,fullCost,aid:amount,marks:source.marks,
+   fifthYear:!!portal.fifthYear,transferFrom:portal.from};
+
+ }
+ function bidTransfers(x,date,preparedPlans){
   const ai=x.recruitAI, year=seasonOf(date);
   if(!ai||date<year+'-07-13'||date>year+'-08-31')return;
   const open=Object.entries(x.transferPortal||{}).filter(([,p])=>!p.to&&!p.closed&&seasonOf(p.openedOn)===year);
   for(const t of Object.values(ai.teams)){
-   if(t.id===ai.player)continue;
+   if(t.id===ai.player||(preparedPlans&&!preparedPlans.has(t.id)))continue;
    let slots=3-open.filter(([,p])=>p.offers[t.id]?.accepted===undefined&&p.offers[t.id]).length;
    if(slots<=0)continue;
    const roster=Object.values(x.schools[t.id]?.athletes||{}).filter(a=>eligible(a,year+'-09-01',null));
@@ -596,6 +648,7 @@ window.Dynasty=(()=>{
     if(p.arrivalOn===year+'-09-01'&&!roster.some(a=>a.id===p.id))roster.push(p);
    }
    const targets=open.flatMap(([key,p])=>{
+    if(preparedPlans&&!preparedPlans.get(t.id).has(key))return [];
     if(p.offers[t.id]||(t.id!==p.from&&x.commitments?.[t.id]?.[p.personId]))return [];
     const prepared=replacementStatus(x,t.id,key,year);
     if(prepared==='waiting')return [];
@@ -758,7 +811,7 @@ window.Dynasty=(()=>{
   if(date>=season+'-06-15'&&date<=season+'-11-30')return;
   for(const team of Object.values(ai.teams||{})){if(team.id===ai.player)continue;for(const coach of team.coaches||[])if(coach.experience)coach.experience.training=(coach.experience.training||0)+CoachEnergy.trainingHours}
  }
- function advance(){CoachEnergy.refresh?.();const rollbackKeys=['swim-dynasty-coach-hours-v3','swim-dynasty-staff-team-v1',key,'swim-dynasty-school-office-v1','swim-dynasty-recruit-v2'],before=rollbackKeys.map(k=>gameStorage.getItem(k));try{let x=load(),date=x.date,off=rest(date),recruitState=null;enroll(x,date);if(!off&&!(CoachEnergy.spendGroup?CoachEnergy.spendGroup(date,CoachEnergy.trainingHours):CoachEnergy.spend(date,16,{split:true})))return {ok:false,date};try{recruitState=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'null')}catch{}if(x.recruitAI){if(!window.RecruitSeasonAI)throw Error('Recruiting AI unavailable');startNextRecruitClass(x,date,recruitState);refreshRecruitBudgets(x.recruitAI,date);refreshAIStaff(x.recruitAI,date);gainOpponentTrainingExperience(x.recruitAI,date);window.RecruitSeasonAI.step(x,date,recruitState)}for(const id of [...schoolIds,...(x.schools.demo?['demo']:[])]){let team=x.schools[id]??={trained:[],rested:[]};team.calendar??=[];if(!team.calendar.some(w=>w.date===date))team.calendar.push({date,rest:off});if(summer(date)){let list=off?team.rested:team.trained;if(!list.includes(date))list.push(date)}const quality=window.AssistantTeam?.trainingFactor?.(id,date)||1;for(const a of Object.values(team.athletes||{}))if(eligible(a,date,recruitState?.members?.[id]?.[a.id]))step(a,date,off,quality);if(!off)settleSkills(x,id,date,recruitState)}let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+6);cancelVisits(x,d.toISOString().slice(0,10),(id,v)=>{
+ function advance(){CoachEnergy.refresh?.();const rollbackKeys=['swim-dynasty-coach-hours-v3','swim-dynasty-staff-team-v1',key,'swim-dynasty-school-office-v1','swim-dynasty-recruit-v2'],before=rollbackKeys.map(k=>gameStorage.getItem(k));try{let x=load(),date=x.date,off=rest(date),recruitState=null;enroll(x,date);if(!off&&!(CoachEnergy.spendGroup?CoachEnergy.spendGroup(date,CoachEnergy.trainingHours):CoachEnergy.spend(date,16,{split:true})))return {ok:false,date};settleTransfers(x,date,true);try{recruitState=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'null')}catch{}if(x.recruitAI){if(!window.RecruitSeasonAI)throw Error('Recruiting AI unavailable');startNextRecruitClass(x,date,recruitState);refreshRecruitBudgets(x.recruitAI,date);refreshAIStaff(x.recruitAI,date);gainOpponentTrainingExperience(x.recruitAI,date);window.RecruitSeasonAI.step(x,date,recruitState)}for(const id of [...schoolIds,...(x.schools.demo?['demo']:[])]){let team=x.schools[id]??={trained:[],rested:[]};team.calendar??=[];if(!team.calendar.some(w=>w.date===date))team.calendar.push({date,rest:off});if(summer(date)){let list=off?team.rested:team.trained;if(!list.includes(date))list.push(date)}const quality=window.AssistantTeam?.trainingFactor?.(id,date)||1;for(const a of Object.values(team.athletes||{}))if(eligible(a,date,recruitState?.members?.[id]?.[a.id]))step(a,date,off,quality);if(!off)settleSkills(x,id,date,recruitState)}let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+6);cancelVisits(x,d.toISOString().slice(0,10),(id,v)=>{
   const decision=x.recruitAI?.decisions?.[id];
   return Object.entries(x.commitments||{}).some(([team,people])=>team!==v.school&&people[id])
    ||(decision&&decision!=='committed'&&decision!==v.school);

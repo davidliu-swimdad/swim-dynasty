@@ -24,6 +24,12 @@ Before a departure is confirmed, each school can spend one coaching hour to ask 
 
 **Waiting replay.** With the same 16-school bundle and five seeds, Virginia, Michigan and Minnesota asked 4, 8 and 6 times respectively. Fourteen swimmers were open to waiting and six actually deferred a decision. The three schools made 2, 1 and 1 replacement offers after the original departures were confirmed, compared with 1, 0 and 1 without asking. All four lost to other teams, so the additional same-summer intake was zero. A controlled test verified that a post-release offer can enter the delayed comparison and win.
 
+### Transfers settling in the same week
+
+When a prepared target and the outgoing swimmer are both due to decide in the same open-portal week, the outgoing decision is processed first. A confirmed departure opens the existing roster and aid capacity. The offline opponent then gets one live replacement offer at a time, subject to the normal budget and offer limits. It can move to the backup that week if the first choice takes another offer. A player can submit an offer on the current game date before advancing again. A submitted offer immediately enters the pending comparison. Advancing without a quote lets the outstanding comparison proceed. Earlier settlements are final. The change does not reserve a roster slot, reserve aid, promise a scholarship before the outgoing decision, or extend the portal window.
+
+In the five-seed replay through September 10, 2029, the three previously missed same-week targets all received new offers after the outgoing swimmer settled. Virginia's $41,643 offer (50%) lost to Minnesota's $63,762 full award. Minnesota's $63,762 full awards lost to Alabama's $60,400 full award and Texas's $68,560 full award. Virginia, Michigan and Minnesota completed zero same-summer signings through the prepared replacement workflow. Their total ordinary and prepared portal arrivals remained 2, 10 and 15 across the five runs. Controlled tests covered a successful same-week replacement and confirmed that a previously settled target stays closed.
+
 ### Shared recruiting credibility
 
 Player and offline opponent contacts use the same school, coach and applicable club credibility multiplier. It scales the quality of new calls, and the offer comparison still uses the accumulated call quality. New visit invitations use the same seeded acceptance check for both sides. A refusal uses neither visit funds nor hosting hours. Prior visits and outstanding offers keep their existing terms.

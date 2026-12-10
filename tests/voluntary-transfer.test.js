@@ -175,3 +175,48 @@ test('a wait request holds no aid and can delay a comparison only once, even wit
  }
  assert.deepEqual([...seen].sort(),['accepted a later offer','accepted immediately despite willingness','declined','waited']);
 });
+
+for(const manual of [false,true])test('same-week comparison waits for a confirmed departure and '+(manual?'a player quote opportunity':'the prepared opponent quote'),()=>{
+ const {D,team,CoachFinance:F,localStorage,window}=setup(11,true);
+ const key='incoming',outgoing=team+':p:2029',closed='already-closed';
+ D.syncDate('2029-07-23');
+ const x=D.state();
+ x.schools[team].roleDiscussions={p:{2029:{answer:'accepted'}}};
+ x.schools[team].transferPlans={[outgoing]:{primary:key,backup:closed}};
+ x.externalTransferYear=2029;
+ x.recruitAI={entryYear:2031,player:manual?team:'michigan',teams:{[team]:{
+  id:team,remaining26:0,remaining27:0,years:{2031:0},cost:{nonresident:40000},gaps:{'100 Free':[52]}
+ }}};
+ window.RecruitSeasonAI={step(){}};
+ const offer=(amount,fullCost)=>({amount,fullCost,opportunity:.8,date:'2029-07-16'});
+ const inbound={from:'outside',athleteId:'replacement',personId:'replacement',entryYear:2028,openedOn:'2029-07-16',
+  source:{id:'replacement',name:'Replacement',entryYear:2028,entryDate:'2028-09-01',
+   marks:[{event:'100 Free',seconds:50,date:'2029-06-01'}]},
+  offers:{minnesota:offer(25000,40000)}};
+ // The candidate appears first in the portal, so iteration order alone would settle her first.
+ x.transferPortal={[key]:inbound,[closed]:{...inbound,athleteId:'closed',to:'minnesota',closed:true,offers:{}},
+  [outgoing]:{from:team,athleteId:'p',personId:'p',openedOn:'2029-07-16',entryYear:2028,
+   priorAward:40000,offers:{michigan:offer(70000,70000)}}};
+ localStorage.setItem(D.key,JSON.stringify(x));
+ assert.throws(()=>D.offerTransfer(key,team,x.date,40000,40000,40000),/unavailable/);
+ assert.equal(F.scholarshipReserve(team,2029,{},D.state()),40000);
+ assert(D.advance().ok);
+ const next=D.state();
+ assert.equal(next.transferPortal[outgoing].to,'michigan');
+ assert.equal(next.transferPortal[closed].to,'minnesota');
+ assert.equal(next.transferPortal[closed].offers[team],undefined);
+ if(manual){
+  assert.equal(next.transferPortal[key].playerReplacement.date,next.date);
+  assert.equal(next.transferPortal[key].to,undefined);
+  assert.equal(next.recruitAI.teams[team].remaining26,40000);
+  D.offerTransfer(key,team,next.date,40000,40000,40000);
+  assert.equal(D.state().transferPortal[key].to,team);
+ }
+ const result=D.state();
+ assert.equal(result.transferPortal[key].to,team);
+ assert.equal(result.transferPortal[key].offers[team].date,'2029-07-30');
+ assert.equal(result.recruitAI.teams[team].remaining26,0);
+ assert.equal(F.scholarshipReserve(team,2029,{},result),40000);
+ while(D.state().date<'2029-09-10')assert(D.advance().ok);
+ assert(D.state().schools[team].athletes.replacement);
+});
