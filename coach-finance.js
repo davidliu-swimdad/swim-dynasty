@@ -23,18 +23,21 @@ window.CoachFinance=(()=>{
   const current=Math.max(date?period(date)+2:2028,world?.recruitAI?.entryYear||2028,world?.recruitSolo?.entryYear||2028);
   return (Number(offer.entryYear)||2028)>=current&&(!date||!offer.deadline||date<=offer.deadline);
  }
- // Each class draws aid in its four enrollment years. Signed records supersede
- // tentative offers from the recruiting screen, including offers in older saves.
+ function annualRecruitAid(recruit,year){
+  const term=Object.keys(recruit.annualAid||{}).map(Number).filter(y=>y<=year).sort((a,b)=>b-a)[0];
+  return Number(recruit.annualAid?.[term]??recruit.aid)||0;
+ }
+ // Future years project the latest annual award. Confirmed records supersede tentative offers.
  function scholarshipReserve(team,year,state,world){
   const id=teamKey(team),signed=world?.commitments?.[id]||{};
   const withdrawn=new Set((world?.revokedCommitments?.[id]||[]).map(p=>String(p.personId)));
   const date=state?.date&&(!world?.date||state.date>world.date)?state.date:world?.date;
   const enrolled=p=>year>=(Number(p.entryYear)||2028)&&year<(Number(p.entryYear)||2028)+4;
   let total=0;
-  for(const p of Object.values(signed))if(enrolled(p))total+=Number(p.aid)||0;
+  for(const p of Object.values(signed))if(enrolled(p))total+=annualRecruitAid(p,year);
   for(const [person,p] of Object.entries(state?.people?.[id]||{})){
    if(signed[person]||withdrawn.has(person)||!(p.committed||(p.offered&&offerOpen(p,world,date)))||!enrolled(p))continue;
-   total+=(Number(p.cost)||0)*(Number(p.percent)||0)/100;
+   total+=(Number(p.cost)||0)*(Number(p.percent)||0)/100+(Number(p.bonus)||0)/4;
   }
   return total;
  }
@@ -84,5 +87,5 @@ window.CoachFinance=(()=>{
  function summary(team,date,count,aid=0,reserved=0,extra=0){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(count)||count<0||[aid,reserved,extra].some(n=>!Number.isFinite(n)||n<0))throw Error('Invalid budget input');const y=period(date),recorded=load()[teamKey(team)]?.[y]||{},expenses={...recorded,equipment:(recorded.equipment||0)+annualEquipment,travel:(recorded.travel||0)+annualTeamTravel,visits:(recorded.visits||0)+automaticVisits(team,y)},payroll=window.AssistantTeam?.annualPayroll(team,y)??count*salary,spent=Object.values(expenses).reduce((s,n)=>s+n,0),annualBudget=window.SchoolOffice?.budget(team,y,date)??budget,remaining=annualBudget+extra-payroll-aid-reserved-spent;return {year:y,budget:annualBudget,extra,assistants:count,payroll,expense:payroll,aid,reserved,expenses,spent,remaining}}
  function spend(team,date,category,amount,count=0,aid=0,reserved=0,extra=0){if(!['recruiting','travel','equipment','visits'].includes(category)||!Number.isFinite(amount)||amount<=0)return false;const b=summary(team,date,count,aid,reserved,extra);if(b.remaining<amount)return false;let x=load(),id=teamKey(team),y=period(date);x[id]??={};x[id][y]??={};x[id][y][category]=(x[id][y][category]||0)+amount;gameStorage.setItem(key,JSON.stringify(x));return true}
  function settle(team,date,count){return summary(team,date,count)}
- return {offerOpen,scholarshipReserve,rosterAid,rosterAidAmount,classBuffer,salaryRoom,summary,spend,settle,period,budget,salary,annualEquipment,annualTeamTravel,key};
+ return {annualRecruitAid,offerOpen,scholarshipReserve,rosterAid,rosterAidAmount,classBuffer,salaryRoom,summary,spend,settle,period,budget,salary,annualEquipment,annualTeamTravel,key};
 })();
