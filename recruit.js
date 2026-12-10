@@ -113,6 +113,7 @@ function setText(){for(const [id,zh,en] of [['home','主菜单','Main menu'],['d
 function fail(zh,en){el(el('dialog').open?'detail-status':'status').textContent=T(zh,en)}
 function renderAnnualAid(world){
  const year=CoachFinance.period(state.date), team=state.school;
+ if((world.activeSchool||'demo')===team)renderPreSigning(world,team);
  renderTransfers(world,year,team);
  renderTransferContacts(world,year,team);
  const recruits=Object.entries(world.commitments?.[team]||{}).filter(([,p])=>p.entryYear<year&&year<=p.entryYear+4&&(!p.departedOn||CoachFinance.period(p.departedOn)===year));
@@ -149,6 +150,50 @@ function renderAnnualAid(world){
     else fail('本年奖学金已确认。','Annual scholarship confirmed.');
    }catch{fail('资助必须覆盖已承诺的补贴，且不得超过全奖或可用预算。','Award must cover any promised allowance and stay within full cost and available funds.')}
   };
+  section.append(row);
+ }
+ el('roster').append(section);
+}
+function renderPreSigning(world,team){
+ const entries=Object.entries(world.commitments||{}).flatMap(([from,people])=>
+  Object.entries(people).filter(([,p])=>!Dynasty.flipLocked(p,state.date)).map(([id,p])=>({from,id,p})));
+ if(!entries.length)return;
+ const section=document.createElement('details');
+ section.innerHTML='<summary>'+T('签约前承诺','Pre-signing commitments')+'</summary>';
+ for(const {from,id,p} of entries){
+  const row=document.createElement('p'), own=from===team;
+  row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+Dynasty.signingDate(p)+' ';
+  const actions=own?[['contact','联系','Contact'],['sign','按原约签','Honor terms'],['condition','设成绩条件','Set time condition'],['gap','提议延后一年','Propose gap year']]:
+   [['contact','私下联系','Contact privately'],['flip','争取改承诺','Make flip offer']];
+  for(const [action,zh,en] of actions){
+   const button=document.createElement('button');
+   button.textContent=T(zh,en);
+   button.onclick=()=>{
+    if(!currentTab())return;
+    try{
+     const opts={};
+     if(action==='flip'){
+      opts.cost=cost(person(id)||p);
+      const entered=prompt(T('年度奖学金（美元）','Annual scholarship in USD'),opts.cost);
+      if(entered===null||!entered.trim())return;
+      opts.aid=Number(entered);
+      opts.room=Math.min(...[0,1,2,3].map(n=>budgetFor(p.entryYear+n).remaining));
+     }
+     if(action==='gap')opts.room=budgetFor(p.entryYear+4).remaining;
+     if(action==='condition'){
+      if(!confirm(T('单方面改条件会扣信用。继续吗？','Changing terms unilaterally costs trust. Continue?')))return;
+      opts.event=prompt(T('项目，例如 100 Breast','Event, e.g. 100 Breast'))||'';
+      opts.seconds=Number(prompt(T('成绩门槛（秒）','Time standard in seconds')));
+      opts.deadline=prompt(T('截止日期','Deadline'),Dynasty.signingDate(p));
+     }
+     const result=Dynasty.preSignAction(from,id,team,state.date,action,opts);
+     render();
+     fail(({flipped:'已确认改承诺',declined:'队员未接受',gap:'同意推迟一年'})[result]||'已记录',
+          ({flipped:'Commitment changed',declined:'Swimmer declined',gap:'Accepted a one-year deferral'})[result]||'Recorded');
+    }catch{fail('未能执行，请检查签约日、工时、预算和接触次数。','Check signing date, coaching hours, budget and prior contacts.')}
+   };
+   row.append(button);
+  }
   section.append(row);
  }
  el('roster').append(section);

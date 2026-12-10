@@ -41,6 +41,7 @@ window.CoachFinance=(()=>{
    if(!p.to&&!p.closed&&offer?.fullCost>0&&year>=period(p.openedOn)&&year<p.entryYear+(p.fifthYear?5:4))total+=offer.reserved??offer.amount;
   }
   for(const [person,p] of Object.entries(state?.people?.[id]||{})){
+   if(Object.entries(world?.commitments||{}).some(([other,people])=>other!==id&&people[person]?.flippedFrom===id))continue;
    if(signed[person]||withdrawn.has(person)||!(p.committed||(p.offered&&offerOpen(p,world,date)))||!enrolled(p))continue;
    total+=(Number(p.cost)||0)*(Number(p.percent)||0)/100+(Number(p.bonus)||0)/4;
   }
