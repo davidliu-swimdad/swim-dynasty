@@ -29,6 +29,8 @@ The school starts negotiations from a rank-based budget. The opening order is th
 
 Offers are checked against all four planned enrollment seasons (2028–2031 for the 2028 entering class). Existing and 2027 recruit aid are simulated estimates. Approved buffer funding currently applies only to 2028; amounts, shared staff allocation and approval rules need calibration.
 
+When school funding changes, the next weekly recruiting step updates the affected annual balances. The AI scholarship pool also adjusts by the funding change in the incoming class’s enrollment year minus the change in the preceding year. New offers must fit both the pool and every covered year. Existing offers keep their reserved amounts. A budget change that an older version already recorded in the annual balances cannot be reconstructed from that save alone. The next class rebuilds its pool from the updated balances.
+
 The opening scholarship percentage for each returning swimmer is independent of the tuition rate. A public school uses its resident cost of attendance only when the pack includes a source confirming tuition residency in that state. A hometown alone is labeled separately and the estimate uses the nonresident rate. Stanford and USC use a single rate. For 2027 recruits the model still estimates the rate from the known home state.
 
 The public v0.3.0 bundle predates the tuition-residency audit and does not include the hometown or residency evidence used in the later playtest. With that bundle, the dashboard uses the out-of-state estimate for returning swimmers at public schools; an unknown label does not mean the swimmer was classified as a nonresident.
@@ -55,6 +57,8 @@ Before scheduling a visit, opponent schools check available needs after pending-
 Top-50 prospects compare feasible invitations in the same week by estimated out-of-pocket cost and team swimming rank, with variation. Top-10 prospects who already hold a full offer from a top-five team, or have contacted one with an open need and funding for a full award, generally wait for or prioritize that opportunity. An indication from a call is an estimate, not a binding offer or budget reservation. Early commitments remain possible. Each prospect can visit at most five schools; there is no fixed season-wide school visit limit. These advance indications currently apply to AI-controlled schools; the player-controlled school's pre-visit signals are not separately modeled.
 
 During the season a recruit may choose an abstract outside-school opportunity even without an offer from the 16 modeled teams; an outside option can also compete with modeled offers. Other school has no invented institution name and is counted separately from undecided. Rankings, outside aid, waiting probabilities and timing are provisional; top-10 visit counts are currently low and outside proportions need further testing. Opponent AI does not invent opening marks for prospects without results; such a prospect can still select an abstract outside path.
+
+A confirmed player visit gives the coach the visit week to prepare an offer before unsolicited outside commitments resume. A candidate can still accept a competing school’s offer.
 
 Live opponent recruiting and the independent AI preview use different models. The rules above and the top-25 summary refer to the live save. Top-25 counts use the offline pack ranking field, which includes ties or retrospective data; outcomes are not real commitments. Updating the game does not recompute existing commitments; enable AI on opening day for a new simulation.
 
@@ -88,7 +92,3 @@ The School page supports coaching offers, dismissal for performance or confirmed
 A head coaching position can receive several offers. Interview candidates individually and inspect their scores before deciding. At selection the school rechecks availability and compares ability, contract terms, credible promises and termination cost. It can decline every finalist if the best score is insufficient. Unsuccessful applicants retain their credit.
 
 The school retains its latest selection, showing terms and credit, ability, and the deduction for severance. Candidates who are unavailable at selection drop out of the comparison. If all finalists are unavailable, interviews can continue.
-
-When school funding changes, the next weekly recruiting step updates the affected annual balances. The AI scholarship pool also adjusts by the funding change in the incoming class’s enrollment year minus the change in the preceding year. New offers must fit both the pool and every covered year. Existing offers keep their reserved amounts. A budget change that an older version already recorded in the annual balances cannot be reconstructed from that save alone. The next class rebuilds its pool from the updated balances.
-
-A confirmed player visit gives the coach the visit week to prepare an offer before unsolicited outside commitments resume. A candidate can still accept a competing school’s offer.
