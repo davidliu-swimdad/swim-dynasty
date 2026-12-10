@@ -1,5 +1,19 @@
 # Coach research and swimmer skill design
 
+## Five-relay comparison
+
+The 16-school opening short-course marks were used to compare no skills, review focused on turns, and review split among starts, turns, underwater work and exchanges. Both strategies spent 96 review hours with the same 24-week swimmer practice rotation. Focused turn proficiency reached 39.83, while distributed proficiency reached about 13.5 in each area. Mean time gained is shown in seconds.
+
+| Event | Eligible teams | Focused | Distributed | Distributed leg changes |
+|---|---:|---:|---:|---:|
+| 200 free relay | 16 | 0.020 | 0.030 | 11 |
+| 400 free relay | 16 | 0.040 | 0.040 | 10 |
+| 800 free relay | 16 | 0.081 | 0.070 | 9 |
+| 200 medley relay | 3 | 0.020 | 0.030 | 0 |
+| 400 medley relay | 16 | 0.040 | 0.040 | 0 |
+
+The distributed strategy reordered swimmers without replacing any. Neither strategy changed relay places in this sample. Only three teams had complete opening marks for the 200 medley relay. Automatic selection now compares full four-leg times so a versatile swimmer is not assigned early at the expense of a later leg.
+
 ## Three-school playtest
 
 Virginia, Michigan and Minnesota each ran for 72 weeks using the offline rosters and rotating through all eight training focuses. Against identical base times, combined skills saved 0.010 seconds in the 50 free, 0.014 in the 100 breast, 0.028–0.029 in the 200 back and 200 fly, 0.043–0.044 in the 400 IM, 0.048–0.049 in the 500 and 1650 free, and 0.06 in the 400 free relay. The lead-off uses start skill and later legs use exchange skill. Overlapping turn and underwater effects use the larger gain plus half the smaller gain. The IM averages the four stroke specialties.
