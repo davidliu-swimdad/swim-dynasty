@@ -76,11 +76,14 @@ function outsideOpportunities(ai,date,playerState){
  if(date<seasonDate(ai,'09-01')||date>seasonDate(ai,'11-30'))return;
  for(const p of ai.people){
   const playerRecruit=playerState?.people?.[ai.player]?.[p.id];
-  if(ai.decisions[p.id]||playerRecruit?.offered||playerRecruit?.visit>=date)continue;
+  if(ai.decisions[p.id]||(playerRecruit?.offered&&(!playerRecruit.deadline||playerRecruit.deadline>=date)))continue;
   if(Object.values(ai.teams).some(t=>t.offers.some(o=>o.person===p.id&&o.status==='pending')))continue;
+  const daysUntilVisit=(Date.parse(playerRecruit?.visit)-Date.parse(date))/86400000;
+  if(Math.abs(daysUntilVisit)<=7)continue;
   const rank=grade(p),late=date>=seasonDate(ai,'11-01');
   const probability=rank<=25?(late?.025:.012):rank<=50?(late?.035:.02):rank<=100?(late?.07:.045):rank<=200?(late?.18:.12):(late?.25:.20);
-  if(outsideRoll(ai.outsideSeed,p.id,date)<probability){ai.decisions[p.id]='outside';ai.log.push({date,person:p.id,team:'outside',kind:'outside-opportunity'})}
+  const bookingFactor=daysUntilVisit>7?.5:1;
+  if(outsideRoll(ai.outsideSeed,p.id,date)<probability*bookingFactor){ai.decisions[p.id]='outside';ai.log.push({date,person:p.id,team:'outside',kind:'outside-opportunity'})}
  }
 }
 // A request and the weekly calendar use the same candidate timing and comparison.

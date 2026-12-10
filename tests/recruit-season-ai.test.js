@@ -57,4 +57,6 @@ function outsideRun(visit){
 }
 assert(outsideRun(undefined)>0);
 assert.equal(outsideRun('2026-09-19'),0);
-assert.equal(outsideRun('2026-09-12'),outsideRun(undefined));
+assert.equal(outsideRun('2026-09-12'),0);
+assert.equal(outsideRun('2026-09-05'),outsideRun(undefined));
+assert(outsideRun('2026-11-28')>0&&outsideRun('2026-11-28')<outsideRun(undefined));
