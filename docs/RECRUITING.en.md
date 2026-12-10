@@ -90,3 +90,5 @@ A head coaching position can receive several offers. Interview candidates indivi
 The school retains its latest selection, showing terms and credit, ability, and the deduction for severance. Candidates who are unavailable at selection drop out of the comparison. If all finalists are unavailable, interviews can continue.
 
 When school funding changes, the next weekly recruiting step updates the affected annual balances. The AI scholarship pool also adjusts by the funding change in the incoming class’s enrollment year minus the change in the preceding year. New offers must fit both the pool and every covered year. Existing offers keep their reserved amounts. A budget change that an older version already recorded in the annual balances cannot be reconstructed from that save alone. The next class rebuilds its pool from the updated balances.
+
+A confirmed player visit gives the coach the visit week to prepare an offer before unsolicited outside commitments resume. A candidate can still accept a competing school’s offer.

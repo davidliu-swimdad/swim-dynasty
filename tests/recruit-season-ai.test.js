@@ -46,3 +46,15 @@ const simulated=ai.generateClass(real,2029,19),again=ai.generateClass(real,2029,
 assert.deepEqual(JSON.parse(JSON.stringify(simulated)),JSON.parse(JSON.stringify(again)));
 assert.equal(simulated[0].entryYear,2029);assert.equal(simulated[0].synthetic,true);
 assert.notEqual(simulated[0].name,'Real athlete');assert.equal(simulated[0].profile,undefined);assert.equal(simulated[0].marks[0].kind,'simulated');
+
+// A confirmed player visit leaves time to make an offer before an unsolicited outside decision.
+const outsidePeople=Array.from({length:100},(_,i)=>({id:'visit'+i,ranking2028:201+i}));
+function outsideRun(visit){
+ const run={recruitAI:ai.init({schools:[],people:outsidePeople},{},{seed:11,player:'virginia'})};
+ const player={people:{virginia:Object.fromEntries(outsidePeople.map(p=>[p.id,{visit}]))}};
+ ai.step(run,'2026-09-14',player);
+ return Object.keys(run.recruitAI.decisions).length;
+}
+assert(outsideRun(undefined)>0);
+assert.equal(outsideRun('2026-09-19'),0);
+assert.equal(outsideRun('2026-09-12'),outsideRun(undefined));

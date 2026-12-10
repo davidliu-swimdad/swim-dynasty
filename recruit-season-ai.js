@@ -75,7 +75,8 @@ function preferredVisit(ai,p,date,world,visited){
 function outsideOpportunities(ai,date,playerState){
  if(date<seasonDate(ai,'09-01')||date>seasonDate(ai,'11-30'))return;
  for(const p of ai.people){
-  if(ai.decisions[p.id]||playerState?.people?.[ai.player]?.[p.id]?.offered)continue;
+  const playerRecruit=playerState?.people?.[ai.player]?.[p.id];
+  if(ai.decisions[p.id]||playerRecruit?.offered||playerRecruit?.visit>=date)continue;
   if(Object.values(ai.teams).some(t=>t.offers.some(o=>o.person===p.id&&o.status==='pending')))continue;
   const rank=grade(p),late=date>=seasonDate(ai,'11-01');
   const probability=rank<=25?(late?.025:.012):rank<=50?(late?.035:.02):rank<=100?(late?.07:.045):rank<=200?(late?.18:.12):(late?.25:.20);

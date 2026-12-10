@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='swim-dynasty-shell-v61';
+const CACHE='swim-dynasty-shell-v62';
 const ASSETS=['./','index.html','en.html','training.zh.html','training.en.html','recruit.html','menu.css','recruit.css','bundle-import.js','ncaa-2029.js','staff-team.js','coach-team-ui.js','coach-team.html','school.html','school-office.js','school-evidence.js','school-watch.js','school-notice.js','school-office-ui.js','coach-energy.js','coach-finance.js','dynasty-state.js','recruit-ai.js','recruit-season-ai.js','recruit-todos.js','recruit.js','offline.js','saves.html','saves.js','save-manager.js','docs/design.zh.html','docs/design.en.html','docs/RECRUITING.zh.md','docs/RECRUITING.en.md','docs/PLAYTEST.zh.md','docs/PLAYTEST.en.md'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(asset,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('swim-dynasty-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
