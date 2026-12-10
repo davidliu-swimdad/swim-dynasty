@@ -117,7 +117,7 @@ function renderAnnualAid(world){
  if(!recruits.length)return;
  const section=document.createElement('section');
  section.innerHTML='<h3>'+T('招募生年度奖学金复核','Annual scholarship review for recruits')+'</h3><p>'+
-  T('根据上一季表现调整奖学金。降奖会降低队员忠诚度；未操作时按原额续签。','Adjust scholarships after reviewing the prior season. Reducing aid lowers swimmer loyalty. The current amount carries forward by default.')+'</p>';
+  T('训练进步仅供参考。已承诺的奖学金不能在年度复核时调减；未操作时按原额续签。','Training progress is for reference only. Annual review cannot reduce committed aid. The current amount carries forward by default.')+'</p>';
  for(const [id,p] of recruits){
   const previous=CoachFinance.annualRecruitAid(p,year-1);
   const history=world.schools[team]?.athletes?.[p.id]?.history||[];
@@ -126,7 +126,7 @@ function renderAnnualAid(world){
   const row=document.createElement('p');
   row.innerHTML=esc(p.name)+' · '+T('上季训练进步估计','Prior season estimated training improvement')+' '+(last.length?improvement.toFixed(2)+'%':T('暂无','Unavailable'))+' · '+
    T('忠诚度','Loyalty')+' '+(p.loyalty??100)+' / 100 · '+
-   (p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+((Number(p.bonus)||0)/4)+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+T('确认本年资助','Confirm annual aid')+'</button>');
+   (p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+previous+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+T('确认本年资助','Confirm annual aid')+'</button>');
   const button=row.querySelector('button');
   if(button)button.onclick=()=>{
    if(!currentTab())return;
@@ -138,9 +138,11 @@ function renderAnnualAid(world){
     const amount=Number(input.value);
     Dynasty.renewRecruitAid(team,id,state.date,amount,room,prices?.nonresident);
     render();
-    if(amount<previous)fail('本年奖学金已确认，队员忠诚度下降。','Annual scholarship confirmed. Swimmer loyalty decreased.');
-    else fail('本年奖学金已确认。','Annual scholarship confirmed.');
-   }catch{fail('资助必须覆盖已承诺的补贴，且不得超过全奖或可用预算。','Award must cover any promised allowance and stay within full cost and available funds.')}
+    fail('本年奖学金已确认。','Annual scholarship confirmed.');
+   }catch(error){
+    if(error.code==='PROTECTED_AID')fail('奖学金受保护，最低为上一学年的金额。','This award is protected. The minimum is the prior year’s amount.');
+    else fail('资助须涵盖已承诺的补贴；加奖不得超过全奖上限，增额须在剩余预算内。','Aid must cover any promised allowance. An increase must fit the full award limit and remaining budget.');
+   }
   };
   section.append(row);
  }

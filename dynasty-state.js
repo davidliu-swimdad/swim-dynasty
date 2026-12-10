@@ -249,12 +249,9 @@ window.Dynasty=(()=>{
   const previous=CoachFinance.annualRecruitAid(p,year-1);
   const allowance=(Number(p.bonus)||0)/4;
   const maximum=Math.max(previous,(p.fullCost||fullCost||0)+allowance);
+  if(Number.isFinite(amount)&&amount<previous)throw Object.assign(Error('Aid cannot be reduced at annual review'),{code:'PROTECTED_AID'});
   if(!Number.isFinite(amount)||amount<allowance||amount>maximum||!Number.isFinite(room)||amount-previous>Math.max(0,room))throw Error('Invalid annual award');
   (p.annualAid??={})[year]=amount;
-  if(amount<previous){
-   const penalty=Math.max(1,Math.round(25*(previous-amount)/(previous-allowance)));
-   p.loyalty=Math.max(0,(p.loyalty??100)-penalty);
-  }
   const current=x.recruitAI?.teams?.[team], entry=x.recruitAI?.entryYear;
   if(current){
    const delta=amount-previous, charged=y=>y>=year&&y<p.entryYear+4;
