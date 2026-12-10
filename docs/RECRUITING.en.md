@@ -26,7 +26,9 @@ Assistant salaries, scholarships, recruiting, travel and equipment use the same 
 
 All 16 teams receive the same annual base budget. Offers are checked against each year from 2028 through 2031. Existing and 2027 recruit aid are simulated estimates. Approved buffer funding currently applies only to 2028; amounts, shared staff allocation and approval rules need calibration.
 
-Existing saves preserve previously entered aid to avoid overwriting player edits. Use “Re-estimate team aid” to apply the new estimates to the entire team; this replaces manual aid amounts but preserves fifth-year projections. Existing roster records lack reliable residency, so their scholarship costs use nonresident estimates. For 2027 recruits with a known home state, the game estimates in-state costs when the states match; this is not verified tuition residency or an actual scholarship award.
+The opening scholarship percentage for each returning swimmer is independent of the tuition rate. A public school uses its resident cost of attendance only when the pack includes a source confirming tuition residency in that state. A hometown alone is labeled separately and the estimate uses the nonresident rate. Stanford and USC use a single rate. For 2027 recruits the model still estimates the rate from the known home state.
+
+Saved manual aid adjustments take priority. Older unmarked values that match the previous estimate are treated as estimates. “Re-estimate team aid” replaces the selected team's manual amounts with the current estimates and keeps fifth-year decisions. When a recruiting class closes, the game releases unaccepted offers. Accepted commitments continue to reserve aid for their four planned seasons.
 
 Pending AI offers reserve both budget and relevant event needs, releasing them if the recruit chooses another school. Prospects without opening results are excluded from opponent AI recruiting until data is available, rather than assumed to be walk-ons.
 

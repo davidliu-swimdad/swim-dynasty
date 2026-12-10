@@ -36,7 +36,25 @@ window.Dynasty=(()=>{
   delete data.__trainingHistories;
   return data;
  }
- function load(){try{let x=JSON.parse(gameStorage.getItem(key));if(x?.version===1)return unpack(decodeHistories(decodePeople(x)))}catch{}return {version:1,date:start,schools:Object.fromEntries(schoolIds.map(id=>[id,{trained:[],rested:[]}]))}}
+ function releaseUnacceptedOffers(offers){
+  return (offers||[]).reduce((sum,offer)=>{
+   if(offer.status!=='pending')return sum;
+   offer.status='expired';
+   return sum+(Number(offer.amount)||0);
+  },0);
+ }
+ function repairArchivedRecruiting(x){
+  const ai=x.recruitAI;
+  // Legacy saves carried each prior pending offer into the active annual ledger.
+  for(const cohort of ai?.archive||[])for(const [id,old] of Object.entries(cohort.teams||{})){
+   const released=releaseUnacceptedOffers(old.offers);
+   if(!released)continue;
+   const years=ai.teams?.[id]?.years||{};
+   for(const year of Object.keys(years))years[year]+=released;
+  }
+  return x;
+ }
+ function load(){try{let x=JSON.parse(gameStorage.getItem(key));if(x?.version===1)return repairArchivedRecruiting(unpack(decodeHistories(decodePeople(x))))}catch{}return {version:1,date:start,schools:Object.fromEntries(schoolIds.map(id=>[id,{trained:[],rested:[]}]))}}
  function save(x){gameStorage.setItem(key,JSON.stringify(encodeHistories(encodePeople(pack(x)))))}
  function rest(date){let y=Number(date.slice(0,4)),d=new Date(Date.UTC(y,7,24,12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);let first=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+7);return date===first||date===d.toISOString().slice(0,10)}
  function summer(date){return date.slice(5)>='06-15'&&date.slice(5)<'09-14'}
@@ -118,12 +136,13 @@ window.Dynasty=(()=>{
   for(const t of Object.values(previous.teams)){
    schools.push({id:t.id,name:t.name});schoolCosts[t.name]=t.cost;
    const balances={},basis={},lastYear=entryYear+2;
+   const released=releaseUnacceptedOffers(t.offers);
    const adjusted=y=>{
     const available=t.years[y]??t.years[lastYear]??0,old=t.basis?.[y]??t.basis?.[lastYear];
     const budget=window.SchoolOffice?.budget(t.id,y)??old?.budget??2000000;
     const payroll=window.AssistantTeam?.annualPayroll(t.id,y)??old?.payroll??null;
     basis[y]={budget,payroll};
-    return Number(available)+(old?budget-old.budget:0)+(old?.payroll!=null&&payroll!=null?old.payroll-payroll:0);
+    return Number(available)+released+(old?budget-old.budget:0)+(old?.payroll!=null&&payroll!=null?old.payroll-payroll:0);
    };
    const previousBalance=adjusted(entryYear-1);
    for(let y=entryYear;y<entryYear+4;y++)balances[y]=adjusted(y);
