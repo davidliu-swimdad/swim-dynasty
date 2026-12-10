@@ -6,6 +6,10 @@ Swimmer Relationships offers one-on-one talks, individual support and team build
 
 Five paired seeds at three schools produced 180 decisions per scenario. Lineup-related portal entries were 28 with no intervention, 25 with talks and promises, and 25 with all three actions. The aid-cut counts were 41, 40 and 27. The test deliberately broke some promises, so the effect of talks varied by school.
 
+The English and Chinese pages were each exercised in an isolated Chrome save. A promise talk, individual support and team building used seven hours and $17,500 for the test staff. A duplicate support action made no additional charge. Exporting, clearing and importing the save restored the budget, hours and pending promise. Separate scored lineup cases verified both kept and broken promise messages.
+
+The v0.3.1 weekly replay used seeds 11, 37, 101, 65537 and 98765 from opening in 2026 through fall 2029. Both groups used the same proxy championship lineup policy. The intervention targeted swimmers affected by lineups for talks or support and could schedule team building when at least three swimmers were affected. Virginia had one departure in each group, spending 126 coaching hours and $85,000 on intervention. Michigan had two in each group, spending 12 hours and $15,000. Minnesota had nine in each group, spending 89 hours and $67,500. Minnesota kept all seven lineup promises. There were no broken promises. Departures count decided portal destinations outside the original team. This replay did not script aid cuts or broken promises, so it does not estimate their effects.
+
 At a settled conference final or NCAA championship, swimmers who race lose one loyalty point per missed freestyle relay, up to three points. Swimmers with no lineup spot lose five points total. Apply these effects once per meet.
 
 Each rule-driven team can hold at most three pending transfer offers and prioritizes swimmers who can help this season. The first offer starts a two-week comparison window, ending no later than the summer deadline. Losing bids free their aid reservation for the next prospect. Accepted transfers still arrive on September 1.
