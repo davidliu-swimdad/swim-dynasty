@@ -83,6 +83,26 @@ window.Dynasty=(()=>{
   const x=load();cancelVisits(x,x.date,(id,v)=>true);save(x);
  }
  function seasonOf(date){return Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0)}
+ function recordMajorLineup(team,kind,date,ids,groups){
+  if(!['conference','ncaa'].includes(kind))return;
+  const x=load(), key=team+':'+seasonOf(date)+':'+kind;
+  const settled=x.majorLineups??={};
+  if(settled[key])return;
+  const selected=new Set(), later=new Set();
+  for(const {relay,entries} of groups){
+   entries.forEach((id,i)=>{if(id){selected.add(String(id));if(relay&&i%4!==0)later.add(String(id))}});
+  }
+  const recruits=new Map(Object.values(x.commitments?.[team]||{}).map(p=>[String(p.id),p]));
+  const roster=x.schools[team]?.athletes||{};
+  for(const id of new Set(ids.map(String))){
+   const cost=(selected.has(id)?0:4)+(later.has(id)?2:0);
+   const recruit=recruits.get(id), athlete=roster[id];
+   if(recruit)recruit.loyalty=Math.max(0,(recruit.loyalty??100)-cost);
+   if(athlete)athlete.lineupLoyaltyCost=(athlete.lineupLoyaltyCost||0)+cost;
+  }
+  settled[key]={date};
+  save(x);
+ }
  function signingDate(p){return p.signingOn||(p.entryYear-1)+'-11-15'}
  function flipLocked(p,date){return p.entryYear===2027||!!p.signedOn||date>=signingDate(p)}
  function preSignAction(from,id,team,date,action,options={}){
@@ -321,7 +341,7 @@ window.Dynasty=(()=>{
     }
     continue;
    }
-   const commitments=x.commitments[team]??={};
+   const commitments=(x.commitments??={})[team]??={};
    commitments[portal.personId]={id:source.id,personId:portal.personId,name:source.name,entryYear:source.entryYear,
     entryDate:source.entryDate,arrivalOn,committedOn:arrivalOn,fullCost,aid:amount,marks:source.marks,
     fifthYear:!!portal.fifthYear,transferFrom:portal.from};
@@ -550,5 +570,5 @@ window.Dynasty=(()=>{
   decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

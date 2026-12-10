@@ -1,5 +1,9 @@
 # Recruiting preview
 
+At a settled conference final or NCAA championship, swimmers with no lineup spot lose four loyalty points. A swimmer assigned to a later freestyle relay leg loses two points, counted once per meet. These are gameplay parameters and apply only when the meet is scored.
+
+A weekly comparison used the v0.3.1 16-school data and seeds 11, 37, 101, 65537 and 98765. Across the 2027–2029 summer windows, current-season depth screening increased offers from 87 to 1,086, multi-offer cases from 19 to 128, and placements with modeled schools from 39 to 133. Several fall 2029 squads still had only about 9–12 swimmers with checkable class years. These model counts reflect simulated roster depth and data coverage. The engine playtest did not fill roster vacancies artificially.
+
 Transfer destinations are confirmed at the end of the window. Swimmers who do not choose a modeled offer join an outside program. The original school keeps the roster spot and existing aid reserved until settlement and can bid at a lower amount. Up to six fictional outside swimmers enter the summer pool and join only if they accept an offer. Four-year swimmers may seek one additional season. Transfers preserve their original class and consumed eligibility. Fifth-year eligibility is a gameplay assumption.
 
 The pre-signing board locks the already-signed 2027 class at opening. Other classes default to a simulated signing date of November 15 before enrollment, with an optional date in the save. Before signing, the original school can spend time maintaining loyalty, and another school can contact the swimmer before making a flip offer. Aid and roster commitments move only after acceptance. The home school can honor the terms, set one time standard and deadline, or request a voluntary one-year deferral. A unilateral condition costs trust. Conditions use dated eligible marks in the save, and signing requires evidence that the standard was met.

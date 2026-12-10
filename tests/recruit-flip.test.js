@@ -49,3 +49,16 @@ for(let seed=1;seed<=30;seed++){
 }
 assert(gaps>0&&gaps<30);
 console.log('Flip accepts:',wins,'/ 29; voluntary gaps:',gaps,'/ 30');
+
+start(11);
+const lineupWorld=D.state();
+lineupWorld.schools.virginia={athletes:{p:{},lead:{},later:{},bench:{}}};
+store.set(D.key,JSON.stringify(lineupWorld));
+const entries=[{relay:true,entries:['lead','later','a','b']}];
+D.recordMajorLineup('virginia','conference','2029-02-24',['lead','later','bench'],entries);
+D.recordMajorLineup('virginia','conference','2029-02-24',['lead','later','bench'],entries);
+D.recordMajorLineup('virginia','ncaa','2029-03-19',['lead','later','bench'],entries);
+const athletes=D.state().schools.virginia.athletes;
+assert.equal(athletes.lead.lineupLoyaltyCost,0);
+assert.equal(athletes.later.lineupLoyaltyCost,4);
+assert.equal(athletes.bench.lineupLoyaltyCost,8);
