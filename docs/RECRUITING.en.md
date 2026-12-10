@@ -1,5 +1,7 @@
 # Recruiting preview
 
+In Recruiting, scroll to the roster below the budget to find Swimmer relationships, Pre-signing commitments, Private transfer contacts and the Transfer portal. Panels appear when there are eligible swimmers or current entries.
+
 Swimmer Relationships offers one-on-one talks, individual support and team building. Talks cost one hour and no money, up to once a week and four per season, with direct gains of 2, 1, 0 and 0. A coach can promise a lineup spot in the next scored major meet that season. A kept promise adds five points and a broken one costs seven, with one promise per swimmer per season. Individual support costs two hours and $2,500, adds four points and is available once per swimmer per season. Team building costs four hours per coach and $15,000 once per half-season, adding two points and temporary morale. These actions can restore loyalty up to 95, leaving higher existing values intact. Regular aid cuts before July 13 take effect immediately, while transfer decisions wait until the first weekly settlement on or after July 13.
 
 Five paired seeds at three schools produced 180 decisions per scenario. Lineup-related portal entries were 28 with no intervention, 25 with talks and promises, and 25 with all three actions. The aid-cut counts were 41, 40 and 27. The test deliberately broke some promises, so the effect of talks varied by school.

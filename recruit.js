@@ -198,6 +198,7 @@ function renderPreSigning(world,team){
   Object.entries(people).filter(([,p])=>!Dynasty.flipLocked(p,state.date)).map(([id,p])=>({from,id,p})));
  if(!entries.length)return;
  const section=document.createElement('details');
+ section.dataset.preSigning='';
  section.innerHTML='<summary>'+T('签约前承诺','Pre-signing commitments')+'</summary>';
  for(const {from,id,p} of entries){
   const row=document.createElement('p'), own=from===team;
@@ -226,7 +227,7 @@ function renderPreSigning(world,team){
       opts.deadline=prompt(T('截止日期','Deadline'),Dynasty.signingDate(p));
      }
      const result=Dynasty.preSignAction(from,id,team,state.date,action,opts);
-     render();
+     render();el('roster').querySelector('[data-pre-signing]')?.setAttribute('open','');
      fail(({flipped:'已确认改承诺',declined:'队员未接受',gap:'同意推迟一年'})[result]||'已记录',
           ({flipped:'Commitment changed',declined:'Swimmer declined',gap:'Accepted a one-year deferral'})[result]||'Recorded');
     }catch{fail('未能执行，请检查签约日、工时、预算和接触次数。','Check signing date, coaching hours, budget and prior contacts.')}
@@ -277,6 +278,7 @@ function renderTransferContacts(world,year,team){
   Object.values(people).filter(p=>Dynasty.recruitEligible(p,state.date)&&year+1<p.entryYear+4).map(p=>({from,p})));
  if(!candidates.length)return;
  const box=document.createElement('details');
+ box.dataset.transferContacts='';
  box.innerHTML='<summary>'+T('私下接触其他队队员','Private transfer contacts')+'</summary><p>'+
   T('每次 2 小时，只影响下个休赛期的挂牌意愿。进入门户后各校都可报价。','Each contact takes two hours and affects interest in entering next offseason’s portal. All schools may bid once the swimmer enters.')+'</p>';
  for(const {from,p} of candidates){
@@ -287,7 +289,7 @@ function renderTransferContacts(world,year,team){
   button.disabled=count>=3;
   button.onclick=()=>{
    if(!currentTab())return;
-   try{Dynasty.contactTransfer(from,p.id,team,state.date);render();fail('已记录本校私下接触。','Private contact recorded.')}
+   try{Dynasty.contactTransfer(from,p.id,team,state.date);render();el('roster').querySelector('[data-transfer-contacts]')?.setAttribute('open','');fail('已记录本校私下接触。','Private contact recorded.')}
    catch{fail('本周已联系、候选人不可用或工时不足。','Already contacted this week, unavailable swimmer, or insufficient hours.')}
   };
   row.append(button);box.append(row);
