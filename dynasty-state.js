@@ -635,13 +635,9 @@ window.Dynasty=(()=>{
   const previous=CoachFinance.annualRecruitAid(p,year-1)-(fifth?annualAllowance:0);
   const allowance=fifth?0:annualAllowance;
   const maximum=Math.max(previous,(p.fullCost||fullCost||0)+allowance);
+  if(Number.isFinite(amount)&&amount<previous)throw Object.assign(Error('Protected aid cannot be reduced'),{code:'PROTECTED_AID'});
   if(!Number.isFinite(amount)||amount<allowance||amount>maximum||!Number.isFinite(room)||(amount-(fifth?0:previous))>Math.max(0,room))throw Error('Invalid annual award');
   (p.annualAid??={})[year]=amount;
-  if(!fifth&&amount<previous){
-   const penalty=Math.max(1,Math.round(25*(previous-amount)/(previous-allowance)));
-   p.loyalty=Math.max(0,(p.loyalty??100)-penalty);
-   p.latestAidCut={date,morale:Math.min(30,penalty*1.2)};
-  }
   if(!fifth)adjustRecruitLedger(x,team,y=>y>=year&&y<p.entryYear+4,amount-previous);
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);

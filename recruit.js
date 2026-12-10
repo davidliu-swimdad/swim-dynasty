@@ -121,7 +121,7 @@ function renderAnnualAid(world){
  if(!recruits.length)return;
  const section=document.createElement('section');
  section.innerHTML='<h3>'+T('招募生年度奖学金复核','Annual scholarship review for recruits')+'</h3><p>'+
-  T('常规续签降奖会影响转会意愿和短期士气。7 月 13 日起，未复核的合同按原额判定是否续留。第五年由教练发出新邀约，队员根据自己的安排和参赛机会决定。','Regular aid cuts affect transfer willingness and short-term morale. From July 13, unreviewed awards enter the retention decision at their current amount. A fifth year is a new coach invitation that the swimmer weighs against their plans and racing opportunities.')+'</p>';
+  T('现有体育奖学金受保护。训练进步可供加奖参考；未复核时按原金额进入续留判定。第五年留队仍需双方同意。','Existing athletics aid is protected. Training progress can inform increases. Unreviewed awards carry forward for retention. A fifth year still requires mutual agreement.')+'</p>';
  for(const [id,p] of recruits){
   const fifth=year===p.entryYear+4, review=p.retentionReviews?.[year];
   const allowance=(Number(p.bonus)||0)/4;
@@ -135,7 +135,7 @@ function renderAnnualAid(world){
    T('忠诚度','Loyalty')+' '+(p.loyalty??100)+' / 100 · '+
    (fifth&&!review&&(p.loyalty??100)<70?T('留队意愿低，通常不建议发邀约。','Low interest in returning. Usually skip the invitation.')+' · ':'')+
    (review?esc(outcome)+' · '+(fifth?T('拒绝邀约概率','Chance to decline offer'):T('转出概率','Transfer-out chance'))+' '+Math.round(review.chance*100)+'%':
-    p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+(fifth?0:allowance)+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+(fifth?T('提出第五年报价','Offer a fifth year'):T('确认本年资助','Confirm annual aid'))+'</button>');
+    p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+previous+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+(fifth?T('提出第五年报价','Offer a fifth year'):T('确认本年资助','Confirm annual aid'))+'</button>');
   const button=row.querySelector('button');
   if(button)button.onclick=()=>{
    if(!currentTab())return;
@@ -147,9 +147,11 @@ function renderAnnualAid(world){
     const amount=Number(input.value);
     Dynasty.renewRecruitAid(team,id,state.date,amount,room,prices?.nonresident);
     render();
-    if(!fifth&&amount<previous)fail('本年奖学金已确认，队员忠诚度下降。','Annual scholarship confirmed. Swimmer loyalty decreased.');
-    else fail('本年奖学金已确认。','Annual scholarship confirmed.');
-   }catch{fail('资助必须覆盖已承诺的补贴，且不得超过全奖或可用预算。','Award must cover any promised allowance and stay within full cost and available funds.')}
+    fail('本年奖学金已确认。','Annual scholarship confirmed.');
+   }catch(error){
+    if(error.code==='PROTECTED_AID')fail('体育奖学金受保护，本校续签不得低于上一学年。','Athletics aid is protected. A renewal at this school cannot be below last year’s award.');
+    else fail('资助须涵盖已承诺的补贴，且不得超过全奖或可用预算。','Award must cover any promised allowance and stay within full cost and available funds.');
+   }
   };
   section.append(row);
  }

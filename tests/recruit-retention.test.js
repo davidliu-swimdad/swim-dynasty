@@ -16,7 +16,15 @@ function trial(seed,award){
  const date='2029-07-13';
  storage.set(D.key,JSON.stringify({version:1,date,activeSchool:'virginia',retentionSeed:seed,schools:{virginia:{athletes:{}}},
   commitments:{virginia:{p:{id:'p',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-11-14',aid:50000,fullCost:70000}}}}));
- D.renewRecruitAid('virginia','p',date,award,90000,70000);
+ if(award<50000){
+  assert.throws(()=>D.renewRecruitAid('virginia','p',date,award,90000,70000),{code:'PROTECTED_AID'});
+  const legacy=D.state(), p=legacy.commitments.virginia.p;
+  const penalty=Math.round(25*(50000-award)/50000);
+  p.annualAid={2029:award};p.loyalty=100-penalty;p.latestAidCut={date,morale:penalty*1.2};
+  legacy.schools.virginia.trained=[];legacy.schools.virginia.rested=[];
+  storage.set(D.key,JSON.stringify(legacy));
+  assert(D.advance().ok);
+ }else D.renewRecruitAid('virginia','p',date,award,90000,70000);
  const world=D.state(),p=world.commitments.virginia.p;
  assert.equal(F.scholarshipReserve('virginia',2028,{},world),50000);
  assert.equal(F.scholarshipReserve('virginia',2029,{},world),p.departedOn?0:award);
@@ -48,7 +56,7 @@ function fifthYear(seed,loyalty,amount){
 }
 const fifthOutcomes=new Set();
 for(let seed=1;seed<=60;seed++){
- const loyal=fifthYear(seed,100,50000), high=fifthYear(seed,90,20000), low=fifthYear(seed,40,20000);
+ const loyal=fifthYear(seed,100,50000), high=fifthYear(seed,90,50000), low=fifthYear(seed,40,50000);
  assert.equal(loyal.outcome,high.outcome);
  assert.equal(loyal.chance,high.chance);
  assert(low.chance>loyal.chance);
