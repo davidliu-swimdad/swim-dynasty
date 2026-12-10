@@ -82,12 +82,13 @@ window.Dynasty=(()=>{
  function clearUpcomingRecruitVisits(){
   const x=load();cancelVisits(x,x.date,(id,v)=>true);save(x);
  }
+ function firstTeamSeason(p){return p.arrivalOn?seasonOf(p.arrivalOn):Number(p.entryYear)}
  function seasonOf(date){return Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0)}
  function swimmerPriority(id){
   return ['racing','aid-academics','development'][hash('priority|'+id)%3];
  }
- function creditIncident(x,team,id,date,kind){
-  (x.schoolTrust??=[]).push({team,date,kind,personId:String(id),coach:rootHead(team,date)});
+ function creditIncident(x,team,id,date,kind,coach=rootHead(team,date)){
+  (x.schoolTrust??=[]).push({team,date,kind,personId:String(id),coach});
  }
  function discussRole(team,id,date,action,members={},baselineAid=0){
   const x=load(), season=seasonOf(date), club=x.schools[team], athlete=club?.athletes?.[id];
@@ -169,7 +170,7 @@ window.Dynasty=(()=>{
    if(talk){
     adjustLoyalty(x,team,id,[2,1,0,0][record.talks]);
     record.talks++;record.week=week;
-    if(action==='promise')record.promise={date,status:'pending'};
+    if(action==='promise')record.promise={date,status:'pending',coach:rootHead(team,date)};
    }else if(action==='support'){
     record.support=date;adjustLoyalty(x,team,id,4);
    }else{
@@ -206,7 +207,7 @@ window.Dynasty=(()=>{
    if(promise?.status==='pending'&&promise.date<date){
     promise.status=selected.has(id)?'kept':'broken';
     adjustLoyalty(x,team,id,selected.has(id)?5:-7);
-    if(promise.status==='broken')creditIncident(x,team,id,date,'broken-lineup-promise');
+    if(promise.status==='broken')creditIncident(x,team,id,date,'broken-lineup-promise',promise.coach??rootHead(team,promise.date));
    }
   }
   settled[key]={date};
@@ -531,7 +532,7 @@ window.Dynasty=(()=>{
     name:source.name,entryYear:source.entryYear,priorAward:source.aid,source,offers:{}};
   }
   for(const [team,people] of Object.entries(x.commitments||{}))for(const p of Object.values(people)){
-   if(p.departedOn||year<=p.entryYear||year>=p.entryYear+4||p.retentionReviews?.[year])continue;
+   if(p.departedOn||year<=firstTeamSeason(p)||year>=p.entryYear+4||p.retentionReviews?.[year])continue;
    decideRetention(x,team,p,date,false,window.CoachFinance?.annualRecruitAid(p,year)??p.aid??0);
   }
  }
@@ -695,7 +696,7 @@ window.Dynasty=(()=>{
  }
  function renewRecruitAid(team,person,date,amount,room,fullCost){
   const x=load(), p=x.commitments?.[team]?.[person], year=CoachFinance.period(date);
-  if(!p||p.departedOn||x.date!==date||(x.activeSchool||'demo')!==team||year<=p.entryYear||year>p.entryYear+4||p.retentionReviews?.[year]||p.annualAid?.[year]!=null)throw Error('Annual review unavailable');
+  if(!p||p.departedOn||x.date!==date||(x.activeSchool||'demo')!==team||year<=firstTeamSeason(p)||year>p.entryYear+4||p.retentionReviews?.[year]||p.annualAid?.[year]!=null)throw Error('Annual review unavailable');
   const fifth=year===p.entryYear+4;
   const annualAllowance=(Number(p.bonus)||0)/4;
   const previous=CoachFinance.annualRecruitAid(p,year-1)-(fifth?annualAllowance:0);
@@ -708,5 +709,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPriority,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {firstTeamSeason,swimmerPriority,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

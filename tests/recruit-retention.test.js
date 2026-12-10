@@ -186,3 +186,25 @@ for(const id of Object.keys(bidders)){
  },0);
  assert.equal(continued.recruitAI.teams[id].remaining26,500000-charges);
 }
+
+// A transfer bid already sets first-season aid and cannot trigger an immediate second portal.
+const arrival='2029-09-01', transferId='recent-transfer', transferTeam='michigan';
+const transferRecord={id:transferId,name:'Synthetic transfer',entryYear:2028,entryDate:'2028-09-01',
+ arrivalOn:arrival,committedOn:arrival,aid:70000,fullCost:70000,transferFrom:'outside'};
+function transferSave(date){
+ storage.set(D.key,JSON.stringify({version:1,date,activeSchool:transferTeam,retentionSeed:1,
+  schools:{[transferTeam]:{trained:[],rested:[],athletes:{}}},
+  commitments:{[transferTeam]:{[transferId]:transferRecord}}}));
+}
+transferSave('2029-07-09');
+assert.throws(()=>D.renewRecruitAid(transferTeam,transferId,'2029-07-09',35000,90000,70000),/Annual review unavailable/);
+assert(D.advance().ok);
+const accepted=D.state();
+assert.equal(accepted.date,'2029-07-16');
+assert.equal(accepted.commitments[transferTeam][transferId].retentionReviews,undefined,'automatic review also waits until next season');
+assert.equal(F.scholarshipReserve(transferTeam,2029,{},accepted),70000);
+transferSave('2029-09-03');
+assert.throws(()=>D.renewRecruitAid(transferTeam,transferId,'2029-09-03',35000,90000,70000),/Annual review unavailable/);
+transferSave('2030-06-17');
+D.renewRecruitAid(transferTeam,transferId,'2030-06-17',70000,90000,70000);
+assert.equal(D.state().commitments[transferTeam][transferId].annualAid[2030],70000);

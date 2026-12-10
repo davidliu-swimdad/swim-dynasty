@@ -1,5 +1,10 @@
 # Recruiting preview
 
+Each swimmer has one simulated priority: race opportunities, aid and academic stability, or training development. Discussing her projected role costs one coaching hour and shows her race outlook without promising a lineup spot. Proposing a voluntary departure costs two hours and no money. Swimmers may refuse, particularly when they value stability or have a good role. Asking a second time costs five coach credibility points and does not generate a new random draw. A missed major-meet lineup promise costs seven coach credibility points as well as the swimmer's existing loyalty penalty.
+
+An agreement to seek a transfer is private until summer portal processing. The original roster spot and aid stay reserved until the destination is settled. Same-school annual aid renewals retain their previous award floor. A lower offer is possible during the open portal, and the receiving team honors the accepted amount for the full first season.
+
+
 In Recruiting, scroll to the roster below the budget to find Swimmer relationships, Pre-signing commitments, Private transfer contacts and the Transfer portal. Panels appear when there are eligible swimmers or current entries.
 
 Swimmer Relationships offers one-on-one talks, individual support and team building. Talks cost one hour and no money, up to once a week and four per season, with direct gains of 2, 1, 0 and 0. A coach can promise a lineup spot in the next scored major meet that season. A kept promise adds five points and a broken one costs seven, with one promise per swimmer per season. Individual support costs two hours and $2,500, adds four points and is available once per swimmer per season. Team building costs four hours per coach and $15,000 once per half-season, adding two points and temporary morale. These actions can restore loyalty up to 95, leaving higher existing values intact. Annual retention is decided at the first weekly settlement on or after July 13.
@@ -12,7 +17,7 @@ The v0.3.1 weekly replay used seeds 11, 37, 101, 65537 and 98765 from opening in
 
 At a settled conference final or NCAA championship, swimmers who race lose one loyalty point per missed freestyle relay, up to three points. Swimmers with no lineup spot lose five points total. Apply these effects once per meet.
 
-Each rule-driven team can hold at most three pending transfer offers and prioritizes swimmers who can help this season. The first offer starts a two-week comparison window, ending no later than the summer deadline. Losing bids free their aid reservation for the next prospect. Accepted transfers still arrive on September 1.
+Each rule-driven team can hold at most three pending transfer offers and prioritizes swimmers who can help this season. The first offer starts a two-week comparison window, ending no later than the summer deadline. Losing bids free their aid reservation for the next prospect. Accepted transfers still arrive on September 1. Their accepted award is not subject to annual review or a new retention decision during their first season with the new team.
 
 The same five seeds across the 2027–2029 windows produced 724 offers, 112 multi-offer cases and 132 placements without lineup penalties. Applying the penalties with automatic lineups produced 794, 116 and 142 respectively. Departures in summer 2029 rose from 31 to 45. The playtest used proxy conference lineups. The game applies penalties when a meet is scored.
 
