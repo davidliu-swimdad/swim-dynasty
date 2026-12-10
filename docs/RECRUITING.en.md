@@ -2,7 +2,7 @@
 
 At a settled conference final or NCAA championship, swimmers who race lose one loyalty point per missed freestyle relay, up to three points. Swimmers with no lineup spot lose five points total. Apply these effects once per meet.
 
-Each rule-driven team can hold at most three pending transfer offers and prioritizes swimmers who can help this season. The first offer starts a two-week comparison window, ending no later than the summer deadline. Losing bids free their aid reservation for the next prospect. Accepted transfers still arrive on September 1.
+Each rule-driven team can hold at most three pending transfer offers and prioritizes swimmers who can help this season. The first offer starts a two-week comparison window, ending no later than the summer deadline. Losing bids free their aid reservation for the next prospect. Accepted transfers still arrive on September 1. Their accepted award is not subject to annual review or a new retention decision during their first season with the new team.
 
 The same five seeds across the 2027–2029 windows produced 724 offers, 112 multi-offer cases and 132 placements without lineup penalties. Applying the penalties with automatic lineups produced 794, 116 and 142 respectively. Departures in summer 2029 rose from 31 to 45. The playtest used proxy conference lineups. The game applies penalties when a meet is scored.
 

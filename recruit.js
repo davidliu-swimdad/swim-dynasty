@@ -116,7 +116,7 @@ function renderAnnualAid(world){
  if((world.activeSchool||'demo')===team)renderPreSigning(world,team);
  renderTransfers(world,year,team);
  renderTransferContacts(world,year,team);
- const recruits=Object.entries(world.commitments?.[team]||{}).filter(([,p])=>p.entryYear<year&&year<=p.entryYear+4&&(!p.departedOn||CoachFinance.period(p.departedOn)===year));
+ const recruits=Object.entries(world.commitments?.[team]||{}).filter(([,p])=>Dynasty.firstTeamSeason(p)<year&&year<=p.entryYear+4&&(!p.departedOn||CoachFinance.period(p.departedOn)===year));
  if(!recruits.length)return;
  const section=document.createElement('section');
  section.innerHTML='<h3>'+T('招募生年度奖学金复核','Annual scholarship review for recruits')+'</h3><p>'+
