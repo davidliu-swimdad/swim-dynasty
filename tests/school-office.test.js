@@ -6,11 +6,11 @@ const school={id:'stanford',roster:[{id:'s',year:'Senior',discipline:'swimming'}
 const world={commitments:{stanford:{r:{name:'R',entryYear:2028,committedOn:'2026-10-01',marks:[{event:'100 Free',date:'2026-01-01',seconds:50},{event:'100 Free',date:'2026-02-01',seconds:51}]}}}};
 let m=o.metrics(school,world,{},'2026-06-15');assert.equal(m.commitments,0);assert.equal(m.loss,2);assert.equal(m.filled,0);o.initialize('stanford','2026-06-15',m);assert.equal(o.opening('stanford',2026).school.commitments,1);
 const same=o.opening('demo',2026).school;assert.equal(o.propose('demo','2026-06-15',same).status,'signed','the school accepts its own offer');
-const bad={salary:400000,budget:2800000,rank:30,commitments:0,continuity:10};for(let i=0;i<3;i++)assert.equal(o.propose('stanford','2026-06-15',bad).status,'negotiating');assert.equal(o.get('stanford',2026).school.budget,2000000,'rejected extreme proposal cannot improve school counter for free');assert.equal(o.get('stanford',2026).school.rank,12);let interim=o.compromise('stanford','2026-06-15');assert.equal(interim.status,'interim');assert(interim.replacementSearch);assert.equal(f.summary('stanford','2026-06-15',0).budget,interim.contract.budget);assert.equal(f.summary('virginia','2026-06-15',0).budget,2000000);
+const bad={salary:400000,budget:2800000,rank:30,commitments:0,continuity:10};for(let i=0;i<3;i++)assert.equal(o.propose('stanford','2026-06-15',bad).status,'negotiating');assert.equal(o.get('stanford',2026).school.budget,2033000,'rejected extreme proposal cannot improve school counter for free');assert.equal(o.get('stanford',2026).school.rank,12);let interim=o.compromise('stanford','2026-06-15');assert.equal(interim.status,'interim');assert(interim.replacementSearch);assert.equal(f.summary('stanford','2026-06-15',0).budget,interim.contract.budget);assert.equal(f.summary('virginia','2026-06-15',0).budget,2038000);
 assert.throws(()=>o.propose('stanford','2026-06-15',bad));assert.throws(()=>o.review('stanford','2026-06-15',2026,{}));
 m=o.metrics(school,world,{},'2027-06-14');assert.equal(m.commitments,1);assert.equal(m.loss,2);assert.equal(m.filled,1,'one recruit covers only one slot in the same event despite multiple marks');o.initialize('stanford','2027-06-15',m);let review=o.review('stanford','2027-06-15',2026,{metrics:m,rank:null});assert.equal(review.review.provisional,true);assert.equal(review.review.components.length,2);assert.equal(o.get('stanford',2027).replacementSearch,true,'unfinished search continues into the new season');review=o.review('stanford','2027-06-22',2026,{metrics:m,rank:11});assert.equal(review.review.provisional,false);assert.throws(()=>o.review('stanford','2027-06-29',2026,{metrics:m,rank:11}));
 const retained=o.metrics(school,world,{members:{stanford:{j:{retention:'retain'}}}},'2027-06-14');assert.equal(retained.loss,1);
-a.ensure('virginia',[]);const offer={salary:180000,budget:2100000,rank:5,commitments:3,continuity:80};assert.equal(o.propose('virginia','2026-06-15',offer).status,'signed');assert.equal(f.summary('virginia','2026-06-15',0).budget,2100000);assert.equal(f.summary('virginia','2027-06-15',0).budget,2000000);
+a.ensure('virginia',[]);const offer={salary:180000,budget:2100000,rank:5,commitments:3,continuity:80};assert.equal(o.propose('virginia','2026-06-15',offer).status,'signed');assert.equal(f.summary('virginia','2026-06-15',0).budget,2100000);assert.equal(f.summary('virginia','2027-06-15',0).budget,2038000);
 const archive=Object.fromEntries(data);data.clear();for(const [k,v] of Object.entries(archive))data.set(k,v);assert.equal(o.get('virginia',2026).contract.budget,2100000);
 console.log('PASS annual negotiation, interim search, annual budgets, dated commitments, roster replacements, review and restore');
 
@@ -35,3 +35,16 @@ for(const [id,rank,rankSource] of [['cal',0,'official'],['georgia',-1,'official'
  o.initialize(id,later,{loss:0});o.accept(id,later);
  assert.equal(o.review(id,'2029-06-18',2028,{rank,rankSource,trust:{score:100}}).review.provisional,true,'a valid rank and explicit settled-meet source are required');
 }
+
+assert.equal(o.budgetBasis('minnesota',2029).rank,1);
+assert.equal(o.budgetBasis('minnesota',2029).budget,2038000);
+assert.equal(o.budgetBasis('texas',2029).rank,1);
+assert.equal(o.get('virginia',2026).contract.budget,2000000);
+assert.equal(o.rankBudget(16),1963000);
+
+o.recordChampionship(2027,[{id:'minnesota'},{id:'virginia'}],'simulated-trials');
+assert.equal(o.budgetBasis('minnesota',2028).source,'simulated-trials');
+assert.equal(o.budgetBasis('minnesota',2028).rank,1);
+o.recordChampionship(2027,[{id:'virginia'},{id:'minnesota'}]);
+o.recordChampionship(2027,[{id:'minnesota'},{id:'virginia'}],'simulated-trials');
+assert.equal(o.budgetBasis('minnesota',2028).rank,2);

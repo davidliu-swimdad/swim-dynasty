@@ -138,20 +138,34 @@ window.Dynasty=(()=>{
    const balances={},basis={},lastYear=entryYear+2;
    const released=releaseUnacceptedOffers(t.offers);
    const adjusted=y=>{
-    const available=t.years[y]??t.years[lastYear]??0,old=t.basis?.[y]??t.basis?.[lastYear];
-    const budget=window.SchoolOffice?.budget(t.id,y)??old?.budget??2000000;
+    const available=y===season?t.remaining27:t.years[y]??t.years[lastYear]??0,old=t.basis?.[y]??t.basis?.[lastYear];
+    const budget=window.SchoolOffice?.budget?.(t.id,y)??old?.budget??2000000;
     const payroll=window.AssistantTeam?.annualPayroll(t.id,y)??old?.payroll??null;
     basis[y]={budget,payroll};
-    return Number(available)+released+(old?budget-old.budget:0)+(old?.payroll!=null&&payroll!=null?old.payroll-payroll:0);
+    return (Number(available)||0)+(y>=entryYear-1?released:0)+(old?budget-old.budget:0)+(old?.payroll!=null&&payroll!=null?old.payroll-payroll:0);
    };
-   const previousBalance=adjusted(entryYear-1);
+   const currentBalance=adjusted(season),previousBalance=adjusted(entryYear-1);
    for(let y=entryYear;y<entryYear+4;y++)balances[y]=adjusted(y);
    const entryBalance=balances[entryYear];
-   baseline[t.id]={remaining26:Number(t.remaining27)||0,remaining27:previousBalance,years:balances,basis,pool:Math.max(0,Math.min(...Object.values(balances),entryBalance-previousBalance)),gaps:futureGaps(world,t.id,date,entryYear,recruitState?.members?.[t.id]).gaps,capacity:t.capacity,coaches:t.coaches};
+   baseline[t.id]={remaining26:currentBalance,remaining27:previousBalance,years:balances,basis,pool:Math.max(0,Math.min(...Object.values(balances),entryBalance-previousBalance)),gaps:futureGaps(world,t.id,date,entryYear,recruitState?.members?.[t.id]).gaps,capacity:t.capacity,coaches:t.coaches};
   }
   const people=engine.generateClass(previous.people,entryYear,previous.random^entryYear),archive=previous.archive||[];
   archive.push({entryYear:previous.entryYear||2028,decisions:previous.decisions,log:previous.log,teams:Object.fromEntries(Object.values(previous.teams).map(t=>[t.id,{visits:t.visits,offers:t.offers,commits:t.commits}]))});
   const next=engine.init({schools,schoolCosts,people},baseline,{seed:previous.random,player:previous.player,entryYear});next.archive=archive;world.recruitAI=next;
+ }
+ function refreshRecruitBudgets(ai,date){
+  const season=Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0);
+  for(const team of Object.values(ai.teams)){
+   for(const [year,previous] of Object.entries(team.basis||{})){
+    const budget=window.SchoolOffice?.budget?.(team.id,Number(year),Number(year)===season?date:undefined);
+    if(!Number.isFinite(budget)||budget===previous.budget)continue;
+    const difference=budget-previous.budget;
+    if(Number(year)===season)team.remaining26+=difference;
+    if(Number(year)===season+1)team.remaining27+=difference;
+    if(Object.hasOwn(team.years,year))team.years[year]+=difference;
+    previous.budget=budget;
+   }
+  }
  }
  function refreshAIStaff(ai,date){
   if(!window.AssistantTeam?.get)return;
@@ -170,7 +184,7 @@ window.Dynasty=(()=>{
   if(date>=season+'-06-15'&&date<=season+'-11-30')return;
   for(const team of Object.values(ai.teams||{})){if(team.id===ai.player)continue;for(const coach of team.coaches||[])if(coach.experience)coach.experience.training=(coach.experience.training||0)+CoachEnergy.trainingHours}
  }
- function advance(){CoachEnergy.refresh?.();const rollbackKeys=['swim-dynasty-coach-hours-v3','swim-dynasty-staff-team-v1',key,'swim-dynasty-school-office-v1','swim-dynasty-recruit-v2'],before=rollbackKeys.map(k=>gameStorage.getItem(k));try{let x=load(),date=x.date,off=rest(date),recruitState=null;enroll(x,date);if(!off&&!(CoachEnergy.spendGroup?CoachEnergy.spendGroup(date,CoachEnergy.trainingHours):CoachEnergy.spend(date,16,{split:true})))return {ok:false,date};try{recruitState=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'null')}catch{}if(x.recruitAI){if(!window.RecruitSeasonAI)throw Error('Recruiting AI unavailable');startNextRecruitClass(x,date,recruitState);refreshAIStaff(x.recruitAI,date);gainOpponentTrainingExperience(x.recruitAI,date);window.RecruitSeasonAI.step(x,date,recruitState)}for(const id of [...schoolIds,...(x.schools.demo?['demo']:[])]){let team=x.schools[id]??={trained:[],rested:[]};team.calendar??=[];if(!team.calendar.some(w=>w.date===date))team.calendar.push({date,rest:off});if(summer(date)){let list=off?team.rested:team.trained;if(!list.includes(date))list.push(date)}const quality=window.AssistantTeam?.trainingFactor?.(id,date)||1;for(const a of Object.values(team.athletes||{}))if(eligible(a,date,recruitState?.members?.[id]?.[a.id]))step(a,date,off,quality)}let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+6);cancelVisits(x,d.toISOString().slice(0,10),(id,v)=>{
+ function advance(){CoachEnergy.refresh?.();const rollbackKeys=['swim-dynasty-coach-hours-v3','swim-dynasty-staff-team-v1',key,'swim-dynasty-school-office-v1','swim-dynasty-recruit-v2'],before=rollbackKeys.map(k=>gameStorage.getItem(k));try{let x=load(),date=x.date,off=rest(date),recruitState=null;enroll(x,date);if(!off&&!(CoachEnergy.spendGroup?CoachEnergy.spendGroup(date,CoachEnergy.trainingHours):CoachEnergy.spend(date,16,{split:true})))return {ok:false,date};try{recruitState=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'null')}catch{}if(x.recruitAI){if(!window.RecruitSeasonAI)throw Error('Recruiting AI unavailable');startNextRecruitClass(x,date,recruitState);refreshRecruitBudgets(x.recruitAI,date);refreshAIStaff(x.recruitAI,date);gainOpponentTrainingExperience(x.recruitAI,date);window.RecruitSeasonAI.step(x,date,recruitState)}for(const id of [...schoolIds,...(x.schools.demo?['demo']:[])]){let team=x.schools[id]??={trained:[],rested:[]};team.calendar??=[];if(!team.calendar.some(w=>w.date===date))team.calendar.push({date,rest:off});if(summer(date)){let list=off?team.rested:team.trained;if(!list.includes(date))list.push(date)}const quality=window.AssistantTeam?.trainingFactor?.(id,date)||1;for(const a of Object.values(team.athletes||{}))if(eligible(a,date,recruitState?.members?.[id]?.[a.id]))step(a,date,off,quality)}let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+6);cancelVisits(x,d.toISOString().slice(0,10),(id,v)=>{
   const decision=x.recruitAI?.decisions?.[id];
   return Object.entries(x.commitments||{}).some(([team,people])=>team!==v.school&&people[id])
    ||(decision&&decision!=='committed'&&decision!==v.school);

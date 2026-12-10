@@ -149,7 +149,7 @@ el('detail').onclick=e=>{let action=e.target.dataset.action;if(!action||!current
   return;
  }
  el('dialog').close();render()};
-el('advance').onclick=()=>{if(!currentTab())return;const result=Dynasty.advance();if(!result.ok){fail('本周教练工时不足，无法推进训练。','Not enough coaching hours to advance training.');return}try{state=JSON.parse(localStorage.getItem(storage))||state}catch{}state.date=result.date;shownCalendar=Dynasty.calendarStamp();expireOffers();save();render()};
+el('advance').onclick=()=>{if(!currentTab())return;const result=Dynasty.advance();if(!result.ok){fail('本周教练工时不足，无法推进训练。','Not enough coaching hours to advance training.');return}try{state=JSON.parse(localStorage.getItem(storage))||state}catch{}state.date=result.date;shownCalendar=Dynasty.calendarStamp();expireOffers();save();window.SchoolWatch?.evaluate(data,Dynasty.state().activeSchool||state.school,result.date);render()};
 el('reset').onclick=()=>{if(!currentTab())return;if(confirm(T('清除本机招募进度？','Clear this local recruiting save?'))){Dynasty.clearUpcomingRecruitVisits();state=defaultState();save();render()}};
 function validate(value){if(!value||!Array.isArray(value.schools)||!value.schools.length||!Array.isArray(value.people)||!value.schools.every(s=>s.id&&s.name&&Array.isArray(s.roster)&&Array.isArray(s.history))||!value.people.every(p=>p.id&&p.name&&Array.isArray(p.marks)))throw Error(T('数据格式不受支持。','Unsupported data format.'));return value}
 async function readRecruitFile(file){

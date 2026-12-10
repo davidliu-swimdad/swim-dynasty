@@ -118,3 +118,17 @@ Unaccepted offers release their scholarship reservations when their recruiting c
 The 16-school audit covered 457 roster entries, including 390 swimmers and 67 divers. Public hometown evidence was available for 456 entries. The audit did not establish individual tuition classification. The scholarship estimates use an evidenced in-state classification when available and preserve the original scholarship fractions. Players with only a hometown result appear separately in the roster. The public-school fallback uses the out-of-state estimate. Stanford and USC use one rate. Wisconsin's tuition and fees were verified with its bursar, and the complete cost-of-attendance estimate still uses a secondary source.
 
 The updated bundle was imported in offline Chrome. Virginia still opened with a $24,969.50 deficit. In the original save, removing the expired 25% offer raised the 2028–29 balance from $567,211 to $588,032.50 and the 2029–30 balance from $941,998 to $962,819.50. In the two-recruit save, their $166,572 annual commitment stayed in the budget. Its corresponding balances were $421,460.50 and $796,247.50. Both kept the $2 million team budget. The replay produced 607 and 632 championship points respectively. The original ended with a final 2/2 review, and the two-recruit review remained provisional at 2/4 pending relay evidence for the 2030 class.
+
+## Annual ranking budgets, 2027–2029
+
+The weekly playtest advanced 158 weeks in each of six runs. All 16 schools used the same recruiting rules, seed pairs 11, 37 and 101, and a negotiation policy requesting $25,000 above the school offer. The control removed the ranking adjustment while retaining review adjustments. The $75,000 scenario applied the ranking adjustment to opening and subsequent seasons. The first two championships used spring trial simulations. The 2029 run used the championship scorer with automatic lineups. The test harness held game state in memory.
+
+| Spring | Mean recruiting commitments, flat / ranked | Share for the opening top four, flat / ranked |
+|---|---:|---:|
+| 2027 | 56.7 / 67.3 | 10.6% / 22.3% |
+| 2028 | 63.7 / 60.3 | 24.6% / 23.8% |
+| 2029 | 50.3 / 54.3 | 34.4% / 30.1% |
+
+Spring recruiting counts reflect the cycle run during that school year. Only the 2028 incoming class from those cycles was eligible for the 2029 championship. Virginia won all three ranked-budget runs and one flat-budget run. The opening top four accounted for four of the final top-four places in every ranked-budget run and three in every control run. This shows a competitive advantage in this sample, while recruiting concentration declined by the third cycle. Keep the $75,000 spread provisional.
+
+The launch budget for Virginia was $2.063 million after negotiation in the ranked scenario and $2.025 million in the control. The first cycle produced 6.67 commitments per ranked run and zero in the control. The rollover now applies the correct year's operating balance, and a later signed budget updates the recruiting ledger once.

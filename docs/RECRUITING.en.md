@@ -24,7 +24,10 @@ Assistant salaries, scholarships, recruiting, travel and equipment use the same 
 
 ### Shared team budget
 
-All 16 teams receive the same annual base budget. Offers are checked against each year from 2028 through 2031. Existing and 2027 recruit aid are simulated estimates. Approved buffer funding currently applies only to 2028; amounts, shared staff allocation and approval rules need calibration.
+The school starts negotiations from a rank-based budget. The opening order is the game's 16-team recruiting strength estimate, not official NCAA standings. The budget runs from $2,038,000 at rank 1 to $1,963,000 at rank 16, with $2 million as the midpoint. Each spring the latest simulated trial standings set the following season's baseline. Once the playable 2029 championship is settled its standings replace the simulated result. The previous review can adjust the opening offer, and a signed agreement keeps its contracted amount. Rank data, simulated standings and the agreement are saved with the game.
+
+
+Offers are checked against each year from 2028 through 2031. Existing and 2027 recruit aid are simulated estimates. Approved buffer funding currently applies only to 2028; amounts, shared staff allocation and approval rules need calibration.
 
 The opening scholarship percentage for each returning swimmer is independent of the tuition rate. A public school uses its resident cost of attendance only when the pack includes a source confirming tuition residency in that state. A hometown alone is labeled separately and the estimate uses the nonresident rate. Stanford and USC use a single rate. For 2027 recruits the model still estimates the rate from the known home state.
 
