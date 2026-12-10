@@ -142,7 +142,7 @@ test('a wait request holds no aid and can delay a comparison only once, even wit
   x.schools[team].transferPlans={[outgoing]:{primary:key}};
   x.transferPortal={[key]:{
    from:'outside',openedOn:'2029-07-09',entryYear:2028,athleteId:'incoming',personId:'incoming',
-   source:{id:'incoming',entryYear:2028,entryDate:'2028-09-01'},
+   source:{id:'incoming',entryYear:2028,entryDate:'2028-09-01',marks:[{event:'100 Free',date:'2029-06-01',seconds:49}]},
    offers:{michigan:{amount:70000,fullCost:70000,date:'2029-07-09',opportunity:1}}
   }};
   localStorage.setItem(D.key,JSON.stringify(x));

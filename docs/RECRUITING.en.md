@@ -4,6 +4,14 @@ Each swimmer has one simulated priority: race opportunities, aid and academic st
 
 An agreement to seek a transfer is private until summer portal processing. The original roster spot and aid stay reserved until the destination is settled. Same-school annual aid renewals retain their previous award floor. A lower offer is possible during the open portal, and the receiving team honors the accepted amount for the full first season.
 
+### How transfer swimmers compare offers
+
+The comparison starts with annual out-of-pocket cost (the game's full annual cost minus the award) and the swimmer's projected place on the fall roster. Valid dated NCAA individual marks, including official relay lead-offs, establish the projected role. The role is worth up to $12,000 on the comparison scale. Stable simulated school preference ranges from −$600 to +$600, seeded variation from −$400 to +$400, and prior contacts add $200 each for up to three contacts. These adjustments can reverse a primary-score gap only when it is about $2,600 or less. Full awards still receive the contact benefit. A swimmer can reject a field of unappealing offers and use the outside fallback. Contact and a request to wait leave the original roster spot and aid in place until the destination is confirmed.
+
+In a fixed-offer replay of the four losses from the waiting experiment, the winning schools changed from Alabama to Indiana, Ohio State to USC, Indiana to Minnesota, and Florida to Minnesota, respectively. The first three prepared schools' partial awards still lost to full awards. Minnesota's full award won the fourth comparison.
+
+The five-seed weekly replay through September 10, 2029 also recalculated offers and fall roles as the market changed. The same four case IDs went to Tennessee ($57,448), USC ($103,162), Minnesota ($63,762) and Minnesota ($63,762), all full awards. The last Minnesota signing was a regular July 16 portal bid before its July 30 outgoing settlement. It did not use released aid. Across the 15 runs, Virginia, Michigan and Minnesota brought in 2, 10 and 15 transfers compared with 8, 7 and 13 in the previous waiting run. No prepared replacement signed in the summer using a bid made after the paired departure was confirmed.
+
 ### Preparing a summer transfer replacement
 
 When a swimmer agrees to explore a transfer or enters the portal with eligibility remaining, use **Prepare transfer replacements** in Recruiting to contact a first choice and a backup already in the portal. Each contact uses two coaching hours. A target who chooses another team or rejects an offer can be replaced with a new contact. Preparation records interest and leaves the scholarship and roster ledgers untouched. Targets can accept other schools' offers while the original swimmer's destination is pending.
