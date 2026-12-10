@@ -81,7 +81,7 @@ The same save advanced weekly from June 2026 to March 19, 2029. Four-week advanc
 
 The 2029 NCAA simulation placed Stanford first with 577 points, Virginia second with 532 and Texas third with 419. It covers swimming events for the 16 imported schools only, without diving, preliminaries or other schools; it is not a complete real-world prediction. The final, calendar and successor were exported and restored in the browser.
 
-Fixes address browser quota exhaustion, repeated decompression freezing the final-week page, showing a completed final before persistence, and fixed coach names after replacement. This single playthrough does not calibrate all decisions or seeds; recruiting beyond the 2028 class is not modeled and school ranking remains a simulated trial projection.
+Fixes address browser quota exhaustion, repeated decompression freezing the final-week page, showing a completed final before persistence, and fixed coach names after replacement. This playthrough does not calibrate every decision or random seed. It predates the fictional recruiting classes now generated for 2029 and later. A projected program rank is not a championship result settled in the save.
 
 ## Coaching staff, negotiations, and hiring regression tests
 
