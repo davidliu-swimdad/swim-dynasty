@@ -102,7 +102,22 @@ function tryDecision(x,ai,id,date,playerState){
  if(date<seasonDate(ai,'11-21')&&visits.length<5&&pendingVisits>0&&next(ai)<(grade(prospect)<=25?.95:grade(prospect)<=50?.85:.65))return null;
  finish(x,ai,id,date,playerState);return ai.decisions[id]||null;
 }
-function step(x,date,playerState){let ai=x.recruitAI;if(!ai||ai.processed.includes(date)||date<seasonDate(ai,'06-15')||date>seasonDate(ai,'11-30'))return;ai.processed.push(date);
+function settleWeek(x,ai,date,comparisonDate,playerState){
+ const players=playerState?.people?.[ai.player]||{};
+ const candidates=new Set([...Object.keys(ai.contacts),...Object.keys(players)]);
+ for(const id of candidates){
+  const player=players[id];
+  // The player acts on Mondays. Give this weekend's visitor a chance to receive an offer first.
+  if(player?.visit>=date&&player.visit<=comparisonDate&&!player.offered)continue;
+  tryDecision(x,ai,id,comparisonDate,playerState);
+ }
+ outsideOpportunities(ai,date,playerState);
+}
+function step(x,date,playerState){
+ let ai=x.recruitAI;
+ if(!ai||ai.processed.includes(date)||date<seasonDate(ai,'06-15')||date>seasonDate(ai,'12-07'))return;
+ ai.processed.push(date);
+ if(date>seasonDate(ai,'11-30')){settleWeek(x,ai,date,date,playerState);return}
  // Older unified saves can contain pending offers without need reservations.
  for(const team of Object.values(ai.teams))for(const offer of team.offers)if(offer.status==='pending'&&!offer.reserved){let person=ai.people.find(p=>p.id===offer.person);offer.reserved=person?reservations(team,person):[]}
  // A player commitment immediately ends all outstanding opponent offers.
@@ -113,13 +128,10 @@ function step(x,date,playerState){let ai=x.recruitAI;if(!ai||ai.processed.includ
  let prospects=ai.people.filter(p=>{let calls=t.calls[p.id]||0,visited=(ai.contacts[p.id]||[]).some(v=>v.school===t.id),pending=t.offers.some(o=>o.person===p.id&&o.status==='pending');return p.marks.length&&!ai.decisions[p.id]&&(calls<2&&!visited||(strategy==='focus'&&calls>=2&&calls<4&&grade(p)<=100&&(pending||(!visited&&fit(t,p)>0))))}).map(p=>({p,score:fit(t,p)*2+(301-grade(p))/125+(t.calls[p.id]||0)*3+(strategy==='focus'&&(t.calls[p.id]||0)>=2?4:0)+next(ai)})).sort((a,b)=>b.score-a.score);let limit=Math.min(strategy==='baseline'?8:16,Math.max(0,t.capacity-16));for(const {p} of prospects.slice(0,limit)){
  const previous=w.work,updated=hours.allocate(staff(t),previous,1,(w.visits>0?hours.visitHours:0));
  if(!updated)break;const worker=staff(t).find(c=>(updated[c.id]||0)>(previous[c.id]||0));let quality=1;if(worker?.experience&&worker.ability){worker.experience.recruiting=(worker.experience.recruiting||0)+1;quality=Math.max(.4,Math.min(1.4,worker.ability.recruiting/75*(.75+.25*(1-Math.exp(-worker.experience.recruiting/1000)))))}w.work=updated;t.calls[p.id]=(t.calls[p.id]||0)+1;t.recruitingQuality??={};t.recruitingQuality[p.id]=((t.recruitingQuality[p.id]??1)*(t.calls[p.id]-1)+quality)/t.calls[p.id]}}
- if(date<seasonDate(ai,'08-31'))return;let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(6-d.getUTCDay()+7)%7);let visitDate=d.toISOString().slice(0,10);if(visitDate>seasonDate(ai,'11-30'))return;
+ if(date<seasonDate(ai,'08-31'))return;let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(6-d.getUTCDay()+7)%7);let visitDate=d.toISOString().slice(0,10);if(visitDate>seasonDate(ai,'11-30')){settleWeek(x,ai,date,date,playerState);return}
  let eligible=Object.values(ai.teams).filter(t=>t.id!==ai.player);for(let i=eligible.length-1;i>0;i--){let j=Math.floor(next(ai)*(i+1));[eligible[i],eligible[j]]=[eligible[j],eligible[i]]}let visitedThisWeek=new Set();for(const t of eligible){if(t.name==='Stanford'&&visitDate<seasonDate(ai,'09-19'))continue;let candidates=ai.people.filter(p=>p.marks.length&&!ai.decisions[p.id]&&(t.calls[p.id]||0)>=2&&!visitedThisWeek.has(p.id)&&!(x.recruitVisits?.[p.id]||[]).some(v=>v.date===visitDate)&&(ai.contacts[p.id]||[]).length+(x.recruitVisits?.[p.id]||[]).length<5&&!(ai.contacts[p.id]||[]).some(v=>v.school===t.id));candidates=candidates.filter(p=>fit(t,p)>0).map(p=>({p,score:fit(t,p)*1.5+(301-grade(p))/80+(grade(p)<=25?3:grade(p)<=50?1.5:0)+next(ai)*2})).sort((a,b)=>b.score-a.score);
  for(const {p} of candidates){if(t.remaining26<VISIT_COST||!canHost(t,visitDate))break;if(grade(p)<=50&&preferredVisit(ai,p,visitDate,x,visitedThisWeek)!==t.id)continue;let c=t.cost,cost=(p.locationState&&p.locationState===c.state?c.resident:c.nonresident)||70000,rank=grade(p),want=rank<=25?1:rank<=50?.75:rank<=100?.5:rank<=200?.25:(next(ai)<.5?.25:0),available=t.remaining27<0?0:Math.max(0,Math.min(t.pool,...Object.values(t.years))),reserved=reservations(t,p);if(!reserved.length)continue;let pct=Math.max(...[0,.25,.5,.75,1].filter(v=>v<=want&&v*cost<=available));if((rank<=25&&pct<.75)||(rank<=50&&pct<.5))continue;workWeek(t,visitDate).visits=1;t.remaining26-=VISIT_COST;visitedThisWeek.add(p.id);(ai.contacts[p.id]??=[]).push({school:t.id,date:visitDate});t.visits.push({person:p.id,date:visitDate,cost:VISIT_COST});let amount=pct*cost;t.pool-=amount;for(const y of aidYears(ai))t.years[y]-=amount;t.offers.push({person:p.id,date:visitDate,cost,amount,percent:pct*100,status:'pending',reserved})}}
- const candidates=new Set([...Object.keys(ai.contacts),...Object.entries(playerState?.people?.[ai.player]||{}).filter(([,p])=>p.offered).map(([id])=>id)]);
- for(const id of candidates)tryDecision(x,ai,id,visitDate,playerState);
-
- outsideOpportunities(ai,date,playerState);
+ settleWeek(x,ai,date,visitDate,playerState);
 }
 root.RecruitSeasonAI={init,step,playerCommitted,tryDecision,visitCost:VISIT_COST};root.RecruitSeasonAI.generateClass=generateClass;if(typeof module!=='undefined')module.exports=root.RecruitSeasonAI;
 })(typeof window==='undefined'?globalThis:window);

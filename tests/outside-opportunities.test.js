@@ -28,7 +28,31 @@ console.log('Same seed, no visit / early / late / rescheduled:',scenarios);
 const rivalry=ai.init({...data,people:[prospect],schools:[{id:'rival',name:'Texas'}]},
  {rival:{years:{2028:100000},gaps:{},pool:100000,capacity:60}}, {seed,player:'player'});
 rivalry.teams.rival.offers.push({person:prospect.id,status:'pending',cost:70000,amount:70000,percent:100,reserved:[]});
-rivalry.contacts[prospect.id]=[{school:'rival',date:'2026-11-21'}];
+rivalry.contacts[prospect.id]=[{school:'rival',date:'2026-11-07'},{school:'other',date:'2026-11-14'}];
 const rivalWorld={recruitAI:rivalry};
-ai.step(rivalWorld,'2026-11-23',{people:{player:{[prospect.id]:{visit:'2026-11-28'}}}});
-assert.equal(rivalry.decisions[prospect.id],'rival','a rival can win during the player visit protection window');
+ai.step(rivalWorld,'2026-11-16',{people:{player:{[prospect.id]:{visit:'2026-11-21'}}}});
+assert.equal(rivalry.decisions[prospect.id],undefined,'a candidate visiting that weekend waits for the player to act');
+ai.step(rivalWorld,'2026-11-23',{people:{player:{[prospect.id]:{visit:'2026-11-21'}}}});
+assert.equal(rivalry.decisions[prospect.id],'rival','the rival can win once the player has had a turn to make an offer');
+
+for(const visit of ['2026-11-21','2026-11-28']){
+ const season=ai.init({...data,people:[prospect],schools:[{id:'rival',name:'Texas'}]},
+  {rival:{years:{2028:100000},gaps:{},pool:100000,capacity:60}},{seed,player:'player'});
+ season.teams.rival.offers.push({person:prospect.id,status:'pending',cost:70000,amount:17500,percent:25,reserved:[]});
+ season.contacts[prospect.id]=[{school:'rival',date:'2026-11-07'},{school:'other',date:'2026-11-14'}];
+ const world={recruitAI:season};
+ const record={visit};
+ const state={people:{player:{[prospect.id]:record}}};
+ if(visit==='2026-11-28'){
+  const before=JSON.parse(JSON.stringify(world));
+  Object.assign(before.recruitAI.teams.rival.offers[0],{amount:70000,percent:100});
+  ai.step(before,'2026-11-16',state);
+  assert.equal(before.recruitAI.decisions[prospect.id],'rival','a future visit does not block an earlier commitment');
+ }
+ ai.step(world,visit.endsWith('28')?'2026-11-23':'2026-11-16',state);
+ assert.equal(season.decisions[prospect.id],undefined);
+ Object.assign(record,{offered:true,percent:100,cost:70000});
+ ai.step(world,visit.endsWith('28')?'2026-11-30':'2026-11-23',state);
+ assert.equal(season.decisions[prospect.id],'player','player offer is compared including after the final visit weekend');
+ assert.equal(season.teams.rival.offers[0].status,'released');
+}
