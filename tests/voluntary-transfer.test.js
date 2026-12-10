@@ -131,3 +131,47 @@ test('a prepared backup can use the original award only after a confirmed depart
  }
  assert(witnessed);
 });
+
+test('a wait request holds no aid and can delay a comparison only once, even with another offer available',()=>{
+ const seen=new Set();
+ for(let seed=1;seed<=300&&seen.size<4;seed++){
+  const {D,E,team,CoachFinance:F,localStorage}=setup(seed,true);
+  D.syncDate('2029-07-16');
+  const x=D.state(), key='outside-option',outgoing=team+':p:2029';
+  x.schools[team].roleDiscussions={p:{2029:{answer:'accepted'}}};
+  x.schools[team].transferPlans={[outgoing]:{primary:key}};
+  x.transferPortal={[key]:{
+   from:'outside',openedOn:'2029-07-09',entryYear:2028,athleteId:'incoming',personId:'incoming',
+   source:{id:'incoming',entryYear:2028,entryDate:'2028-09-01'},
+   offers:{michigan:{amount:70000,fullCost:70000,date:'2029-07-09',opportunity:1}}
+  }};
+  localStorage.setItem(D.key,JSON.stringify(x));
+  const before=E.remaining(x.date),willing=D.requestTransferWait(team,key,x.date);
+  assert.equal(E.remaining(x.date),before-1);
+  assert.throws(()=>D.requestTransferWait(team,key,x.date),/unavailable/);
+  assert.equal(F.scholarshipReserve(team,2029,{},D.state()),40000);
+  assert.equal(D.state().transferPortal[key].offers[team],undefined);
+  assert(D.advance().ok);
+  const initial=D.state().transferPortal[key];
+  if(initial.waitUntil){
+   assert.equal(willing,true);
+   assert.equal(initial.waitUntil,'2029-07-30');
+   assert.equal(initial.to,undefined);
+   const snapshot=D.state();
+   assert(D.advance().ok);
+   assert.equal(D.state().transferPortal[key].to,'michigan');
+   seen.add('waited');
+   snapshot.transferPortal[outgoing]={from:team,openedOn:'2029-07-16',entryYear:2028,
+    athleteId:'p',personId:'p',closed:true,to:'minnesota',offers:{}};
+   localStorage.setItem(D.key,JSON.stringify(snapshot));
+   D.offerTransfer(key,team,snapshot.date,70000,70000,70000);
+   assert(D.advance().ok);
+   const decided=D.state().transferPortal[key];
+   assert.equal(decided.waitUntil,'2029-07-30');
+   if(decided.to===team)seen.add('accepted a later offer');
+  }else if(initial.to==='michigan'){
+   seen.add(willing?'accepted immediately despite willingness':'declined');
+  }
+ }
+ assert.deepEqual([...seen].sort(),['accepted a later offer','accepted immediately despite willingness','declined','waited']);
+});

@@ -310,6 +310,23 @@ function renderTransfers(world,year,team){
     if(chosen){
      const saved=document.createElement('p');
      saved.textContent=label+' · '+chosen.name+(chosen.to&&chosen.to!==team?' · '+T('已去别处','Chose another destination'):'');
+     const request=chosen.waitRequests?.[team];
+     if(request)saved.append(' · '+(request.willing?
+      T('愿意考虑多等一周','Open to waiting one week'):T('婉拒等待','Declined to wait')));
+     if(!request&&plan.status==='pending'&&!chosen.closed&&!chosen.to&&!chosen.offers[team]&&state.date<=year+'-08-24'){
+      const ask=document.createElement('button');
+      ask.textContent=T('询问能否多等一周（1 小时）','Ask to wait one week (1 hour)');
+      ask.onclick=()=>{
+       if(!currentTab())return;
+       try{
+        const willing=Dynasty.requestTransferWait(team,plan.choices[slot],state.date);
+        render();el('roster').querySelector('[data-replacement-plans]')?.setAttribute('open','');
+        if(willing)fail('队员愿意考虑等待，仍可接受别校报价。','The swimmer is open to waiting and can still accept another offer.');
+        else fail('队员婉拒等待。','The swimmer declined to wait.');
+       }catch{fail('当前无法询问，或工时不足。','The request is unavailable or coaching hours are insufficient.')}
+      };
+      saved.append(' ',ask);
+     }
      row.append(saved);
      if(!Dynasty.replaceableTransfer(world,team,plan.choices[slot]))continue;
     }

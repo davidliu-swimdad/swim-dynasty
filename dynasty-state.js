@@ -436,6 +436,25 @@ window.Dynasty=(()=>{
    throw error;
   }
  }
+ function requestTransferWait(team,key,date){
+  const x=load(),year=seasonOf(date),portal=x.transferPortal?.[key];
+  const plan=transferReplacements(x,team,date).find(p=>p.status==='pending'&&Object.values(p.choices).includes(key));
+  if(x.activeSchool!==team||x.date!==date||!plan||!portal||portal.closed||portal.to||
+     portal.waitRequests?.[team]||portal.offers[team]||date>year+'-08-24')throw Error('Wait request unavailable');
+  const hoursKey='swim-dynasty-coach-hours-v3',before=gameStorage.getItem(hoursKey);
+  try{
+   if(!CoachEnergy.spend(date,1,{keep:rest(date)?0:CoachEnergy.trainingHours,kind:'research'}))
+    throw Error('Insufficient coaching hours');
+   const roll=hash((x.retentionSeed??1)+'|transfer-wait|'+key+'|'+team)/4294967296;
+   const willing=roll<.70;
+   (portal.waitRequests??={})[team]={date,outgoing:plan.outgoing,willing};
+   save(x);
+   return willing;
+  }catch(error){
+   if(before===null)gameStorage.removeItem(hoursKey);else gameStorage.setItem(hoursKey,before);
+   throw error;
+  }
+ }
  function openSummerPortal(x,date){
   const year=seasonOf(date);
   if(date<year+'-06-15'||date>year+'-08-31')return;
@@ -486,6 +505,15 @@ window.Dynasty=(()=>{
     return {team,offer:o,score:chance-roll};
    }).sort((a,b)=>b.score-a.score||a.team.localeCompare(b.team));
    const choice=source&&ranked[0]?.score>=0?ranked[0]:null;
+   const waiting=portal.waitUntil&&date<portal.waitUntil;
+   if(!final&&waiting)continue;
+   if(!final&&choice&&!portal.waitUntil&&choice.score<.70&&Object.entries(portal.waitRequests||{}).some(([team,request])=>{
+    const original=x.transferPortal?.[request.outgoing];
+    return request.willing&&!portal.offers[team]&&(!original?.closed||original.to!==team);
+   })){
+    portal.waitUntil=new Date(Date.parse(date)+7*86400000).toISOString().slice(0,10);
+    continue;
+   }
    if(!choice&&!final){
     for(const [team,o] of offers)if(o.accepted===undefined){
      o.accepted=false;
@@ -770,5 +798,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,swimmerPriority,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {requestTransferWait,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,swimmerPriority,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();
