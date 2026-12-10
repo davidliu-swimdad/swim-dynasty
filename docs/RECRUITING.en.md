@@ -4,6 +4,14 @@ Each swimmer has one simulated priority: race opportunities, aid and academic st
 
 An agreement to seek a transfer is private until summer portal processing. The original roster spot and aid stay reserved until the destination is settled. Same-school annual aid renewals retain their previous award floor. A lower offer is possible during the open portal, and the receiving team honors the accepted amount for the full first season.
 
+### Preparing a summer transfer replacement
+
+When a swimmer agrees to explore a transfer or enters the portal with eligibility remaining, use **Prepare transfer replacements** in Recruiting to contact a first choice and a backup already in the portal. A new call uses two coaching hours. If the school has already called that week or reached the portal contact limit, the existing contact can be used to prepare a slot. A target who chooses another team or rejects an offer can be replaced with a new contact. Preparation records interest and leaves the scholarship and roster ledgers untouched. Targets can accept other schools' offers while the original swimmer's destination is pending.
+
+Once the original swimmer has a confirmed destination elsewhere, the team can quote using its actual budget. The offline bidding rules prioritize the prepared first choice, then the backup when the first choice is unavailable or cannot be funded. Only one target on a plan can have a live offer from that school at a time. If the original swimmer stays, the replacement plan cannot unlock an offer.
+
+The v0.3.1 replay used Virginia, Michigan and Minnesota with seeds 11, 37, 101, 65537 and 98765, advancing weekly through September 10, 2029. The teams confirmed nine departures and made 20 preparation contacts, including two substitutions for closed targets. Virginia prepared four contacts and signed zero replacements. Michigan prepared nine and signed zero. Minnesota prepared seven and signed zero. Seventeen targets settled before or in the same weekly settlement as the departure. Two received offers afterward and chose other schools. One remained available at release but did not receive an offer from the preparing school. In the controlled regression, the first choice left for another school, then the backup received the $40,000 opened by the confirmed departure and enrolled in September.
+
 ### Shared recruiting credibility
 
 Player and offline opponent contacts use the same school, coach and applicable club credibility multiplier. It scales the quality of new calls, and the offer comparison still uses the accumulated call quality. New visit invitations use the same seeded acceptance check for both sides. A refusal uses neither visit funds nor hosting hours. Prior visits and outstanding offers keep their existing terms.
