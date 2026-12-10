@@ -783,7 +783,7 @@ function renderMeet(){
   const sim=m.settled[e.id].filter(r=>(r.round??1)===meetRound),actual=b.results[e.id].filter(r=>(r.round??1)===meetRound);
   if(roundsFor(e)>1)html+='<div class="row">'+[1,2,3,4].map(n=>'<button data-round="'+n+'" aria-pressed="'+(n===meetRound)+'">第 '+n+' 轮</button>').join('')+'</div>';
   if(!sim.length)html+='<p>本队模拟阵容未晋级此轮。</p>';
-  html+='<h4>你的模拟结果</h4><small>模拟分段是估算。接力首棒用个人出发，后续使用接棒估算；Skins 会累积前项和轮间负荷。对手以首轮实绩作对照。</small>';
+  html+='<h4>你的模拟结果</h4><small>模拟分段是估算。接力首棒用个人出发，后续使用接棒估算；Skins 会累积前项和轮间负荷。对手以首轮参考成绩作对照。</small>';
   html+=table(['模拟名次','阵容','模拟成绩','状态影响','接棒 / 轮间修正','每 '+esc(e.unit)+' 分段'],sim.map(r=>[r.place??'—',esc(r.name)+(r.legs?'<br><small>'+r.legs.map(l=>esc(names[l.id])).join(' → ')+'</small>':''),csText(r.timeCs)+((r.estimate||r.legs?.some(l=>l.estimate))?' <small>含换算基准</small>':''),'+'+(r.legs?r.legs.reduce((sum,l)=>sum+(l.formPenalty||0),0):(r.formPenalty||0)).toFixed(2)+' 秒',r.legs?.some(l=>l.exchangeCs!==undefined)||r.acuteCs!==undefined?'接棒 −'+((r.legs?.reduce((sum,l)=>sum+(l.exchangeCs||0),0)??0)/100).toFixed(2)+' / 负荷 '+signed((r.acuteCs??0)/100)+' 秒':'—',splitText(r.splitsCs)]));
   html+='<h4>'+(isDemo?'虚构参考结果':'官方结果')+'</h4>'+table(['名次','选手 / 队伍',isDemo?'参考成绩':'官方成绩','每 '+esc(e.unit)+' 分段','反应时间'],actual.map(r=>[
    r.place??'—',esc(r.name)+' · '+esc(r.team)+(r.legs?'<br><small>'+r.legs.map(l=>esc(l.name)).join(' → ')+'</small>':''),(r.status&&r.status!=='OK'?esc(r.status):csText(r.timeCs)),splitText(r.splitsCs),
