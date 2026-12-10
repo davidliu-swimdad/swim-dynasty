@@ -66,3 +66,54 @@ test('a missed major lineup promise costs its coach seven trust points',()=>{
  for(let i=0;i<2;i++)D.recordMajorLineup(team,'ncaa','2029-04-09',['p'],[]);
  assert.equal(SchoolOffice.trust(team,'2029-04-09',D.state()).coachScore,93);
 });
+
+test('a summer replacement can use the original award only after a confirmed departure',()=>{
+ let witnessed=false;
+ const outgoing='virginia:p:2029', incoming='available-transfer';
+ for(let seed=1;seed<=200&&!witnessed;seed++){
+  const {D,team,date,CoachFinance:F,localStorage,window}=setup(seed,true);
+  if(D.discussRole(team,'p',date,'departure')!=='accepted')continue;
+  D.syncDate('2029-07-09');
+  const x=D.state();
+  x.externalTransferYear=2029;
+  x.recruitAI={entryYear:2031,player:'michigan',teams:{[team]:{
+   id:team,remaining26:0,remaining27:0,years:{2031:0},cost:{nonresident:40000},gaps:{'100 Free':[52]}
+  }}};
+  window.RecruitSeasonAI={step(){}};
+  localStorage.setItem(D.key,JSON.stringify(x));
+  assert(D.advance().ok);
+  const open=D.state(), school=()=>D.state().recruitAI.teams[team];
+  assert(open.transferPortal[outgoing]);
+  assert.equal(school().remaining26,0);
+  open.transferPortal[outgoing].offers={
+   [team]:{accepted:false},
+   michigan:{amount:70000,fullCost:70000,date:open.date,opportunity:1}
+  };
+  open.transferPortal[incoming]={
+   from:'outside',openedOn:open.date,entryYear:2028,personId:'replacement',athleteId:'replacement',offers:{},
+   source:{id:'replacement',name:'Replacement',entryYear:2028,entryDate:'2028-09-01',
+    marks:[{event:'100 Free',date:'2029-06-01',seconds:49.9}]}
+  };
+  localStorage.setItem(D.key,JSON.stringify(open));
+  assert(D.advance().ok);
+  const pending=D.state();
+  assert.equal(pending.transferPortal[outgoing].to,undefined);
+  assert.equal(pending.transferPortal[incoming].offers[team],undefined);
+  assert.equal(pending.schools[team].athletes.p.departedOn,undefined);
+  assert.equal(F.scholarshipReserve(team,2029,{},pending),40000);
+  assert(D.advance().ok);
+  const decision=D.state();
+  if(decision.transferPortal[outgoing].to!=='michigan'||!decision.transferPortal[incoming].offers[team])continue;
+  assert.equal(decision.transferPortal[incoming].offers[team].amount,40000);
+  assert.equal(decision.transferPortal[incoming].offers[team].date,decision.date);
+  assert.equal(school().remaining26,0);
+  assert.equal(F.scholarshipReserve(team,2029,{},decision),40000);
+  while(D.state().date<'2029-09-10')assert(D.advance().ok);
+  const fall=D.state();
+  if(fall.transferPortal[incoming].to!==team)continue;
+  assert(fall.schools[team].athletes.replacement);
+  assert.equal(fall.schools[team].athletes.p.departedOn,'2029-09-01');
+  witnessed=true;
+ }
+ assert(witnessed);
+});

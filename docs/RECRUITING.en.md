@@ -4,6 +4,20 @@ Each swimmer has one simulated priority: race opportunities, aid and academic st
 
 An agreement to seek a transfer is private until summer portal processing. The original roster spot and aid stay reserved until the destination is settled. Same-school annual aid renewals retain their previous award floor. A lower offer is possible during the open portal, and the receiving team honors the accepted amount for the full first season.
 
+### Shared recruiting credibility
+
+Player and offline opponent contacts use the same school, coach and applicable club credibility multiplier. It scales the quality of new calls, and the offer comparison still uses the accumulated call quality. New visit invitations use the same seeded acceptance check for both sides. A refusal uses neither visit funds nor hosting hours. Prior visits and outstanding offers keep their existing terms.
+
+The replay used the v0.3.1 bundle and seeds 11, 37, 101, 65537 and 98765. Each school was tested separately against the same rules-based field, from June 15, 2026 to September 10, 2029. The policy approached up to two returning swimmers per summer who ranked outside the team's top four in every recorded NCAA individual event, and only when a specific portal prospect could improve a top-three spot. The pressure policy asked again the following week after a refusal.
+
+| School | 2029 class visits / offers | 2029 class commitments | 2030 class visits / offers | 2030 class commitments |
+| --- | ---: | ---: | ---: | ---: |
+| Virginia | 70 → 61 | 21 → 23 | 45 → 57 | 33 → 33 |
+| Michigan | 43 → 47 | 25 → 24 | 23 → 23 | 18 → 15 |
+| Minnesota | 21 → 21 | 14 → 14 | 12 → 12 | 9 → 9 |
+
+The arrows compare asking once with asking again. Figures are totals over five seeds. In this automated policy, a booked visit generates an offer. Repeat pressure changed none of the departure decisions. Nine swimmers left in each policy, with $419,479 in annual aid released across the five seeds and three teams per policy. None of those exits produced a same-summer arrival ranked in the team's top three whose bid was made after the departure settled. In a separate controlled replay, the team had no aid room while the departure was pending. It used the $40,000 released at settlement to bid that week, then enrolled the replacement in September.
+
 ### Voluntary transfer playtest
 
 The v0.3.1 pack replayed the 2026–27 weekly calendar through the summer portal with seeds 11, 37, 101, 65537 and 98765. Each school used 12 opening-roster swimmers, for 60 decisions per school and policy. The two comparison schools each offered $35,000 to swimmers who entered through this test. Estimated aid and priorities are gameplay assumptions.
