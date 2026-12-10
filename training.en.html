@@ -740,7 +740,7 @@ function simulateMeet(m){
  const load=freshMeetLoad(),withScores=m.bundle.meet.qualification==='winner';
  const points=Object.fromEntries(m.bundle.meet.teams.map(team=>[team,0]));
  const results=Object.fromEntries([...m.bundle.events].sort((a,b)=>a.order-b.order).map(e=>[
-  e.id,simulationRows(e,m.lineups[e.id],load,m.lineups[e.id],withScores?(event,rows,excluded,round)=>{
+  e.id,simulationRows(e,(m.lineups[e.id]||[]).filter(Boolean),load,(m.lineups[e.id]||[]).filter(Boolean),withScores?(event,rows,excluded,round)=>{
    for(const r of cslRoundPoints(event,rows,excluded,round))points[r.team]+=r.points;
   }:undefined)
  ]));
@@ -776,7 +776,7 @@ function renderMeet(){
  const isDemo=b.id==='demo-meet';
  const picks=m.lineups[e.id]??[];
  const ready=dateFor(game.week)>=b.meet.date;
- const full=b.events.every(item=>m.lineups[item.id]?.filter(Boolean).length===item.slots);
+ const full=completeLineups(m);
  let html='<h3>'+esc(b.meet.name)+'</h3><p>'+esc(b.meet.date)+' · '+esc(b.meet.venue)+' · SCY</p><p class="muted">'+b.meet.teams.map(esc).join(' · ')+'. Meet pack contains  '+b.events.length+'  events. '+(isDemo?'Score the meet to compare with fictional reference times. ':'Score the meet to compare with official results. ')+'</p>';
  html+='<div class="row">'+b.events.map(item=>'<button data-meet-event="'+item.id+'" aria-pressed="'+(item.id===e.id)+'">'+esc(item.label)+' · '+(m.lineups[item.id]?.filter(Boolean).length??0)+'/'+item.slots+'</button>').join('')+'</div>';
  if(!m.settled){
@@ -787,7 +787,7 @@ function renderMeet(){
   html+='<div class="row">'+Array.from({length:e.slots},(_,i)=>'<button data-slot="'+i+'" aria-pressed="'+(i===meetSlot)+'">'+(relayEvent(e)?(i<4?'A':'B')+' Team '+(i%4+1)+' Leg  · '+esc(eventLabel(slotEvent(e,i))):'Slot '+(i+1))+' · '+esc(names[picks[i]]??'Empty')+'</button>').join('')+'</div>';
   if(picks[meetSlot])html+='<p><button data-clear-slot>Clear this slot</button></p>';
   html+=table(['Swimmer','Opening baseline','Action'],pool.map(r=>[esc(names[r.id]),csText(Math.round(r.seconds*100))+(r.kind==='converted'?' <small>'+esc(r.sourceCourse)+' Converted</small>':''),'<button data-entry="'+r.id+'" '+(entryAllowed(m,e,meetSlot,r.id)?'':'disabled')+'>'+(picks[meetSlot]===r.id?'Selected':'Assign to this slot')+'</button>']));
-  html+='<p><button class="primary" data-settle '+(!ready||!full?'disabled':'')+'>Simulate and score meet</button> <small>'+(!ready?'Advance to meet day to score. ':!full?'Fill all lineup slots first. ':isDemo?'Fictional reference times and splits appear after scoring. ':'Official results and splits appear after scoring. ')+'</small></p>';
+  html+='<p><button class="primary" data-settle '+(!ready||!full?'disabled':'')+'>Simulate and score meet</button> <small>'+(!ready?'Advance to meet day to score. ':!full?(conferenceMeet(m)?'Save a valid lineup. The conference roster is limited to 22 swimmers; scratches are allowed.':'Fill all lineup slots first. '):isDemo?'Fictional reference times and splits appear after scoring. ':'Official results and splits appear after scoring. ')+'</small></p>';
  }else{
   const sim=m.settled[e.id].filter(r=>(r.round??1)===meetRound),actual=b.results[e.id].filter(r=>(r.round??1)===meetRound);
   if(roundsFor(e)>1)html+='<div class="row">'+[1,2,3,4].map(n=>'<button data-round="'+n+'" aria-pressed="'+(n===meetRound)+'"># '+n+' Round</button>').join('')+'</div>';
@@ -838,9 +838,43 @@ el('meetPicker').onclick=e=>{
  const bundle=availableMeets()[Number(b.dataset.meetChoice)];
  if(bundle&&(!game.meet||meetKey(game.meet.bundle)!==meetKey(bundle)))loadMeet(bundle);
 };
+function conferenceMeet(m){
+ const meet=m.bundle.meet;
+ return meet.kind==='conference'||/\b(?:ACC|SEC|Big Ten|Big 12|Pac-12|Conference)\b.*(?:Championship|Final)/i.test(meet.name||m.bundle.name||'');
+}
+function conferenceEvent(event){
+ if(!relayEvent(event))return Ncaa2029.individual.includes(event.pb)?event.pb:null;
+ return Object.keys(Ncaa2029.relay).find(name=>Ncaa2029.relay[name].every((leg,i)=>leg===slotEvent(event,i)));
+}
+function conferenceTeam(){
+ const marks=new Map(ids.map(id=>[id,{}]));
+ const events=new Set([...Ncaa2029.individual,...Object.values(Ncaa2029.relay).flat()]);
+ for(const event of events)for(const row of prediction(event))if(marks.has(row.id))marks.get(row.id)[event]=row.total;
+ return {id:snapshot.id,swimmers:ids.map(id=>({id,times:marks.get(id)}))};
+}
+function completeLineups(m){
+ if(!conferenceMeet(m))return m.bundle.events.every(item=>m.lineups[item.id]?.filter(Boolean).length===item.slots);
+ const canonical={};
+ for(const event of m.bundle.events){
+  const picks=m.lineups[event.id]||[],name=conferenceEvent(event);
+  if(relayEvent(event)&&picks.some(Boolean)&&(picks.length<4||!Array.from({length:4},(_,i)=>picks[i]).every(Boolean)))return false;
+  if(picks.filter(Boolean).length&&(!name||canonical[name]))return false;
+  if(name&&picks.some(Boolean))canonical[name]=picks.filter(Boolean);
+ }
+ return Object.keys(canonical).length>0&&!Ncaa2029.validate(conferenceTeam(),canonical,{},'conference');
+}
 function entryAllowed(m,e,slot,id){
  const current=m.lineups[e.id]??[];
  if(current.some((pick,i)=>pick===id&&i!==slot))return false;
+ if(conferenceMeet(m)){
+  const event=conferenceEvent(e);
+  if(!event||slot>=4)return false;
+  const team=conferenceTeam();
+  if(!relayEvent(e)&&!Ncaa2029.qualifying(team,event,{},'conference').some(p=>p.id===id))return false;
+  const used=new Set(Object.entries(m.lineups).flatMap(([key,picks])=>picks.filter((p,i)=>p&&(key!==e.id||i!==slot))));
+  const individualCount=m.bundle.events.filter(item=>item.id!==e.id&&!relayEvent(item)&&m.lineups[item.id]?.includes(id)).length;
+  return (used.has(id)||used.size<Ncaa2029.limits.conference.roster)&&(relayEvent(e)||individualCount<3);
+ }
  if(m.bundle.schema===1)return true;
  const used=new Set();
  let individual=0,relay=0;
@@ -911,6 +945,16 @@ function individualRankLineups(m){
  return best;
 }
 function autoLineups(m, balanceBoth=false){
+ if(conferenceMeet(m)){
+  const lineup=Ncaa2029.automatic(conferenceTeam(),{},'conference');
+  const used=new Set();
+  return Object.fromEntries(m.bundle.events.map(e=>{
+   const name=conferenceEvent(e),eligible=name&&!used.has(name)?lineup[name]||[]:[];
+   if(name)used.add(name);
+   const picks=eligible.slice(0,e.slots);
+   return [e.id,relayEvent(e)&&picks.length!==4?[]:picks];
+  }));
+ }
  const initial=individualRankLineups(m);
  const events=m.bundle.events.slice().sort((a,b)=>a.order-b.order);
  const finale=events.find(e=>relayEvent(e)&&roundsFor(e)>1);
@@ -1003,10 +1047,10 @@ el('meetBody').onclick=e=>{
   }
   update();return;
  }
- if(b.hasAttribute('data-settle')&&dateFor(game.week)>=m.bundle.meet.date&&m.bundle.events.every(item=>m.lineups[item.id]?.filter(Boolean).length===item.slots)){
+ if(b.hasAttribute('data-settle')&&dateFor(game.week)>=m.bundle.meet.date&&completeLineups(m)){
   try{m.settled=simulateMeet(m);
    const meet=m.bundle.meet;
-   if(meet.kind==='conference'||/\b(?:ACC|SEC|Big Ten|Big 12|Pac-12|Conference)\b.*(?:Championship|Final)/i.test(meet.name||m.bundle.name||''))
+   if(conferenceMeet(m))
     Dynasty.recordMajorLineup?.(snapshot.id,'conference',meet.date,roster.map(p=>p.id),
      m.bundle.events.map(ev=>({relay:relayEvent(ev)&&Array.from({length:4},(_,i)=>slotEvent(ev,i)).every(e=>/Free$/i.test(e||'')),entries:m.lineups[ev.id]||[]})));
    update('Meet scored. ')}
@@ -1065,14 +1109,6 @@ async function scanPacks(files){
  try{await seasonStore('put',packFiles,'swim-dynasty-pack-catalog-v1')}catch{}
  renderPacks();
 }
-const ncaaEvents=['50 Free','100 Free','200 Free','500 Free','1650 Free','100 Back','200 Back','100 Breast','200 Breast','100 Fly','200 Fly','200 IM','400 IM'];
-const ncaaRelays={
- '200 Free Relay':Array(4).fill('50 Free'),
- '400 Free Relay':Array(4).fill('100 Free'),
- '800 Free Relay':Array(4).fill('200 Free'),
- '200 Medley Relay':['50 Back','50 Breast','50 Fly','50 Free'],
- '400 Medley Relay':['100 Back','100 Breast','100 Fly','100 Free']
-};
 const ncaaGrades=[[],['Fr.','Freshman','1st Year'],['So.','Sophomore','2nd Year'],['Jr.','Junior','3rd Year'],['Sr.','Senior','4th Year'],['Gr.','Fifth Year','5th Year']];
 let ncaaStage=0;
 function ncaaRoster(pack,year,world=Dynasty.state()){
@@ -1085,6 +1121,8 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
  const names=new Set();let retention={};try{retention=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'{}').members?.[pack.id]||{}}catch{}
  for(const athlete of pack.roster){
   if(athlete.discipline!=='swimming')continue;
+  const departure=world.schools?.[pack.id]?.athletes?.[athlete.id]?.departedOn;
+  if(departure&&departure<=cutoff){departed.push(athlete.name);continue}
   const grade=ncaaGrades.findIndex(group=>group.includes(athlete.year));
   if(year>2026&&grade<1){unknown.push(athlete.name);continue}
   const maxYears=grade===5||retention[athlete.id]?.retention==='retain'?5:4;
@@ -1095,6 +1133,8 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
  }
  for(const recruit of pack.commitments??[]){
   const known=(recruit.announcedOn||recruit.observedAt||'').slice(0,10);
+  const departure=world.schools?.[pack.id]?.athletes?.['fixed-'+(recruit.athleteId||recruit.name)]?.departedOn;
+  if(departure&&departure<=cutoff){departed.push(recruit.name);continue}
   if(!known||known>cutoff||recruit.entryYear>=2028||recruit.entryYear>year||names.has(recruit.name.toLowerCase()))continue;
   const times={};
   for(const mark of recruit.openingEvidence?.marks??[]){
@@ -1107,51 +1147,16 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
  }
  for(const recruit of enrolled){if(recruit.entryYear>year||names.has(recruit.name.toLowerCase()))continue;const times={};for(const m of recruit.marks||[]){if(!m.event||!m.date||m.date>cutoff||(m.relay&&!m.relayLeadOff)||m.flag||!Number.isFinite(m.seconds)||m.seconds<=0)continue;times[m.event]=Math.min(times[m.event]??Infinity,m.seconds*athleteFactor(recruit.id,trainingCutoff)*(1+(Dynasty.raceMorale?.(recruit,trainingCutoff)||0)*.0001))}if(pack.id===snapshot.id&&dateFor(game.week)>=cutoff){for(const [event,rows] of Object.entries(game.weekly?.[game.week]||{})){const row=rows.find(r=>r.id===recruit.id);if(row&&Number.isFinite(row.total))times[event]=row.total}}swimmers.push({id:recruit.id,name:recruit.name,times});names.add(recruit.name.toLowerCase());joined.push(recruit.name)}
  for(const swimmer of swimmers)swimmer.skills=world.schools?.[pack.id]?.athletes?.[swimmer.id]?.skills;
- return {team:pack.name,swimmers,departed,joined,unknown};
-}
-function ncaaRelay(swimmers,legs){
- const pools=legs.map(event=>swimmers.filter(a=>a.times[event]).sort((a,b)=>a.times[event]-b.times[event]).slice(0,4));
- let best=null;
- function pick(names,seconds){
-  if(names.length===4){if(!best||seconds<best.seconds)best={name:names.join(' / '),seconds};return}
-  for(const a of pools[names.length])if(!names.includes(a.name))pick([...names,a.name],seconds+a.times[legs[names.length]]);
- }
- pick([],0);
- return best;
+ return {id:pack.id,team:pack.name,swimmers,departed,joined,unknown};
 }
 function ncaaFinal(teams){
- const entries=Object.fromEntries([...ncaaEvents,...Object.keys(ncaaRelays)].map(e=>[e,[]]));
- for(const {team,swimmers} of teams){
-  for(const {name,times} of swimmers){
-   const events=ncaaEvents.filter(e=>times[e]).map(e=>[e,swimmers.filter(a=>(a.times[e]??Infinity)<times[e]).length]);
-   events.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
-   for(const [event] of events.slice(0,3))entries[event].push({name,team,seconds:times[event]});
-  }
-  for(const [event,legs] of Object.entries(ncaaRelays)){
-   const relay=ncaaRelay(swimmers,legs);
-   if(relay)entries[event].push({...relay,team});
-  }
- }
- const points=[20,17,16,15,14,13,12,11,9,7,6,5,4,3,2,1];
- const scores=new Map(teams.map(t=>[t.team,0]));
- let result='';
- for(const [event,rows] of Object.entries(entries)){
-  for(const r of rows)r.cs=Math.round(r.seconds*100);
-  rows.sort((a,b)=>a.cs-b.cs);
-  const output=[];
-  for(let i=0;i<Math.min(16,rows.length);){
-   let j=i+1;
-   while(j<rows.length&&rows[j].cs===rows[i].cs)j++;
-   const award=points.slice(i,j).reduce((a,b)=>a+b,0)/(j-i)*(event in ncaaRelays?2:1);
-   for(const r of rows.slice(i,j)){
-    scores.set(r.team,scores.get(r.team)+award);
-    output.push([i+1,esc(r.team),esc(r.name),(r.cs/100).toFixed(2),award.toFixed(2)]);
-   }
-   i=j;
-  }
-  result+='<details><summary>'+esc(event)+' · '+output.length+'  scoring places</summary>'+table(['Place','School','Athlete',' s','Points'],output)+'</details>';
- }
- return table(['School','Points'],[...scores].sort((a,b)=>b[1]-a[1]).map(([name,p])=>[esc(name),p.toFixed(2)]))+result;
+ const field=teams.map(t=>({...t,name:t.team})),player=field[0];
+ if(!player)return '<p>No teams are available.</p>';
+ const cuts=Ncaa2029.qualifyingTimes(field);
+ const result=Ncaa2029.settle(field,player.id,Ncaa2029.automatic(player,cuts));
+ return table(['School','Points'],result.standings.map(r=>[esc(r.team),r.points.toFixed(2)]))+
+  Object.entries(result.events).map(([event,rows])=>'<details><summary>'+esc(event)+'</summary>'+
+   table(['Place','School','Swimmer','s','Points'],rows.filter(r=>r.points>0).map(r=>[r.place,esc(r.team),esc(r.name),(r.cs/100).toFixed(2),r.points.toFixed(2)]))+'</details>').join('');
 }
 function savedNcaaTeams(){
  const catalog=new Map(packFiles.filter(p=>p.member==='season.json').map(({pack})=>[pack.id,pack]));
@@ -1166,12 +1171,12 @@ function renderSavedNcaa(){
  if(!team){box.innerHTML='<p>The complete data pack for the current school is required for the 2029 NCAA championship.</p>';return}
  let html='<section class="panel"><h3>2029 NCAA Women Swimming Championship · Simulation</h3><p>Meet dates March 14–17, 2029. Swimming events include imported schools only; diving and preliminaries are excluded. Empty entries are scratches.</p>';
  if(saved?.result){html+='<p>The meet is settled and results are saved.</p>'+table(['School','Simulated points'],saved.result.standings.map(r=>[esc(r.team),r.points.toFixed(2)]));for(const [event,rows] of Object.entries(saved.result.events))html+='<details><summary>'+esc(event)+'</summary>'+table(['Place','School','Swimmer',' s','Points'],rows.map(r=>[r.place,esc(r.team),esc(r.name),(r.cs/100).toFixed(2),r.points.toFixed(2)]))+'</details>';box.innerHTML=html+'</section>';return}
- const lineup=saved?.lineup||Ncaa2029.automatic(team);
- html+='<p>Up to three individual events; enter four different swimmers for each relay or leave it empty.</p><button data-ncaa-auto>Generate automatic lineup</button>';
- for(const e of [...Ncaa2029.individual,...Object.keys(Ncaa2029.relay)]){const legs=Ncaa2029.relay[e],selected=lineup[e]||[];html+='<details><summary>'+esc(e)+' · '+selected.length+(legs?'/4':'')+'</summary><div class="row">';if(!legs){const choices=team.swimmers.filter(p=>Number.isFinite(p.times[e])&&p.times[e]>0).sort((a,b)=>a.times[e]-b.times[e]);html+='<label>Hold Ctrl or Command to select multiple swimmers<select multiple size="8" data-ncaa-individual="'+esc(e)+'">'+choices.map(p=>'<option value="'+esc(p.id)+'" '+(selected.includes(p.id)?'selected':'')+'>'+esc(p.name)+' · '+p.times[e].toFixed(2)+'</option>').join('')+'</select></label>'}else legs.forEach((leg,i)=>{const choices=team.swimmers.filter(p=>Number.isFinite(p.times[leg])&&p.times[leg]>0).sort((a,b)=>a.times[leg]-b.times[leg]);html+='<label>'+esc(leg)+' '+(i+1)+'<select data-ncaa-event="'+esc(e)+'" data-ncaa-slot="'+i+'"><option value="">Scratch</option>'+choices.map(p=>'<option value="'+esc(p.id)+'" '+(selected[i]===p.id?'selected':'')+'>'+esc(p.name)+' · '+p.times[leg].toFixed(2)+'</option>').join('')+'</select></label>'});html+='</div></details>'}
+ const cuts=Ncaa2029.qualifyingTimes(teams),lineup=saved?.lineup||Ncaa2029.automatic(team,cuts);
+ html+='<p>Game limits: 18 swimmers total, three individual events per swimmer, and the fastest 32 marks in the simulated field qualify in each event. Each relay takes four distinct swimmers or scratches.</p><button data-ncaa-auto>Generate automatic lineup</button>';
+ for(const e of [...Ncaa2029.individual,...Object.keys(Ncaa2029.relay)]){const legs=Ncaa2029.relay[e],selected=lineup[e]||[];html+='<details><summary>'+esc(e)+' · '+selected.length+(legs?'/4':'')+'</summary><div class="row">';if(!legs){const choices=Ncaa2029.qualifying(team,e,cuts);html+='<label>Hold Ctrl or Command to select multiple swimmers<select multiple size="8" data-ncaa-individual="'+esc(e)+'">'+choices.map(p=>'<option value="'+esc(p.id)+'" '+(selected.includes(p.id)?'selected':'')+'>'+esc(p.name)+' · '+p.times[e].toFixed(2)+'</option>').join('')+'</select></label>'}else legs.forEach((leg,i)=>{const choices=team.swimmers.filter(p=>Number.isFinite(p.times[leg])&&p.times[leg]>0).sort((a,b)=>a.times[leg]-b.times[leg]);html+='<label>'+esc(leg)+' '+(i+1)+'<select data-ncaa-event="'+esc(e)+'" data-ncaa-slot="'+i+'"><option value="">Scratch</option>'+choices.map(p=>'<option value="'+esc(p.id)+'" '+(selected[i]===p.id?'selected':'')+'>'+esc(p.name)+' · '+p.times[leg].toFixed(2)+'</option>').join('')+'</select></label>'});html+='</div></details>'}
  html+='<p><button data-ncaa-save>Save lineup</button> <button data-ncaa-settle '+(date<'2029-03-19'?'disabled':'')+'>Simulate and settle championship</button></p><p>Settlement is available March 19, 2029; save the lineup first.</p></section>';box.innerHTML=html;
 }
-el('ncaaSaved').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{const team=savedNcaaTeams().find(t=>t.id===snapshot.id);if(!team)throw Error('Team data missing');if(b.hasAttribute('data-ncaa-auto')){game.ncaa2029={lineup:Ncaa2029.automatic(team)};update('Lineup generated.');return}if(b.hasAttribute('data-ncaa-save')){let lineup={};for(const input of el('ncaaSaved').querySelectorAll('[data-ncaa-individual]'))lineup[input.dataset.ncaaIndividual]=Array.from(input.selectedOptions,o=>o.value);for(const input of el('ncaaSaved').querySelectorAll('[data-ncaa-event]')){let event=input.dataset.ncaaEvent;(lineup[event]??=[]).push(input.value)}for(const event of Object.keys(lineup))lineup[event]=lineup[event].filter(Boolean);const error=Ncaa2029.validate(team,lineup);if(error)throw Error(error);game.ncaa2029={lineup};update('Lineup saved.');return}if(b.hasAttribute('data-ncaa-settle')){if(dateFor(game.week)<'2029-03-19')throw Error('Settlement date not reached');if(!game.ncaa2029?.lineup)throw Error('Save the lineup first');game.ncaa2029.result=Ncaa2029.settle(savedNcaaTeams(),snapshot.id,game.ncaa2029.lineup,game.ncaa2029.result);if(!await remember()){delete game.ncaa2029.result;throw Error('Unable to save the final result')}Dynasty.recordMajorLineup?.(snapshot.id,'ncaa','2029-03-19',team.swimmers.map(p=>p.id),[...Ncaa2029.individual,...Object.keys(Ncaa2029.relay)].map(event=>({relay:/Free Relay$/.test(event),entries:(game.ncaa2029.result.lineup||game.ncaa2029.lineup)[event]||[]})));SchoolOffice.recordChampionship(2028,game.ncaa2029.result.standings);update('Championship settled.')}}catch(err){notify('Unable to complete: '+err.message)}};
+el('ncaaSaved').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{const teams=savedNcaaTeams(),team=teams.find(t=>t.id===snapshot.id),cuts=Ncaa2029.qualifyingTimes(teams);if(!team)throw Error('Team data missing');if(b.hasAttribute('data-ncaa-auto')){game.ncaa2029={lineup:Ncaa2029.automatic(team,cuts)};update('Lineup generated.');return}if(b.hasAttribute('data-ncaa-save')){let lineup={};for(const input of el('ncaaSaved').querySelectorAll('[data-ncaa-individual]'))lineup[input.dataset.ncaaIndividual]=Array.from(input.selectedOptions,o=>o.value);for(const input of el('ncaaSaved').querySelectorAll('[data-ncaa-event]')){let event=input.dataset.ncaaEvent;(lineup[event]??=[]).push(input.value)}for(const event of Object.keys(lineup))lineup[event]=lineup[event].filter(Boolean);const error=Ncaa2029.validate(team,lineup,cuts);if(error)throw Error(error);game.ncaa2029={lineup};update('Lineup saved.');return}if(b.hasAttribute('data-ncaa-settle')){if(dateFor(game.week)<'2029-03-19')throw Error('Settlement date not reached');if(!game.ncaa2029?.lineup)throw Error('Save the lineup first');game.ncaa2029.result=Ncaa2029.settle(teams,snapshot.id,game.ncaa2029.lineup,game.ncaa2029.result);if(!await remember()){delete game.ncaa2029.result;throw Error('Unable to save the final result')}Dynasty.recordMajorLineup?.(snapshot.id,'ncaa','2029-03-19',team.swimmers.map(p=>p.id),[...Ncaa2029.individual,...Object.keys(Ncaa2029.relay)].map(event=>({relay:/Free Relay$/.test(event),entries:(game.ncaa2029.result.lineup||game.ncaa2029.lineup)[event]||[]})));SchoolOffice.recordChampionship(2028,game.ncaa2029.result.standings);update('Championship settled.')}}catch(err){notify('Unable to complete: '+err.message)}};
 function renderNcaa(){
  const catalog=new Map(packFiles.filter(p=>p.member==='season.json').map(({pack})=>[pack.id,pack]));
  if(snapshot.id&&!catalog.has(snapshot.id))catalog.set(snapshot.id,snapshot);
@@ -1181,7 +1186,7 @@ function renderNcaa(){
  const titles=['2026–27 Start','2027–28 Season transition','2028 NCAA Women’s Swimming Finals Projection','2028–29 Season transition','2029 NCAA Women’s Swimming Finals Projection'];
  const buttons=['View projected 2027–28 rosters','View 2028 NCAA finals projection','View projected 2028–29 rosters','View 2029 NCAA finals projection','Back to projection start'];
  return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p><strong>Standalone multi-season projection</strong> · These controls only change the projection view; they do not advance or reset your game.</p><p>'+teams.length+
-  '  schools · Departures follow class year and recruits join in the fall. Finals use the relevantSeasonautumn baseline andScored summer training estimates, relaysUse   swimmersestimated times. The meet excludes diving, qualification and preliminaries. </p>'+
+  '  schools · Departures follow class year and recruits join in the fall. Finals use the relevantSeasonautumn baseline andScored summer training estimates, relaysUse   swimmersestimated times. The projection applies simulated qualifying times and an 18-swimmer roster limit. Diving and preliminaries are excluded. </p>'+
   ([2,4].includes(ncaaStage)?ncaaFinal(teams):table(['School','On roster','Joined (Cumulative)','Departed (Cumulative)','Class year unverified'],
   teams.map(t=>[esc(t.team),t.swimmers.length,esc(t.joined.join(', ')),esc(t.departed.join(', ')),esc(t.unknown.join(', '))])))+
   '<button data-ncaa-next>'+buttons[ncaaStage]+'</button></section>';

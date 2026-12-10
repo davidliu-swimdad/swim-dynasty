@@ -307,7 +307,7 @@ window.Dynasty=(()=>{
   for(const swimmer of athletes){
    if(!eligible(swimmer,evidenceDate,null))continue;
    const best={};
-   for(const m of swimmer.marks||[])if(m.date<=evidenceDate&&Number.isFinite(m.seconds)&&m.seconds>0)
+   for(const m of swimmer.marks||[])if(transferMark(m,evidenceDate))
     best[m.event]=Math.min(best[m.event]??Infinity,m.seconds);
    for(const [event,time] of Object.entries(best))(events[event]??=[]).push({id:swimmer.id,time});
   }
@@ -497,14 +497,16 @@ window.Dynasty=(()=>{
   save(x);
  }
  const transferEvents=new Set(['50 Free','100 Free','200 Free','500 Free','1650 Free','100 Back','200 Back','100 Breast','200 Breast','100 Fly','200 Fly','200 IM','400 IM']);
- function transferOpportunity(roster,swimmer,date){
-  const valid=m=>transferEvents.has(m.event)&&m.date<=date&&!m.flag&&(!m.course||m.course==='SCY')&&
+ function transferMark(m,date){
+  return transferEvents.has(m.event)&&m.date&&m.date<=date&&!m.flag&&(!m.course||m.course==='SCY')&&
    (!m.relay||m.relayLeadOff)&&Number.isFinite(m.seconds)&&m.seconds>0;
+ }
+ function transferOpportunity(roster,swimmer,date){
   let rank=Infinity,known=false;
   for(const m of Array.isArray(swimmer?.marks)?swimmer.marks:[]){
-   if(!valid(m))continue;
+   if(!transferMark(m,date))continue;
    known=true;
-   const faster=roster.filter(a=>a.id!==swimmer.id&&Array.isArray(a.marks)&&a.marks.some(r=>r.event===m.event&&valid(r)&&r.seconds<m.seconds)).length;
+   const faster=roster.filter(a=>a.id!==swimmer.id&&Array.isArray(a.marks)&&a.marks.some(r=>r.event===m.event&&transferMark(r,date)&&r.seconds<m.seconds)).length;
    rank=Math.min(rank,faster+1);
   }
   return known?([1,.9,.8,.65,.45,.45][rank-1]??.2):.5;
@@ -655,7 +657,8 @@ window.Dynasty=(()=>{
     const swimmer=x.schools[p.from]?.athletes?.[p.athleteId]||p.source;
     let score=0;
     for(const m of Array.isArray(swimmer?.marks)?swimmer.marks:[]){
-     const faster=roster.filter(a=>a.id!==p.athleteId&&a.marks?.some(r=>r.event===m.event&&r.seconds<=m.seconds)).length;
+     if(!transferMark(m,date))continue;
+     const faster=roster.filter(a=>a.id!==p.athleteId&&Array.isArray(a.marks)&&a.marks.some(r=>r.event===m.event&&transferMark(r,date)&&r.seconds<=m.seconds)).length;
      const impact=roster.length>0&&faster<4;
      const gap=t.gaps[m.event]?.some(time=>m.seconds<=time);
      score=Math.max(score,(impact?8-faster:0)+(gap?2:0));
@@ -738,9 +741,9 @@ window.Dynasty=(()=>{
   for(const a of [...athletes,...incoming]){
    const now=eligible(a,date,members?.[a.id]),future=eligible(a,target,members?.[a.id]);
    if(!now&&!future)continue;
-   if((!a.entryDate&&!grades[a.openingYear])||!(a.marks||[]).some(m=>m.date<=date&&Number.isFinite(m.seconds)&&m.seconds>0))unknown++;
+   if((!a.entryDate&&!grades[a.openingYear])||!(a.marks||[]).some(m=>transferMark(m,date)))unknown++;
    const factor=Math.max(.97,1-(a.history||[]).filter(h=>h.date<date).reduce((n,h)=>n+(h.delta||0),0));
-   const best={};for(const m of a.marks||[])if(m.date<=date&&Number.isFinite(m.seconds)&&m.seconds>0&&(!m.relay||m.relayLeadOff)){const t=m.seconds*factor;best[m.event]=Math.min(best[m.event]??Infinity,t)}
+   const best={};for(const m of a.marks||[])if(transferMark(m,date)){const t=m.seconds*factor;best[m.event]=Math.min(best[m.event]??Infinity,t)}
    for(const [event,time] of Object.entries(best))(events[event]??=[]).push({id:a.id,time,now,future});
   }
   let loss=0,filled=0;const gaps={};for(const [event,rows] of Object.entries(events)){

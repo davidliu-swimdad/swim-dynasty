@@ -740,7 +740,7 @@ function simulateMeet(m){
  const load=freshMeetLoad(),withScores=m.bundle.meet.qualification==='winner';
  const points=Object.fromEntries(m.bundle.meet.teams.map(team=>[team,0]));
  const results=Object.fromEntries([...m.bundle.events].sort((a,b)=>a.order-b.order).map(e=>[
-  e.id,simulationRows(e,m.lineups[e.id],load,m.lineups[e.id],withScores?(event,rows,excluded,round)=>{
+  e.id,simulationRows(e,(m.lineups[e.id]||[]).filter(Boolean),load,(m.lineups[e.id]||[]).filter(Boolean),withScores?(event,rows,excluded,round)=>{
    for(const r of cslRoundPoints(event,rows,excluded,round))points[r.team]+=r.points;
   }:undefined)
  ]));
@@ -776,7 +776,7 @@ function renderMeet(){
  const isDemo=b.id==='demo-meet';
  const picks=m.lineups[e.id]??[];
  const ready=dateFor(game.week)>=b.meet.date;
- const full=b.events.every(item=>m.lineups[item.id]?.filter(Boolean).length===item.slots);
+ const full=completeLineups(m);
  let html='<h3>'+esc(b.meet.name)+'</h3><p>'+esc(b.meet.date)+' · '+esc(b.meet.venue)+' · SCY</p><p class="muted">'+b.meet.teams.map(esc).join(' · ')+'。比赛包包含 '+b.events.length+' 个项目。'+(isDemo?'结算后可对照虚构参考成绩。':'结算后可对照官方成绩。')+'</p>';
  html+='<div class="row">'+b.events.map(item=>'<button data-meet-event="'+item.id+'" aria-pressed="'+(item.id===e.id)+'">'+esc(item.label)+' · '+(m.lineups[item.id]?.filter(Boolean).length??0)+'/'+item.slots+'</button>').join('')+'</div>';
  if(!m.settled){
@@ -787,7 +787,7 @@ function renderMeet(){
   html+='<div class="row">'+Array.from({length:e.slots},(_,i)=>'<button data-slot="'+i+'" aria-pressed="'+(i===meetSlot)+'">'+(relayEvent(e)?(i<4?'A':'B')+' 队 '+(i%4+1)+' 棒 · '+esc(eventLabel(slotEvent(e,i))):'名额 '+(i+1))+' · '+esc(names[picks[i]]??'空')+'</button>').join('')+'</div>';
   if(picks[meetSlot])html+='<p><button data-clear-slot>清空此位置</button></p>';
   html+=table(['队员','开档基准','操作'],pool.map(r=>[esc(names[r.id]),csText(Math.round(r.seconds*100))+(r.kind==='converted'?' <small>'+esc(r.sourceCourse)+' 换算</small>':''),'<button data-entry="'+r.id+'" '+(entryAllowed(m,e,meetSlot,r.id)?'':'disabled')+'>'+(picks[meetSlot]===r.id?'已选':'选入此位置')+'</button>']));
-  html+='<p><button class="primary" data-settle '+(!ready||!full?'disabled':'')+'>模拟并结算比赛</button> <small>'+(!ready?'推进到比赛日后结算。':!full?'请先排满所有项目。':isDemo?'结算后显示虚构参考成绩及分段。':'结算后显示官方成绩及分段。')+'</small></p>';
+  html+='<p><button class="primary" data-settle '+(!ready||!full?'disabled':'')+'>模拟并结算比赛</button> <small>'+(!ready?'推进到比赛日后结算。':!full?(conferenceMeet(m)?'请提交符合资格且不超过 22 人的联赛名单，可留空弃权。':'请先排满所有项目。'):isDemo?'结算后显示虚构参考成绩及分段。':'结算后显示官方成绩及分段。')+'</small></p>';
  }else{
   const sim=m.settled[e.id].filter(r=>(r.round??1)===meetRound),actual=b.results[e.id].filter(r=>(r.round??1)===meetRound);
   if(roundsFor(e)>1)html+='<div class="row">'+[1,2,3,4].map(n=>'<button data-round="'+n+'" aria-pressed="'+(n===meetRound)+'">第 '+n+' 轮</button>').join('')+'</div>';
@@ -838,9 +838,43 @@ el('meetPicker').onclick=e=>{
  const bundle=availableMeets()[Number(b.dataset.meetChoice)];
  if(bundle&&(!game.meet||meetKey(game.meet.bundle)!==meetKey(bundle)))loadMeet(bundle);
 };
+function conferenceMeet(m){
+ const meet=m.bundle.meet;
+ return meet.kind==='conference'||/\b(?:ACC|SEC|Big Ten|Big 12|Pac-12|Conference)\b.*(?:Championship|Final)/i.test(meet.name||m.bundle.name||'');
+}
+function conferenceEvent(event){
+ if(!relayEvent(event))return Ncaa2029.individual.includes(event.pb)?event.pb:null;
+ return Object.keys(Ncaa2029.relay).find(name=>Ncaa2029.relay[name].every((leg,i)=>leg===slotEvent(event,i)));
+}
+function conferenceTeam(){
+ const marks=new Map(ids.map(id=>[id,{}]));
+ const events=new Set([...Ncaa2029.individual,...Object.values(Ncaa2029.relay).flat()]);
+ for(const event of events)for(const row of prediction(event))if(marks.has(row.id))marks.get(row.id)[event]=row.total;
+ return {id:snapshot.id,swimmers:ids.map(id=>({id,times:marks.get(id)}))};
+}
+function completeLineups(m){
+ if(!conferenceMeet(m))return m.bundle.events.every(item=>m.lineups[item.id]?.filter(Boolean).length===item.slots);
+ const canonical={};
+ for(const event of m.bundle.events){
+  const picks=m.lineups[event.id]||[],name=conferenceEvent(event);
+  if(relayEvent(event)&&picks.some(Boolean)&&(picks.length<4||!Array.from({length:4},(_,i)=>picks[i]).every(Boolean)))return false;
+  if(picks.filter(Boolean).length&&(!name||canonical[name]))return false;
+  if(name&&picks.some(Boolean))canonical[name]=picks.filter(Boolean);
+ }
+ return Object.keys(canonical).length>0&&!Ncaa2029.validate(conferenceTeam(),canonical,{},'conference');
+}
 function entryAllowed(m,e,slot,id){
  const current=m.lineups[e.id]??[];
  if(current.some((pick,i)=>pick===id&&i!==slot))return false;
+ if(conferenceMeet(m)){
+  const event=conferenceEvent(e);
+  if(!event||slot>=4)return false;
+  const team=conferenceTeam();
+  if(!relayEvent(e)&&!Ncaa2029.qualifying(team,event,{},'conference').some(p=>p.id===id))return false;
+  const used=new Set(Object.entries(m.lineups).flatMap(([key,picks])=>picks.filter((p,i)=>p&&(key!==e.id||i!==slot))));
+  const individualCount=m.bundle.events.filter(item=>item.id!==e.id&&!relayEvent(item)&&m.lineups[item.id]?.includes(id)).length;
+  return (used.has(id)||used.size<Ncaa2029.limits.conference.roster)&&(relayEvent(e)||individualCount<3);
+ }
  if(m.bundle.schema===1)return true;
  const used=new Set();
  let individual=0,relay=0;
@@ -911,6 +945,16 @@ function individualRankLineups(m){
  return best;
 }
 function autoLineups(m, balanceBoth=false){
+ if(conferenceMeet(m)){
+  const lineup=Ncaa2029.automatic(conferenceTeam(),{},'conference');
+  const used=new Set();
+  return Object.fromEntries(m.bundle.events.map(e=>{
+   const name=conferenceEvent(e),eligible=name&&!used.has(name)?lineup[name]||[]:[];
+   if(name)used.add(name);
+   const picks=eligible.slice(0,e.slots);
+   return [e.id,relayEvent(e)&&picks.length!==4?[]:picks];
+  }));
+ }
  const initial=individualRankLineups(m);
  const events=m.bundle.events.slice().sort((a,b)=>a.order-b.order);
  const finale=events.find(e=>relayEvent(e)&&roundsFor(e)>1);
@@ -1003,10 +1047,10 @@ el('meetBody').onclick=e=>{
   }
   update();return;
  }
- if(b.hasAttribute('data-settle')&&dateFor(game.week)>=m.bundle.meet.date&&m.bundle.events.every(item=>m.lineups[item.id]?.filter(Boolean).length===item.slots)){
+ if(b.hasAttribute('data-settle')&&dateFor(game.week)>=m.bundle.meet.date&&completeLineups(m)){
   try{m.settled=simulateMeet(m);
    const meet=m.bundle.meet;
-   if(meet.kind==='conference'||/\b(?:ACC|SEC|Big Ten|Big 12|Pac-12|Conference)\b.*(?:Championship|Final)/i.test(meet.name||m.bundle.name||''))
+   if(conferenceMeet(m))
     Dynasty.recordMajorLineup?.(snapshot.id,'conference',meet.date,roster.map(p=>p.id),
      m.bundle.events.map(ev=>({relay:relayEvent(ev)&&Array.from({length:4},(_,i)=>slotEvent(ev,i)).every(e=>/Free$/i.test(e||'')),entries:m.lineups[ev.id]||[]})));
    update('比赛已结算。')}
@@ -1065,14 +1109,6 @@ async function scanPacks(files){
  try{await seasonStore('put',packFiles,'swim-dynasty-pack-catalog-v1')}catch{}
  renderPacks();
 }
-const ncaaEvents=['50 Free','100 Free','200 Free','500 Free','1650 Free','100 Back','200 Back','100 Breast','200 Breast','100 Fly','200 Fly','200 IM','400 IM'];
-const ncaaRelays={
- '200 Free Relay':Array(4).fill('50 Free'),
- '400 Free Relay':Array(4).fill('100 Free'),
- '800 Free Relay':Array(4).fill('200 Free'),
- '200 Medley Relay':['50 Back','50 Breast','50 Fly','50 Free'],
- '400 Medley Relay':['100 Back','100 Breast','100 Fly','100 Free']
-};
 const ncaaGrades=[[],['Fr.','Freshman','1st Year'],['So.','Sophomore','2nd Year'],['Jr.','Junior','3rd Year'],['Sr.','Senior','4th Year'],['Gr.','Fifth Year','5th Year']];
 let ncaaStage=0;
 function ncaaRoster(pack,year,world=Dynasty.state()){
@@ -1085,6 +1121,8 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
  const names=new Set();let retention={};try{retention=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'{}').members?.[pack.id]||{}}catch{}
  for(const athlete of pack.roster){
   if(athlete.discipline!=='swimming')continue;
+  const departure=world.schools?.[pack.id]?.athletes?.[athlete.id]?.departedOn;
+  if(departure&&departure<=cutoff){departed.push(athlete.name);continue}
   const grade=ncaaGrades.findIndex(group=>group.includes(athlete.year));
   if(year>2026&&grade<1){unknown.push(athlete.name);continue}
   const maxYears=grade===5||retention[athlete.id]?.retention==='retain'?5:4;
@@ -1095,6 +1133,8 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
  }
  for(const recruit of pack.commitments??[]){
   const known=(recruit.announcedOn||recruit.observedAt||'').slice(0,10);
+  const departure=world.schools?.[pack.id]?.athletes?.['fixed-'+(recruit.athleteId||recruit.name)]?.departedOn;
+  if(departure&&departure<=cutoff){departed.push(recruit.name);continue}
   if(!known||known>cutoff||recruit.entryYear>=2028||recruit.entryYear>year||names.has(recruit.name.toLowerCase()))continue;
   const times={};
   for(const mark of recruit.openingEvidence?.marks??[]){
@@ -1107,51 +1147,16 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
  }
  for(const recruit of enrolled){if(recruit.entryYear>year||names.has(recruit.name.toLowerCase()))continue;const times={};for(const m of recruit.marks||[]){if(!m.event||!m.date||m.date>cutoff||(m.relay&&!m.relayLeadOff)||m.flag||!Number.isFinite(m.seconds)||m.seconds<=0)continue;times[m.event]=Math.min(times[m.event]??Infinity,m.seconds*athleteFactor(recruit.id,trainingCutoff)*(1+(Dynasty.raceMorale?.(recruit,trainingCutoff)||0)*.0001))}if(pack.id===snapshot.id&&dateFor(game.week)>=cutoff){for(const [event,rows] of Object.entries(game.weekly?.[game.week]||{})){const row=rows.find(r=>r.id===recruit.id);if(row&&Number.isFinite(row.total))times[event]=row.total}}swimmers.push({id:recruit.id,name:recruit.name,times});names.add(recruit.name.toLowerCase());joined.push(recruit.name)}
  for(const swimmer of swimmers)swimmer.skills=world.schools?.[pack.id]?.athletes?.[swimmer.id]?.skills;
- return {team:pack.name,swimmers,departed,joined,unknown};
-}
-function ncaaRelay(swimmers,legs){
- const pools=legs.map(event=>swimmers.filter(a=>a.times[event]).sort((a,b)=>a.times[event]-b.times[event]).slice(0,4));
- let best=null;
- function pick(names,seconds){
-  if(names.length===4){if(!best||seconds<best.seconds)best={name:names.join(' / '),seconds};return}
-  for(const a of pools[names.length])if(!names.includes(a.name))pick([...names,a.name],seconds+a.times[legs[names.length]]);
- }
- pick([],0);
- return best;
+ return {id:pack.id,team:pack.name,swimmers,departed,joined,unknown};
 }
 function ncaaFinal(teams){
- const entries=Object.fromEntries([...ncaaEvents,...Object.keys(ncaaRelays)].map(e=>[e,[]]));
- for(const {team,swimmers} of teams){
-  for(const {name,times} of swimmers){
-   const events=ncaaEvents.filter(e=>times[e]).map(e=>[e,swimmers.filter(a=>(a.times[e]??Infinity)<times[e]).length]);
-   events.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0]));
-   for(const [event] of events.slice(0,3))entries[event].push({name,team,seconds:times[event]});
-  }
-  for(const [event,legs] of Object.entries(ncaaRelays)){
-   const relay=ncaaRelay(swimmers,legs);
-   if(relay)entries[event].push({...relay,team});
-  }
- }
- const points=[20,17,16,15,14,13,12,11,9,7,6,5,4,3,2,1];
- const scores=new Map(teams.map(t=>[t.team,0]));
- let result='';
- for(const [event,rows] of Object.entries(entries)){
-  for(const r of rows)r.cs=Math.round(r.seconds*100);
-  rows.sort((a,b)=>a.cs-b.cs);
-  const output=[];
-  for(let i=0;i<Math.min(16,rows.length);){
-   let j=i+1;
-   while(j<rows.length&&rows[j].cs===rows[i].cs)j++;
-   const award=points.slice(i,j).reduce((a,b)=>a+b,0)/(j-i)*(event in ncaaRelays?2:1);
-   for(const r of rows.slice(i,j)){
-    scores.set(r.team,scores.get(r.team)+award);
-    output.push([i+1,esc(r.team),esc(r.name),(r.cs/100).toFixed(2),award.toFixed(2)]);
-   }
-   i=j;
-  }
-  result+='<details><summary>'+esc(event)+' · '+output.length+' 名计分</summary>'+table(['名次','学校','运动员','秒','积分'],output)+'</details>';
- }
- return table(['学校','积分'],[...scores].sort((a,b)=>b[1]-a[1]).map(([name,p])=>[esc(name),p.toFixed(2)]))+result;
+ const field=teams.map(t=>({...t,name:t.team})),player=field[0];
+ if(!player)return '<p>暂无可供模拟的球队。</p>';
+ const cuts=Ncaa2029.qualifyingTimes(field);
+ const result=Ncaa2029.settle(field,player.id,Ncaa2029.automatic(player,cuts));
+ return table(['学校','积分'],result.standings.map(r=>[esc(r.team),r.points.toFixed(2)]))+
+  Object.entries(result.events).map(([event,rows])=>'<details><summary>'+esc(event)+'</summary>'+
+   table(['名次','学校','运动员','秒','积分'],rows.filter(r=>r.points>0).map(r=>[r.place,esc(r.team),esc(r.name),(r.cs/100).toFixed(2),r.points.toFixed(2)]))+'</details>').join('');
 }
 function savedNcaaTeams(){
  const catalog=new Map(packFiles.filter(p=>p.member==='season.json').map(({pack})=>[pack.id,pack]));
@@ -1166,12 +1171,12 @@ function renderSavedNcaa(){
  if(!team){box.innerHTML='<p>2029 NCAA 决赛需要导入当前学校的完整数据包。</p>';return}
  let html='<section class="panel"><h3>2029 NCAA 女子游泳决赛 · 模拟</h3><p>比赛日期 2029-03-14 至 2029-03-17；仅计算已导入学校的游泳项目，不含跳水或预赛。空位为弃权。</p>';
  if(saved?.result){html+='<p>比赛已结算，结果保存在存档中。</p>'+table(['学校','模拟积分'],saved.result.standings.map(r=>[esc(r.team),r.points.toFixed(2)]));for(const [event,rows] of Object.entries(saved.result.events))html+='<details><summary>'+esc(event)+'</summary>'+table(['名次','学校','选手','秒','积分'],rows.map(r=>[r.place,esc(r.team),esc(r.name),(r.cs/100).toFixed(2),r.points.toFixed(2)]))+'</details>';box.innerHTML=html+'</section>';return}
- const lineup=saved?.lineup||Ncaa2029.automatic(team);
- html+='<p>最多三项个人赛；接力须填写四位不同选手，或全部留空。</p><button data-ncaa-auto>生成自动排阵</button>';
- for(const e of [...Ncaa2029.individual,...Object.keys(Ncaa2029.relay)]){const legs=Ncaa2029.relay[e],selected=lineup[e]||[];html+='<details><summary>'+esc(e)+' · '+selected.length+(legs?'/4':'')+'</summary><div class="row">';if(!legs){const choices=team.swimmers.filter(p=>Number.isFinite(p.times[e])&&p.times[e]>0).sort((a,b)=>a.times[e]-b.times[e]);html+='<label>按住 Ctrl 或 Command 多选<select multiple size="8" data-ncaa-individual="'+esc(e)+'">'+choices.map(p=>'<option value="'+esc(p.id)+'" '+(selected.includes(p.id)?'selected':'')+'>'+esc(p.name)+' · '+p.times[e].toFixed(2)+'</option>').join('')+'</select></label>'}else legs.forEach((leg,i)=>{const choices=team.swimmers.filter(p=>Number.isFinite(p.times[leg])&&p.times[leg]>0).sort((a,b)=>a.times[leg]-b.times[leg]);html+='<label>'+esc(leg)+' '+(i+1)+'<select data-ncaa-event="'+esc(e)+'" data-ncaa-slot="'+i+'"><option value="">弃权</option>'+choices.map(p=>'<option value="'+esc(p.id)+'" '+(selected[i]===p.id?'selected':'')+'>'+esc(p.name)+' · '+p.times[leg].toFixed(2)+'</option>').join('')+'</select></label>'});html+='</div></details>'}
+ const cuts=Ncaa2029.qualifyingTimes(teams),lineup=saved?.lineup||Ncaa2029.automatic(team,cuts);
+ html+='<p>游戏资格：每项取模拟参赛范围的最快 32 个成绩，球队总名单最多 18 人，每人最多三项个人赛。接力须填四位不同选手，或整项弃权。</p><button data-ncaa-auto>生成自动排阵</button>';
+ for(const e of [...Ncaa2029.individual,...Object.keys(Ncaa2029.relay)]){const legs=Ncaa2029.relay[e],selected=lineup[e]||[];html+='<details><summary>'+esc(e)+' · '+selected.length+(legs?'/4':'')+'</summary><div class="row">';if(!legs){const choices=Ncaa2029.qualifying(team,e,cuts);html+='<label>按住 Ctrl 或 Command 多选<select multiple size="8" data-ncaa-individual="'+esc(e)+'">'+choices.map(p=>'<option value="'+esc(p.id)+'" '+(selected.includes(p.id)?'selected':'')+'>'+esc(p.name)+' · '+p.times[e].toFixed(2)+'</option>').join('')+'</select></label>'}else legs.forEach((leg,i)=>{const choices=team.swimmers.filter(p=>Number.isFinite(p.times[leg])&&p.times[leg]>0).sort((a,b)=>a.times[leg]-b.times[leg]);html+='<label>'+esc(leg)+' '+(i+1)+'<select data-ncaa-event="'+esc(e)+'" data-ncaa-slot="'+i+'"><option value="">弃权</option>'+choices.map(p=>'<option value="'+esc(p.id)+'" '+(selected[i]===p.id?'selected':'')+'>'+esc(p.name)+' · '+p.times[leg].toFixed(2)+'</option>').join('')+'</select></label>'});html+='</div></details>'}
  html+='<p><button data-ncaa-save>保存排阵</button> <button data-ncaa-settle '+(date<'2029-03-19'?'disabled':'')+'>模拟并结算决赛</button></p><p>2029-03-19 起可结算；请先保存排阵。</p></section>';box.innerHTML=html;
 }
-el('ncaaSaved').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{const team=savedNcaaTeams().find(t=>t.id===snapshot.id);if(!team)throw Error('缺少球队数据');if(b.hasAttribute('data-ncaa-auto')){game.ncaa2029={lineup:Ncaa2029.automatic(team)};update('已生成排阵。');return}if(b.hasAttribute('data-ncaa-save')){let lineup={};for(const input of el('ncaaSaved').querySelectorAll('[data-ncaa-individual]'))lineup[input.dataset.ncaaIndividual]=Array.from(input.selectedOptions,o=>o.value);for(const input of el('ncaaSaved').querySelectorAll('[data-ncaa-event]')){let event=input.dataset.ncaaEvent;(lineup[event]??=[]).push(input.value)}for(const event of Object.keys(lineup))lineup[event]=lineup[event].filter(Boolean);const error=Ncaa2029.validate(team,lineup);if(error)throw Error(error);game.ncaa2029={lineup};update('排阵已保存。');return}if(b.hasAttribute('data-ncaa-settle')){if(dateFor(game.week)<'2029-03-19')throw Error('尚未到结算日期');if(!game.ncaa2029?.lineup)throw Error('请先保存排阵');game.ncaa2029.result=Ncaa2029.settle(savedNcaaTeams(),snapshot.id,game.ncaa2029.lineup,game.ncaa2029.result);if(!await remember()){delete game.ncaa2029.result;throw Error('无法保存决赛结果')}Dynasty.recordMajorLineup?.(snapshot.id,'ncaa','2029-03-19',team.swimmers.map(p=>p.id),[...Ncaa2029.individual,...Object.keys(Ncaa2029.relay)].map(event=>({relay:/Free Relay$/.test(event),entries:(game.ncaa2029.result.lineup||game.ncaa2029.lineup)[event]||[]})));SchoolOffice.recordChampionship(2028,game.ncaa2029.result.standings);update('决赛已结算。')}}catch(err){notify('无法完成：'+err.message)}};
+el('ncaaSaved').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{const teams=savedNcaaTeams(),team=teams.find(t=>t.id===snapshot.id),cuts=Ncaa2029.qualifyingTimes(teams);if(!team)throw Error('缺少球队数据');if(b.hasAttribute('data-ncaa-auto')){game.ncaa2029={lineup:Ncaa2029.automatic(team,cuts)};update('已生成排阵。');return}if(b.hasAttribute('data-ncaa-save')){let lineup={};for(const input of el('ncaaSaved').querySelectorAll('[data-ncaa-individual]'))lineup[input.dataset.ncaaIndividual]=Array.from(input.selectedOptions,o=>o.value);for(const input of el('ncaaSaved').querySelectorAll('[data-ncaa-event]')){let event=input.dataset.ncaaEvent;(lineup[event]??=[]).push(input.value)}for(const event of Object.keys(lineup))lineup[event]=lineup[event].filter(Boolean);const error=Ncaa2029.validate(team,lineup,cuts);if(error)throw Error(({'individual qualification':'个人项目未达参赛资格','championship roster limit':'超过大赛名单上限','individual limit':'超过个人兼项上限','relay lineup':'接力必须是四位不同队员','missing relay result':'接力棒次缺少成绩'})[error]||error);game.ncaa2029={lineup};update('排阵已保存。');return}if(b.hasAttribute('data-ncaa-settle')){if(dateFor(game.week)<'2029-03-19')throw Error('尚未到结算日期');if(!game.ncaa2029?.lineup)throw Error('请先保存排阵');game.ncaa2029.result=Ncaa2029.settle(teams,snapshot.id,game.ncaa2029.lineup,game.ncaa2029.result);if(!await remember()){delete game.ncaa2029.result;throw Error('无法保存决赛结果')}Dynasty.recordMajorLineup?.(snapshot.id,'ncaa','2029-03-19',team.swimmers.map(p=>p.id),[...Ncaa2029.individual,...Object.keys(Ncaa2029.relay)].map(event=>({relay:/Free Relay$/.test(event),entries:(game.ncaa2029.result.lineup||game.ncaa2029.lineup)[event]||[]})));SchoolOffice.recordChampionship(2028,game.ncaa2029.result.standings);update('决赛已结算。')}}catch(err){notify('无法完成：'+err.message)}};
 function renderNcaa(){
  const catalog=new Map(packFiles.filter(p=>p.member==='season.json').map(({pack})=>[pack.id,pack]));
  if(snapshot.id&&!catalog.has(snapshot.id))catalog.set(snapshot.id,snapshot);
@@ -1181,7 +1186,7 @@ function renderNcaa(){
  const titles=['2026–27 开档','2027–28 换季','2028 NCAA 女子游泳决赛试算','2028–29 换季','2029 NCAA 女子游泳决赛试算'];
  const buttons=['查看 2027–28 预测阵容','查看 2028 NCAA 决赛试算','查看 2028–29 预测阵容','查看 2029 NCAA 决赛试算','返回试算起点'];
  return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p><strong>独立跨季试算</strong> · 这些按钮只切换预测视图，不推进或重置当前存档。</p><p>'+teams.length+
-  ' 校 · 按年级推算离队，按届别推算秋季入队。决赛使用相应赛季秋季基准及已结算的夏训估计，接力用个人成绩估算。赛会不含跳水、资格筛选及预赛。</p>'+
+  ' 校 · 按年级推算离队，按届别推算秋季入队。决赛使用相应赛季秋季基准及已结算的夏训估计，接力用个人成绩估算。预测应用模拟资格线和 18 人名单上限，不含跳水及预赛。</p>'+
   ([2,4].includes(ncaaStage)?ncaaFinal(teams):table(['学校','在队','入队（累计）','离队（累计）','年级待核对'],
   teams.map(t=>[esc(t.team),t.swimmers.length,esc(t.joined.join('、')),esc(t.departed.join('、')),esc(t.unknown.join('、'))])))+
   '<button data-ncaa-next>'+buttons[ncaaStage]+'</button></section>';
