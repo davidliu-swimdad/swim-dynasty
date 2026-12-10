@@ -209,7 +209,8 @@ function renderTransfers(world,year,team){
   const destination=data.schools.find(s=>s.id===p.to)?.name||p.to;
   const canOffer=!p.to&&!p.closed&&!p.offers[team]&&state.date<=year+'-08-31';
   row.innerHTML=esc(p.name)+' · '+esc(from)+' · '+(p.to?esc(destination+' · '+p.arrivalOn):
-   p.closed?T('窗口已关闭','Window closed'):p.offers[team]?T('本校报价待比较','Our offer is pending'):T('等待转学','Seeking a transfer'));
+   p.closed?T('窗口已关闭','Window closed'):p.offers[team]?.accepted===false?T('本校报价已落选，预算已释放','Our offer was declined and funds released'):
+    p.offers[team]?T('本校报价待比较','Our offer is pending'):T('等待转学','Seeking a transfer'));
   if(canOffer){
    const prices=data.schoolCosts?.[school().name];
    const full=prices?.nonresident||70000;
@@ -224,7 +225,7 @@ function renderTransfers(world,year,team){
      if(input.value==='')throw Error('Missing offer');
      Dynasty.offerTransfer(key,team,state.date,Number(input.value),full,room);
      render();
-     fail('已预留资助，窗口关闭后统一比较。','Aid reserved. Offers are compared when the window closes.');
+     fail('已预留资助，队员有两周比较报价，最迟在窗口关闭时决定。','Aid reserved. The swimmer has two weeks to compare offers, ending by the window close.');
     }catch{fail('报价不可用或预算不足。','Offer unavailable or insufficient budget.')}
    };
   }

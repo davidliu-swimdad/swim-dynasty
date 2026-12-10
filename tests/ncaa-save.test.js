@@ -6,7 +6,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  assert(start>=0&&end>start);let resolveSave,updates=0,message='',outcome={standings:[{id:'stanford',team:'Stanford',points:577}]};
  const box={},game={week:1,ncaa2029:{lineup:{}}};
  let loyaltyWrites=0;
- const ctx={Dynasty:{recordMajorLineup:()=>loyaltyWrites++},SchoolOffice:{recordChampionship:()=>{}},el:()=>box,game,snapshot:{id:'stanford'},savedNcaaTeams:()=>[{id:'stanford',swimmers:[]}],dateFor:()=> '2029-03-19',Ncaa2029:{settle:()=>outcome},remember:()=>new Promise(r=>{resolveSave=r}),update:()=>updates++,notify:s=>message=s,Error};
+ const ctx={Dynasty:{recordMajorLineup:()=>loyaltyWrites++},SchoolOffice:{recordChampionship:()=>{}},el:()=>box,game,snapshot:{id:'stanford'},savedNcaaTeams:()=>[{id:'stanford',swimmers:[]}],dateFor:()=> '2029-03-19',Ncaa2029:{settle:()=>outcome,individual:[],relay:{}},remember:()=>new Promise(r=>{resolveSave=r}),update:()=>updates++,notify:s=>message=s,Error};
  vm.createContext(ctx);vm.runInContext(html.slice(start,end),ctx);
  const event={target:{closest:()=>({hasAttribute:n=>n==='data-ncaa-settle'})}};
  const action=box.onclick(event);assert.equal(updates,0,'do not display success before save');resolveSave(true);await action;assert.equal(updates,1);assert.equal(game.ncaa2029.result,outcome);

@@ -143,3 +143,35 @@ assert.equal(D.state().transferContacts['virginia:p:2029'].michigan.count,1);
 assert.equal(D.state().transferPortal,undefined,'a private contact cannot open the portal midseason');
 assert.equal(D.recruitsAt('virginia',privateDate).length,1);
 assert.throws(()=>D.contactTransfer('virginia','p','michigan',privateDate));
+
+// Rule opponents recycle slots and reserves after the comparison window.
+c.RecruitSeasonAI={step:()=>{}};
+const portal={};
+for(let i=0;i<12;i++){
+ const id='outside-'+i;
+ portal[id]={from:'outside',personId:id,athleteId:id,openedOn:'2029-07-13',entryYear:2028,offers:{},
+  source:{id,name:id,entryYear:2028,entryDate:'2028-09-01',marks:[{event:'100 Free',seconds:i===0?48:53,date:'2029-06-15'}]}};
+}
+const bidders=Object.fromEntries(['michigan','minnesota'].map(id=>[id,{id,remaining26:500000,remaining27:500000,pool:500000,
+ years:{2030:500000,2031:500000},gaps:{'100 Free':[52]},cost:{nonresident:70000}}]));
+const roster=Object.fromEntries(Object.keys(bidders).map(id=>[id,{trained:[],rested:[],athletes:{starter:{id:'starter',
+ history:[],fatigue:10,openingYear:'Freshman',marks:[{event:'100 Free',seconds:51,date:'2026-06-15'}]}}}]));
+storage.set(D.key,JSON.stringify({version:1,date:'2029-07-16',schools:roster,externalTransferYear:2029,retentionSeed:11,
+ transferPortal:portal,recruitAI:{entryYear:2031,teams:bidders}}));
+function bidCount(world,team,onlyPending){
+ return Object.values(world.transferPortal).filter(p=>p.offers[team]&&(!onlyPending||p.offers[team].accepted===undefined)).length;
+}
+assert(D.advance().ok);
+const opening=D.state();
+for(const id of Object.keys(bidders))assert.equal(bidCount(opening,id,true),3);
+assert(Object.values(opening.transferPortal).some(p=>Object.keys(p.offers).length===2));
+assert(D.advance().ok);assert(D.advance().ok);
+const continued=D.state();
+assert(Object.keys(bidders).some(id=>bidCount(continued,id,false)>3));
+for(const id of Object.keys(bidders)){
+ assert(bidCount(continued,id,true)<=3);
+ const charges=Object.values(continued.transferPortal).reduce((sum,p)=>{
+  const offer=p.offers[id];return sum+(offer&&offer.accepted!==false?offer.amount:0);
+ },0);
+ assert.equal(continued.recruitAI.teams[id].remaining26,500000-charges);
+}

@@ -1,6 +1,10 @@
 # Recruiting preview
 
-At a settled conference final or NCAA championship, swimmers with no lineup spot lose four loyalty points. A swimmer assigned to a later freestyle relay leg loses two points, counted once per meet. These are gameplay parameters and apply only when the meet is scored.
+At a settled conference final or NCAA championship, swimmers who race lose one loyalty point per missed freestyle relay, up to three points. Swimmers with no lineup spot lose five points total. Apply these effects once per meet.
+
+Each rule-driven team can hold at most three pending transfer offers and prioritizes swimmers who can help this season. The first offer starts a two-week comparison window, ending no later than the summer deadline. Losing bids free their aid reservation for the next prospect. Accepted transfers still arrive on September 1.
+
+The same five seeds across the 2027–2029 windows produced 724 offers, 112 multi-offer cases and 132 placements without lineup penalties. Applying the penalties with automatic lineups produced 794, 116 and 142 respectively. Departures in summer 2029 rose from 31 to 45. The playtest used proxy conference lineups. The game applies penalties when a meet is scored.
 
 A weekly comparison used the v0.3.1 16-school data and seeds 11, 37, 101, 65537 and 98765. Across the 2027–2029 summer windows, current-season depth screening increased offers from 87 to 1,086, multi-offer cases from 19 to 128, and placements with modeled schools from 39 to 133. Several fall 2029 squads still had only about 9–12 swimmers with checkable class years. These model counts reflect simulated roster depth and data coverage. The engine playtest did not fill roster vacancies artificially.
 
