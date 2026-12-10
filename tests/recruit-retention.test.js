@@ -1,0 +1,145 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const storage=new Map();
+const c={localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
+c.CoachEnergy={spendGroup:()=>true,spend:()=>true,trainingHours:24};
+c.window=c;
+vm.createContext(c);
+for(const name of ['coach-finance','dynasty-state'])vm.runInContext(fs.readFileSync(name+'.js','utf8'),c);
+const D=c.Dynasty,F=c.CoachFinance;
+assert(D.retentionOdds(85,.6,.004)>D.retentionOdds(95,.6,.004));
+assert(D.retentionOdds(85,.2,.004)>D.retentionOdds(85,1,.004));
+assert(D.retentionOdds(85,.6,0)>D.retentionOdds(85,.6,.01));
+function trial(seed,award){
+ const date='2029-06-18';
+ storage.set(D.key,JSON.stringify({version:1,date,activeSchool:'virginia',retentionSeed:seed,schools:{virginia:{athletes:{}}},
+  commitments:{virginia:{p:{id:'p',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-11-14',aid:50000,fullCost:70000}}}}));
+ D.renewRecruitAid('virginia','p',date,award,90000,70000);
+ const world=D.state(),p=world.commitments.virginia.p;
+ assert.equal(F.scholarshipReserve('virginia',2028,{},world),50000);
+ assert.equal(F.scholarshipReserve('virginia',2029,{},world),p.departedOn?0:award);
+ assert.equal(D.recruitsAt('virginia',date).length,p.departedOn?0:1);
+ assert.throws(()=>D.renewRecruitAid('virginia','p',date,award,90000,70000));
+ return p;
+}
+let stays=0,leaves=0;
+for(let seed=1;seed<=60;seed++){
+ const before=trial(seed,50000),after=trial(seed,20000);
+ assert(before.retentionReviews[2029].outcome!=='transfer-out'||after.retentionReviews[2029].outcome==='transfer-out');
+ assert.equal(after.loyalty,85);
+ assert.equal(D.raceMorale(after,'2029-06-18'),18);
+ assert.equal(D.raceMorale(after,'2029-09-10'),0);
+ if(after.retentionReviews[2029].outcome==='transfer-out')leaves++;else stays++;
+}
+assert(stays>0&&leaves>0,'cuts can cause a departure but do not guarantee one');
+
+function fifthYear(seed,loyalty,amount){
+ const date='2032-06-21';
+ storage.set(D.key,JSON.stringify({version:1,date,activeSchool:'virginia',retentionSeed:seed,schools:{virginia:{athletes:{}}},
+  commitments:{virginia:{p:{id:'p',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-11-14',aid:50000,fullCost:70000,loyalty}}}}));
+ assert.equal(D.recruitsAt('virginia',date).length,0,'graduation is the default without a fifth-year agreement');
+ D.renewRecruitAid('virginia','p',date,amount,90000,70000);
+ const p=D.state().commitments.virginia.p;
+ assert.equal(p.loyalty,loyalty);
+ assert.equal(D.raceMorale(p,date),0);
+ return p.retentionReviews[2032];
+}
+const fifthOutcomes=new Set();
+for(let seed=1;seed<=60;seed++){
+ const loyal=fifthYear(seed,100,50000), high=fifthYear(seed,90,20000), low=fifthYear(seed,40,20000);
+ assert.equal(loyal.outcome,high.outcome);
+ assert.equal(loyal.chance,high.chance);
+ assert(low.chance>loyal.chance);
+ if(loyal.outcome==='declined-fifth')assert.equal(low.outcome,'declined-fifth');
+ fifthOutcomes.add(loyal.outcome);
+}
+assert.deepEqual([...fifthOutcomes].sort(),['declined-fifth','fifth-year']);
+
+let transferred=false;
+for(let seed=1;seed<=100&&!transferred;seed++){
+ const source=trial(seed,0);
+ if(source.retentionReviews[2029].outcome!=='transfer-out')continue;
+ const world=D.state(), [key]=Object.keys(world.transferPortal);
+ world.schools.virginia.trained=[];world.schools.virginia.rested=[];
+ world.schools.michigan={athletes:{},trained:[],rested:[]};
+ world.schools.minnesota={athletes:{},trained:[],rested:[]};
+ world.activeSchool='michigan';
+ storage.set(D.key,JSON.stringify(world));
+ assert.throws(()=>D.offerTransfer(key,'michigan',world.date,70000,70000,69999));
+ D.offerTransfer(key,'michigan',world.date,70000,70000,90000);
+ assert.equal(D.state().transferPortal[key].to,undefined);
+ assert.equal(F.scholarshipReserve('michigan',2029,{},D.state()),70000);
+ assert.throws(()=>D.offerTransfer(key,'michigan',world.date,70000,70000,90000));
+ D.selectSchool('minnesota');
+ D.offerTransfer(key,'minnesota',world.date,35000,70000,90000);
+ D.syncDate('2029-08-27');
+ assert(D.advance().ok);
+ const next=D.state();
+ transferred=next.transferPortal[key].to==='michigan';
+ if(transferred){
+  assert.equal(next.transferPortal[key].to,'michigan');
+  assert.equal(F.scholarshipReserve('michigan',2028,{},next),0);
+  assert.equal(F.scholarshipReserve('michigan',2029,{},next),70000);
+  assert.equal(F.scholarshipReserve('virginia',2029,{},next),0);
+  assert.equal(F.scholarshipReserve('minnesota',2029,{},next),0);
+  assert.equal(D.recruitsAt('michigan','2029-08-31').length,0);
+  assert.equal(D.recruitsAt('michigan','2029-09-01').length,1);
+  assert.equal(D.recruitsAt('michigan','2032-09-01').length,0);
+ }
+}
+assert(transferred);
+
+const outcomes={return:0,fifth:0,npc:0,outside:0};
+for(const seed of [11,37,101,65537,98765])for(const year of [2029,2030,2031]){
+ const date=year+'-06-18', schools={};
+ const marks=[{event:'100 Free',seconds:52,course:'SCY',date:'2028-09-01'}];
+ for(const id of ['virginia','michigan','minnesota'])schools[id]={trained:[],rested:[],athletes:{}};
+ const make=(id,entryYear)=>({id,name:id,entryYear,entryDate:entryYear+'-09-01',committedOn:'2025-01-01',aid:50000,fullCost:70000,marks});
+ const regular=make('returner',year-1), fifth=make('graduate',year-4), outside=make('no-offer',year-1);
+ regular.transferIntentFor=year;outside.transferIntentFor=year;
+ storage.set(D.key,JSON.stringify({version:1,date,activeSchool:'virginia',retentionSeed:seed,schools,
+  commitments:{virginia:{returner:regular,graduate:fifth},michigan:{'no-offer':outside}}}));
+ assert(D.advance().ok);
+ let w=D.state();
+ D.renewRecruitAid('virginia','returner',w.date,50000,90000,70000);
+ D.offerTransfer('virginia:returner:'+year,'virginia',w.date,40000,70000,50000);
+ D.selectSchool('minnesota');
+ D.offerTransfer('virginia:graduate:'+year,'minnesota',w.date,70000,70000,90000);
+ w=D.state();
+ const npc=Object.keys(w.transferPortal).find(k=>k.startsWith('external-transfer-'));
+ assert(npc);
+ D.offerTransfer(npc,'minnesota',w.date,70000,70000,90000);
+ assert.equal(F.scholarshipReserve('virginia',year,{},D.state()),50000);
+ D.syncDate(year+'-08-27');
+ assert(D.advance().ok);
+ w=D.state();
+ const a=w.transferPortal['virginia:returner:'+year], b=w.transferPortal['virginia:graduate:'+year];
+ assert.equal(w.transferPortal['michigan:no-offer:'+year].to,'outside');
+ outcomes.outside++;
+ if(a.to==='virginia'){
+  outcomes.return++;
+  assert.equal(F.scholarshipReserve('virginia',year,{},w),40000);
+ }else assert.equal(F.scholarshipReserve('virginia',year,{},w),0);
+ if(b.to==='minnesota'){
+  outcomes.fifth++;
+  const p=w.commitments.minnesota.graduate;
+  assert.equal(p.entryYear,year-4);
+  assert(D.recruitEligible(p,year+'-09-01'));
+  assert(!D.recruitEligible(p,(year+1)+'-09-01'));
+ }
+ if(w.transferPortal[npc].to==='minnesota')outcomes.npc++;
+ assert.equal(Object.values(w.transferPortal).filter(p=>p.from==='outside'&&p.to==='minnesota').length,w.transferPortal[npc].to==='minnesota'?1:0);
+}
+assert(outcomes.return&&outcomes.fifth&&outcomes.npc);
+console.log('Three-school, three-season transfer scenarios:',outcomes);
+
+const privateDate='2029-02-12';
+storage.set(D.key,JSON.stringify({version:1,date:privateDate,activeSchool:'michigan',schools:{virginia:{athletes:{}}},
+ commitments:{virginia:{p:{id:'p',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-11-14',aid:50000}}}}));
+D.contactTransfer('virginia','p','michigan',privateDate);
+assert.equal(D.state().transferContacts['virginia:p:2029'].michigan.count,1);
+assert.equal(D.state().transferPortal,undefined,'a private contact cannot open the portal midseason');
+assert.equal(D.recruitsAt('virginia',privateDate).length,1);
+assert.throws(()=>D.contactTransfer('virginia','p','michigan',privateDate));

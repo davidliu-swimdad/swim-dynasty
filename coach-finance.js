@@ -32,9 +32,14 @@ window.CoachFinance=(()=>{
   const id=teamKey(team),signed=world?.commitments?.[id]||{};
   const withdrawn=new Set((world?.revokedCommitments?.[id]||[]).map(p=>String(p.personId)));
   const date=state?.date&&(!world?.date||state.date>world.date)?state.date:world?.date;
-  const enrolled=p=>year>=(Number(p.entryYear)||2028)&&year<(Number(p.entryYear)||2028)+4;
+  const enrolled=p=>year>=(p.arrivalOn?period(p.arrivalOn):(Number(p.entryYear)||2028))&&year<(Number(p.entryYear)||2028)+(p.fifthYear?5:4)&&
+   (!p.departedOn||year<period(p.departedOn));
   let total=0;
   for(const p of Object.values(signed))if(enrolled(p))total+=annualRecruitAid(p,year);
+  for(const p of Object.values(world?.transferPortal||{})){
+   const offer=p.offers?.[id];
+   if(!p.to&&!p.closed&&offer?.fullCost>0&&year>=period(p.openedOn)&&year<p.entryYear+(p.fifthYear?5:4))total+=offer.reserved??offer.amount;
+  }
   for(const [person,p] of Object.entries(state?.people?.[id]||{})){
    if(signed[person]||withdrawn.has(person)||!(p.committed||(p.offered&&offerOpen(p,world,date)))||!enrolled(p))continue;
    total+=(Number(p.cost)||0)*(Number(p.percent)||0)/100+(Number(p.bonus)||0)/4;

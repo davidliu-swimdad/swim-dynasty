@@ -113,38 +113,101 @@ function setText(){for(const [id,zh,en] of [['home','主菜单','Main menu'],['d
 function fail(zh,en){el(el('dialog').open?'detail-status':'status').textContent=T(zh,en)}
 function renderAnnualAid(world){
  const year=CoachFinance.period(state.date), team=state.school;
- const recruits=Object.entries(world.commitments?.[team]||{}).filter(([,p])=>p.entryYear<year&&year<p.entryYear+4);
+ renderTransfers(world,year,team);
+ renderTransferContacts(world,year,team);
+ const recruits=Object.entries(world.commitments?.[team]||{}).filter(([,p])=>p.entryYear<year&&year<=p.entryYear+4&&(!p.departedOn||CoachFinance.period(p.departedOn)===year));
  if(!recruits.length)return;
  const section=document.createElement('section');
  section.innerHTML='<h3>'+T('招募生年度奖学金复核','Annual scholarship review for recruits')+'</h3><p>'+
-  T('根据上一季表现调整奖学金。降奖会降低队员忠诚度；未操作时按原额续签。','Adjust scholarships after reviewing the prior season. Reducing aid lowers swimmer loyalty. The current amount carries forward by default.')+'</p>';
+  T('常规续签降奖会影响转会意愿和短期士气。7 月 13 日起，未复核的合同按原额判定是否续留。第五年由教练发出新邀约，队员根据自己的安排和参赛机会决定。','Regular aid cuts affect transfer willingness and short-term morale. From July 13, unreviewed awards enter the retention decision at their current amount. A fifth year is a new coach invitation that the swimmer weighs against their plans and racing opportunities.')+'</p>';
  for(const [id,p] of recruits){
-  const previous=CoachFinance.annualRecruitAid(p,year-1);
+  const fifth=year===p.entryYear+4, review=p.retentionReviews?.[year];
+  const allowance=(Number(p.bonus)||0)/4;
+  const previous=CoachFinance.annualRecruitAid(p,year-1)-(fifth?allowance:0);
   const history=world.schools[team]?.athletes?.[p.id]?.history||[];
   const last=history.filter(w=>CoachFinance.period(w.date)===year-1&&!w.rest);
   const improvement=100*last.reduce((sum,w)=>sum+w.delta,0);
   const row=document.createElement('p');
+  const outcome={staying:T('续留','Staying'),'transfer-out':T('转出','Transferring out'),'fifth-year':T('同意第五年留队','Accepted fifth year'),'declined-fifth':T('拒绝第五年','Declined fifth year')}[review?.outcome];
   row.innerHTML=esc(p.name)+' · '+T('上季训练进步估计','Prior season estimated training improvement')+' '+(last.length?improvement.toFixed(2)+'%':T('暂无','Unavailable'))+' · '+
    T('忠诚度','Loyalty')+' '+(p.loyalty??100)+' / 100 · '+
-   (p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+((Number(p.bonus)||0)/4)+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+T('确认本年资助','Confirm annual aid')+'</button>');
+   (fifth&&!review&&(p.loyalty??100)<70?T('留队意愿低，通常不建议发邀约。','Low interest in returning. Usually skip the invitation.')+' · ':'')+
+   (review?esc(outcome)+' · '+(fifth?T('拒绝邀约概率','Chance to decline offer'):T('转出概率','Transfer-out chance'))+' '+Math.round(review.chance*100)+'%':
+    p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+(fifth?0:allowance)+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+(fifth?T('提出第五年报价','Offer a fifth year'):T('确认本年资助','Confirm annual aid'))+'</button>');
   const button=row.querySelector('button');
   if(button)button.onclick=()=>{
    if(!currentTab())return;
    try{
-    const room=Math.min(...Array.from({length:p.entryYear+4-year},(_,i)=>budgetFor(year+i).remaining));
+    const room=Math.min(...Array.from({length:fifth?1:p.entryYear+4-year},(_,i)=>budgetFor(year+i).remaining));
     const prices=data.schoolCosts?.[school().name];
     const input=row.querySelector('input');
     if(input.value==='')throw Error('Missing award');
     const amount=Number(input.value);
     Dynasty.renewRecruitAid(team,id,state.date,amount,room,prices?.nonresident);
     render();
-    if(amount<previous)fail('本年奖学金已确认，队员忠诚度下降。','Annual scholarship confirmed. Swimmer loyalty decreased.');
+    if(!fifth&&amount<previous)fail('本年奖学金已确认，队员忠诚度下降。','Annual scholarship confirmed. Swimmer loyalty decreased.');
     else fail('本年奖学金已确认。','Annual scholarship confirmed.');
    }catch{fail('资助必须覆盖已承诺的补贴，且不得超过全奖或可用预算。','Award must cover any promised allowance and stay within full cost and available funds.')}
   };
   section.append(row);
  }
  el('roster').append(section);
+}
+function renderTransfers(world,year,team){
+ const entries=Object.entries(world.transferPortal||{}).filter(([,p])=>CoachFinance.period(p.openedOn)===year);
+ if(!entries.length)return;
+ const section=document.createElement('section');
+ section.innerHTML='<h3>'+T('转学名单','Transfer portal')+'</h3>';
+ for(const [key,p] of entries){
+  const row=document.createElement('p');
+  const from=data.schools.find(s=>s.id===p.from)?.name||p.from;
+  const destination=data.schools.find(s=>s.id===p.to)?.name||p.to;
+  const canOffer=!p.to&&!p.closed&&!p.offers[team]&&state.date<=year+'-08-31';
+  row.innerHTML=esc(p.name)+' · '+esc(from)+' · '+(p.to?esc(destination+' · '+p.arrivalOn):
+   p.closed?T('窗口已关闭','Window closed'):p.offers[team]?T('本校报价待比较','Our offer is pending'):T('等待转学','Seeking a transfer'));
+  if(canOffer){
+   const prices=data.schoolCosts?.[school().name];
+   const full=prices?.nonresident||70000;
+   row.innerHTML+=' <label>'+T('年度奖学金','Annual scholarship')+
+    ' <input type="number" min="0" max="'+full+'" value="'+Math.min(full,p.priorAward)+'" step="0.01"></label> <button>'+T('报价','Offer')+'</button>';
+   row.querySelector('button').onclick=()=>{
+    if(!currentTab())return;
+    try{
+     const room=Math.max(0,Math.min(...Array.from({length:p.entryYear+(p.fifthYear?5:4)-year},(_,i)=>budgetFor(year+i).remaining)))+
+      (p.from===team&&!p.fifthYear?p.priorAward:0);
+     const input=row.querySelector('input');
+     if(input.value==='')throw Error('Missing offer');
+     Dynasty.offerTransfer(key,team,state.date,Number(input.value),full,room);
+     render();
+     fail('已预留资助，窗口关闭后统一比较。','Aid reserved. Offers are compared when the window closes.');
+    }catch{fail('报价不可用或预算不足。','Offer unavailable or insufficient budget.')}
+   };
+  }
+  section.append(row);
+ }
+ el('roster').append(section);
+}
+function renderTransferContacts(world,year,team){
+ const candidates=Object.entries(world.commitments||{}).flatMap(([from,people])=>from===team?[]:
+  Object.values(people).filter(p=>Dynasty.recruitEligible(p,state.date)&&year+1<p.entryYear+4).map(p=>({from,p})));
+ if(!candidates.length)return;
+ const box=document.createElement('details');
+ box.innerHTML='<summary>'+T('私下接触其他队队员','Private transfer contacts')+'</summary><p>'+
+  T('每次 2 小时，只影响下个休赛期的挂牌意愿。进入门户后各校都可报价。','Each contact takes two hours and affects interest in entering next offseason’s portal. All schools may bid once the swimmer enters.')+'</p>';
+ for(const {from,p} of candidates){
+  const row=document.createElement('p'), count=world.transferContacts?.[from+':'+p.id+':'+(year+1)]?.[team]?.count||0;
+  row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+count+'/3 ';
+  const button=document.createElement('button');
+  button.textContent=T('私下联系（2 小时）','Contact privately (2 hours)');
+  button.disabled=count>=3;
+  button.onclick=()=>{
+   if(!currentTab())return;
+   try{Dynasty.contactTransfer(from,p.id,team,state.date);render();fail('已记录本校私下接触。','Private contact recorded.')}
+   catch{fail('本周已联系、候选人不可用或工时不足。','Already contacted this week, unavailable swimmer, or insufficient hours.')}
+  };
+  row.append(button);box.append(row);
+ }
+ el('roster').append(box);
 }
 el('expense-spend').onclick=()=>{if(!currentTab())return;const amount=Number(el('expense-amount').value),category=el('expense-category').value,year=CoachFinance.period(state.date);if(!CoachFinance.spend(state.school,state.date,category,amount,CoachEnergy.assistantCount(),aidFor(year),annualReserved(year),buffer(year))){fail('金额无效或球队预算不足。','Invalid amount or insufficient team budget.');return}note('支付 '+category+' $'+amount+'。','Paid '+category+' $'+amount+'.');save();render()};
 el('reestimate-aid').onclick=()=>{if(!currentTab())return;if(!confirm(T('重新计算本队全部队员的估算资助，并覆盖手动修改；第五年预测保留。继续吗？','Recalculate all estimated aid for this team and overwrite manual aid edits; fifth-year projections are kept. Continue?')))return;let estimates=initialAid();for(const a of school().roster.filter(a=>a.discipline==='swimming'))Object.assign(ms(a),{aid:estimates[a.id]||0,aidSource:'estimated'});note('已按当前规则重新估算球队资助。','Re-estimated team aid under current rules.');save();render()};
