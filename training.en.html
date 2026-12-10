@@ -764,10 +764,11 @@ function renderMeet(){
  if(!m){el('meetBody').innerHTML='<p class="muted">Select a meet to set the lineup. </p>';return}
  const b=m.bundle,e=b.events.find(item=>item.id===meetEvent)??b.events[0];
  meetEvent=e.id;
+ const isDemo=b.id==='demo-meet';
  const picks=m.lineups[e.id]??[];
  const ready=dateFor(game.week)>=b.meet.date;
  const full=b.events.every(item=>m.lineups[item.id]?.filter(Boolean).length===item.slots);
- let html='<h3>'+esc(b.meet.name)+'</h3><p>'+esc(b.meet.date)+' · '+esc(b.meet.venue)+' · SCY</p><p class="muted">'+b.meet.teams.map(esc).join(' · ')+'. Meet pack contains  '+b.events.length+'  events. Score the meet to compare with official results. </p>';
+ let html='<h3>'+esc(b.meet.name)+'</h3><p>'+esc(b.meet.date)+' · '+esc(b.meet.venue)+' · SCY</p><p class="muted">'+b.meet.teams.map(esc).join(' · ')+'. Meet pack contains  '+b.events.length+'  events. '+(isDemo?'Score the meet to compare with fictional reference times. ':'Score the meet to compare with official results. ')+'</p>';
  html+='<div class="row">'+b.events.map(item=>'<button data-meet-event="'+item.id+'" aria-pressed="'+(item.id===e.id)+'">'+esc(item.label)+' · '+(m.lineups[item.id]?.filter(Boolean).length??0)+'/'+item.slots+'</button>').join('')+'</div>';
  if(!m.settled){
   meetSlot=Math.min(meetSlot,e.slots-1);
@@ -777,14 +778,14 @@ function renderMeet(){
   html+='<div class="row">'+Array.from({length:e.slots},(_,i)=>'<button data-slot="'+i+'" aria-pressed="'+(i===meetSlot)+'">'+(relayEvent(e)?(i<4?'A':'B')+' Team '+(i%4+1)+' Leg  · '+esc(eventLabel(slotEvent(e,i))):'Slot '+(i+1))+' · '+esc(names[picks[i]]??'Empty')+'</button>').join('')+'</div>';
   if(picks[meetSlot])html+='<p><button data-clear-slot>Clear this slot</button></p>';
   html+=table(['Swimmer','Opening baseline','Action'],pool.map(r=>[esc(names[r.id]),csText(Math.round(r.seconds*100))+(r.kind==='converted'?' <small>'+esc(r.sourceCourse)+' Converted</small>':''),'<button data-entry="'+r.id+'" '+(entryAllowed(m,e,meetSlot,r.id)?'':'disabled')+'>'+(picks[meetSlot]===r.id?'Selected':'Assign to this slot')+'</button>']));
-  html+='<p><button class="primary" data-settle '+(!ready||!full?'disabled':'')+'>Simulate and score meet</button> <small>'+(!ready?'Advance to meet day to score. ':!full?'Fill all lineup slots first. ':'Official results and splits appear after scoring. ')+'</small></p>';
+  html+='<p><button class="primary" data-settle '+(!ready||!full?'disabled':'')+'>Simulate and score meet</button> <small>'+(!ready?'Advance to meet day to score. ':!full?'Fill all lineup slots first. ':isDemo?'Fictional reference times and splits appear after scoring. ':'Official results and splits appear after scoring. ')+'</small></p>';
  }else{
   const sim=m.settled[e.id].filter(r=>(r.round??1)===meetRound),actual=b.results[e.id].filter(r=>(r.round??1)===meetRound);
   if(roundsFor(e)>1)html+='<div class="row">'+[1,2,3,4].map(n=>'<button data-round="'+n+'" aria-pressed="'+(n===meetRound)+'"># '+n+' Round</button>').join('')+'</div>';
   if(!sim.length)html+='<p>Team did not advance to this round. </p>';
   html+='<h4>Your simulated results</h4><small>Splits are estimates. The first relay leg uses a flat start and later legs use estimated exchanges; Skins  accumulates event and round load. Opponents use first-round reference times. </small>';
   html+=table(['Simulated place','Lineup','Simulated time','Form effect','Exchange / Between-round adjustment','per  '+esc(e.unit)+' Splits'],sim.map(r=>[r.place??'—',esc(r.name)+(r.legs?'<br><small>'+r.legs.map(l=>esc(names[l.id])).join(' → ')+'</small>':''),csText(r.timeCs)+((r.estimate||r.legs?.some(l=>l.estimate))?' <small>Includes converted times</small>':''),'+'+(r.legs?r.legs.reduce((sum,l)=>sum+(l.formPenalty||0),0):(r.formPenalty||0)).toFixed(2)+'  s',r.legs?.some(l=>l.exchangeCs!==undefined)||r.acuteCs!==undefined?'Exchange −'+((r.legs?.reduce((sum,l)=>sum+(l.exchangeCs||0),0)??0)/100).toFixed(2)+' / Load '+signed((r.acuteCs??0)/100)+'  s':'—',splitText(r.splitsCs)]));
-  html+='<h4>Official results</h4>'+table(['Place','Swimmer / Team','Official time','per  '+esc(e.unit)+' Splits','Reaction time'],actual.map(r=>[
+  html+='<h4>'+(isDemo?'Fictional reference results':'Official results')+'</h4>'+table(['Place','Swimmer / Team',isDemo?'Reference time':'Official time','per  '+esc(e.unit)+' Splits','Reaction time'],actual.map(r=>[
    r.place??'—',esc(r.name)+' · '+esc(r.team)+(r.legs?'<br><small>'+r.legs.map(l=>esc(l.name)).join(' → ')+'</small>':''),(r.status&&r.status!=='OK'?esc(r.status):csText(r.timeCs)),splitText(r.splitsCs),
    r.legs?r.legs.map(l=>Number.isFinite(l.reaction)?l.reaction.toFixed(2):'—').join(' / '):Number.isFinite(r.reaction)?r.reaction.toFixed(2):'—'
   ]));
