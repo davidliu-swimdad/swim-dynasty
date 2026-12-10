@@ -89,8 +89,8 @@
  function hours(date){const t=teamData(load()),w=week(date);return breakdown(coachesAt(date),t.used[w],visitBookings(t,w))}
  function capacity(){return coaches.reduce((sum,c)=>sum+c.capacity,0)}
  function remaining(date){return hours(date).reduce((sum,c)=>sum+c.remaining,0)}
- function spend(date,n,{split=n>2,keep=0,headOnly=false,kind='recruiting',worker=null}={}){
-  coaches=coachesAt(date);const v=load(),t=teamData(v),w=week(date),next=allocate(worker?coaches.filter(c=>c.id===worker):headOnly?coaches.filter(c=>c.role==='head'):coaches,t.used[w],n,visitBookings(t,w),split);
+ function spend(date,n,{split=n>2,keep=0,headOnly=false,kind='recruiting',worker=null,group=false}={}){
+  coaches=coachesAt(date);const v=load(),t=teamData(v),w=week(date),next=group?allocateGroup(coaches,t.used[w],n,visitBookings(t,w)):allocate(worker?coaches.filter(c=>c.id===worker):headOnly?coaches.filter(c=>c.role==='head'):coaches,t.used[w],n,visitBookings(t,w),split);
   if(!next||(keep&&!t.trained?.[w]&&!allocateGroup(coaches,next,keep,visitBookings(t,w))))return false;const worked=Object.keys(next).filter(id=>(next[id]||0)>(t.used[w]?.[id]||0));lastWorkerId=worked.length===1?worked[0]:null;t.used[w]=next;if(!write(v))return false;if(kind==='recruiting')root.AssistantTeam?.addExperience(team,date,'recruiting',worked.map(id=>id==='head'?(root.SchoolOffice?.headAt(team,date)?.sourceId||id):id),n);return true;
  }
  function spendGroup(date,n){

@@ -13,7 +13,7 @@ assert(D.retentionOdds(85,.6,.004)>D.retentionOdds(95,.6,.004));
 assert(D.retentionOdds(85,.2,.004)>D.retentionOdds(85,1,.004));
 assert(D.retentionOdds(85,.6,0)>D.retentionOdds(85,.6,.01));
 function trial(seed,award){
- const date='2029-06-18';
+ const date='2029-07-13';
  storage.set(D.key,JSON.stringify({version:1,date,activeSchool:'virginia',retentionSeed:seed,schools:{virginia:{athletes:{}}},
   commitments:{virginia:{p:{id:'p',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-11-14',aid:50000,fullCost:70000}}}}));
  D.renewRecruitAid('virginia','p',date,award,90000,70000);
@@ -29,8 +29,8 @@ for(let seed=1;seed<=60;seed++){
  const before=trial(seed,50000),after=trial(seed,20000);
  assert(before.retentionReviews[2029].outcome!=='transfer-out'||after.retentionReviews[2029].outcome==='transfer-out');
  assert.equal(after.loyalty,85);
- assert.equal(D.raceMorale(after,'2029-06-18'),18);
- assert.equal(D.raceMorale(after,'2029-09-10'),0);
+ assert.equal(D.raceMorale(after,'2029-07-13'),18);
+ assert.equal(D.raceMorale(after,'2029-10-05'),0);
  if(after.retentionReviews[2029].outcome==='transfer-out')leaves++;else stays++;
 }
 assert(stays>0&&leaves>0,'cuts can cause a departure but do not guarantee one');
@@ -93,16 +93,19 @@ assert(transferred);
 
 const outcomes={return:0,fifth:0,npc:0,outside:0};
 for(const seed of [11,37,101,65537,98765])for(const year of [2029,2030,2031]){
- const date=year+'-06-18', schools={};
+ const date=year+'-07-13', schools={};
  const marks=[{event:'100 Free',seconds:52,course:'SCY',date:'2028-09-01'}];
  for(const id of ['virginia','michigan','minnesota'])schools[id]={trained:[],rested:[],athletes:{}};
  const make=(id,entryYear)=>({id,name:id,entryYear,entryDate:entryYear+'-09-01',committedOn:'2025-01-01',aid:50000,fullCost:70000,marks});
  const regular=make('returner',year-1), fifth=make('graduate',year-4), outside=make('no-offer',year-1);
  regular.transferIntentFor=year;outside.transferIntentFor=year;
+ regular.retentionReviews={[year]:{outcome:'staying'}};
  storage.set(D.key,JSON.stringify({version:1,date,activeSchool:'virginia',retentionSeed:seed,schools,
   commitments:{virginia:{returner:regular,graduate:fifth},michigan:{'no-offer':outside}}}));
  assert(D.advance().ok);
  let w=D.state();
+ const override=D.state();delete override.commitments.virginia.returner.retentionReviews[year];
+ storage.set(D.key,JSON.stringify(override));
  D.renewRecruitAid('virginia','returner',w.date,50000,90000,70000);
  D.offerTransfer('virginia:returner:'+year,'virginia',w.date,40000,70000,50000);
  D.selectSchool('minnesota');

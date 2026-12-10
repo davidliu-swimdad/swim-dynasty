@@ -113,6 +113,7 @@ function setText(){for(const [id,zh,en] of [['home','主菜单','Main menu'],['d
 function fail(zh,en){el(el('dialog').open?'detail-status':'status').textContent=T(zh,en)}
 function renderAnnualAid(world){
  const year=CoachFinance.period(state.date), team=state.school;
+ if((world.activeSchool||'demo')===team)renderRelationships(world,team,year);
  if((world.activeSchool||'demo')===team)renderPreSigning(world,team);
  renderTransfers(world,year,team);
  renderTransferContacts(world,year,team);
@@ -153,6 +154,44 @@ function renderAnnualAid(world){
   section.append(row);
  }
  el('roster').append(section);
+}
+function renderRelationships(world,team,year){
+ const club=world.schools?.[team], date=state.date;
+ const recruits=new Map(Object.values(world.commitments?.[team]||{}).map(p=>[p.id,p]));
+ const members=state.members?.[team]||{};
+ const athletes=Object.values(club?.athletes||{}).filter(a=>{
+  const p=recruits.get(a.id);
+  return p?Dynasty.recruitEligible(p,date):a.entryDate?Dynasty.recruitEligible({...a,entryYear:Number(a.entryDate.slice(0,4))},date):
+   !years[a.openingYear]||years[a.openingYear]+year-2026<=(a.openingYear==='5th Year'||years[a.openingYear]===5||members[a.id]?.retention==='retain'?5:4);
+ });
+ if(!athletes.length)return;
+ const box=document.createElement('details');
+ box.innerHTML='<summary>'+T('队员关系','Swimmer relationships')+'</summary>';
+ function button(label,action,id){
+  const b=document.createElement('button');b.textContent=label;
+  b.onclick=()=>{
+   if(!currentTab())return;
+   if(action==='promise'&&!confirm(T('承诺让队员在本赛季下一场实际结算的大赛出场。兑现加 5 点，跳票扣 7 点。继续？','Promise a lineup spot in the next scored major meet this season? Keeping it adds five loyalty points. Breaking it costs seven.')))return;
+   try{
+    Dynasty.relationshipAction(team,id,date,action,{members,aid:aidFor(year),reserved:annualReserved(year),extra:buffer(year)});
+    render();el('roster').querySelector('[data-relationships]')?.setAttribute('open','');fail('已记录。','Recorded.');
+   }catch{fail('行动不可用。请检查工时、预算和使用次数。','Check coaching hours, budget and action limits.')}
+  };
+  return b;
+ }
+ box.dataset.relationships='';
+ box.append(button(T('团建（每位教练 4 小时，$15,000）','Team building (4 hours per coach, $15,000)'),'team',''));
+ for(const a of athletes){
+  const row=document.createElement('p');
+  const record=club.relationships?.[year]?.people?.[a.id];
+  const status={pending:T('承诺待核验','Promise pending'),kept:T('已兑现','Promise kept'),broken:T('已跳票','Promise broken')}[record?.promise?.status];
+  row.textContent=a.name+' · '+T('忠诚度','Loyalty')+' '+(recruits.get(a.id)?.loyalty??a.loyalty??100)+' / 100'+(status?' · '+status:'')+' ';
+  row.append(button(T('一对一谈话（1 小时）','One-on-one (1 hour)'),'talk',a.id),
+   button(T('谈话并承诺出场（1 小时）','Talk and promise a lineup spot (1 hour)'),'promise',a.id),
+   button(T('专项支持（2 小时，$2,500）','Individual support (2 hours, $2,500)'),'support',a.id));
+  box.append(row);
+ }
+ el('roster').append(box);
 }
 function renderPreSigning(world,team){
  const entries=Object.entries(world.commitments||{}).flatMap(([from,people])=>

@@ -173,6 +173,7 @@ function advance(game){
  game.report={week:game.week,changes,groups:game.training?.groups.map((g,i)=>({number:i+1,set:g.load.interval>0?g.set:null}))};game.week++;game.plans=[];
 }
 function simulate(game,event){
+ const teamAthletes=window.Dynasty?.state?.().schools?.[snapshot.id]?.athletes||{};
  if(game.week===0||game.races[game.week])return false;
  const rows=[];
  for(const p of roster){
@@ -190,7 +191,9 @@ function simulate(game,event){
   const fatigue=round(base*a.current.fatigue*tuning.fatigueCost);
   const formGap=100-(a.current.form??65);
   const formPenalty=round(base*formGap*tuning.formCost);
-  const morale=round(base*(65-a.current.morale+(window.Dynasty?.raceMorale?.(p,dateFor(game.week))||0))*0.0001);
+  const teamMorale=teamAthletes[p.id]?.teamMoraleOn;
+  const boost=teamMorale&&teamMorale<=dateFor(game.week)?Math.max(0,4*(1-(Date.parse(dateFor(game.week))-Date.parse(teamMorale))/(28*86400000))):0;
+  const morale=round(base*(65-a.current.morale-boost+(window.Dynasty?.raceMorale?.(p,dateFor(game.week))||0))*0.0001);
   const control=a.base.pacing?.[event]||0;
   const endurance=a.base.endurance-50,speed=a.base.speed-50;
   const fade=round(Math.max(0,1.4+(distance>=200?0.65:0)+a.current.fatigue*0.033+formGap*0.065+speed*0.009-endurance*0.035-control*0.32));
@@ -366,7 +369,7 @@ function renderProfile(){
  el('profile').innerHTML='<h3>'+esc(names[id])+'</h3><p class="muted">'+coachEvidence[id].slice(0,3).map(p=>eventLabel(p.event)+' '+time(p.seconds)).join(' · ')+'</p>'+table(['Attribute layer','Current value'],[
  ['Base ability',stats.map(k=>attr[k]+' '+num(a.base[k])).join('　')+Object.entries(a.base.stroke||{}).map(([k,n])=>'　'+strokes[k]+'Specialty '+num(n)).join('')],
  ['Traits and personality',stats.map(k=>attr[k]+'Adaptability '+Math.round(a.talent.adaptation[k]*100)+'%').join('　')+'　Personality pending'],
- ['Current state','Fatigue '+num(a.current.fatigue)+'　Season form '+Math.round(a.current.form)+'　Morale '+a.current.morale+'　Loyalty '+Math.max(0,a.current.loyalty-(Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.lineupLoyaltyCost||0))],
+ ['Current state','Fatigue '+num(a.current.fatigue)+'　Season form '+Math.round(a.current.form)+'　Morale '+a.current.morale+'　Loyalty '+(Object.values(Dynasty.state().commitments?.[snapshot.id]||{}).find(p=>p.id===id)?.loyalty??Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.loyalty??a.current.loyalty)],
  ['Learned skills',skills.join(', ')+' · Research and focused training pending'],
  ['Profile and goals',esc(a.identity.team)+' · '+esc(a.identity.role)+'　Coach affinity '+a.identity.coachAffinity+'　Personal goals pending']
  ])+'<details><summary>Teammate affinity</summary>'+table(['Teammate','Affinity'],ids.filter(other=>other!==id).map(other=>[esc(names[other]),game.affinities[pair(id,other)]]))+'</details>';
