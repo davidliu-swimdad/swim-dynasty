@@ -30,6 +30,8 @@ To update English UI copy, edit `tools/english.txt` and run `python3 tools/build
 
 ## Recruiting and saves
 
+**Try recruiting without importing anything:** In a fresh browser profile, open **Recruiting** to see the fictional Demo University and three prospects. The separate **Reset recruiting to demo** button is not a preview: it resets local recruiting progress, removes imported recruiting data, and cancels upcoming visits. Export a game save first if you want to keep your progress.
+
 The main menu opens a bilingual recruiting dashboard. Training and recruiting share the date, coaching hours and team budget; the **Game saves** page exports or restores progress and imported data together. Live opponent AI is experimental. The original v0.3.0 code could hit Chromium’s storage quota when enabling it; the updated code compacts the save. Use the latest game files with the offline bundle. For now, use one game tab at a time to avoid stale recruiting state. See the [recruiting documentation](docs/RECRUITING.en.md) for the current scope and assumptions.
 
 The release dataset is a work in progress: the top 300 prospects each have at least three usable NCAA events, including some estimates converted from meter-course results. Some historical marks, identities, rosters and school details remain incomplete. Results retain recorded dates and verified relay lead-off markers; unverified relay legs are excluded from individual-event evaluation. Budgets, scholarships, decisions and simulations are game estimates, not statements of actual awards or commitments. Data collection code and raw snapshots are not published here.
