@@ -4,6 +4,18 @@ Each swimmer has one simulated priority: race opportunities, aid and academic st
 
 An agreement to seek a transfer is private until summer portal processing. The original roster spot and aid stay reserved until the destination is settled. Same-school annual aid renewals retain their previous award floor. A lower offer is possible during the open portal, and the receiving team honors the accepted amount for the full first season.
 
+### Voluntary transfer playtest
+
+The v0.3.1 pack replayed the 2026–27 weekly calendar through the summer portal with seeds 11, 37, 101, 65537 and 98765. Each school used 12 opening-roster swimmers, for 60 decisions per school and policy. The two comparison schools each offered $35,000 to swimmers who entered through this test. Estimated aid and priorities are gameplay assumptions.
+
+| School | Stayed / left | Confirmed annual aid released per run |
+| --- | ---: | ---: |
+| Virginia | 51 / 9 | $0–$140,000 |
+| Michigan | 53 / 7 | $0–$175,000 |
+| Minnesota | 51 / 9 | $35,000–$105,000 |
+
+All 180 opening swimmers stayed in both the untouched and role-discussion-only comparisons. In the departure-discussion policy, 12 of 50 race-focused, 12 of 60 development-focused and one of 70 stability-focused swimmers agreed to leave. The other 155 declined. The full policy used 36 coach-hours over two weeks per school per run, with no direct expense. Neither accepting the discussion nor appearing in the portal released any aid. English and Chinese Chrome saves both restored the conversation response after export and import.
+
 
 In Recruiting, scroll to the roster below the budget to find Swimmer relationships, Pre-signing commitments, Private transfer contacts and the Transfer portal. Panels appear when there are eligible swimmers or current entries.
 
