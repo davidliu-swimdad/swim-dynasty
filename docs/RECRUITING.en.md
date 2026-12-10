@@ -28,6 +28,8 @@ All 16 teams receive the same annual base budget. Offers are checked against eac
 
 The opening scholarship percentage for each returning swimmer is independent of the tuition rate. A public school uses its resident cost of attendance only when the pack includes a source confirming tuition residency in that state. A hometown alone is labeled separately and the estimate uses the nonresident rate. Stanford and USC use a single rate. For 2027 recruits the model still estimates the rate from the known home state.
 
+The public v0.3.0 bundle predates the tuition-residency audit and does not include the hometown or residency evidence used in the later playtest. With that bundle, the dashboard uses the out-of-state estimate for returning swimmers at public schools; an unknown label does not mean the swimmer was classified as a nonresident.
+
 Saved manual aid adjustments take priority. Older unmarked values that match the previous estimate are treated as estimates. “Re-estimate team aid” replaces the selected team's manual amounts with the current estimates and keeps fifth-year decisions. When a recruiting class closes, the game releases unaccepted offers. Accepted commitments continue to reserve aid for their four planned seasons.
 
 Pending AI offers reserve both budget and relevant event needs, releasing them if the recruit chooses another school. Prospects without opening results are excluded from opponent AI recruiting until data is available, rather than assumed to be walk-ons.
