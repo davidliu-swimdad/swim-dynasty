@@ -1,6 +1,6 @@
 'use strict';
 (async()=>{
- const en=new URLSearchParams(location.search).get('lang')==='en',T=(z,e)=>en?e:z,el=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+ const en=new URLSearchParams(location.search).get('lang')==='en',T=(z,e)=>en?e:z,el=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString('en-US');
  el('home').href=en?'en.html':'index.html';el('home').textContent=T('主菜单','Main menu');el('title').textContent=T('教练团队','Coaching staff');document.documentElement.lang=en?'en':'zh-CN';document.title=T('Swim Dynasty · 教练团队','Swim Dynasty · Coaching staff');
  function dbget(db,store,key){return new Promise((resolve,reject)=>{const q=indexedDB.open(db,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(store))q.result.createObjectStore(store)};q.onerror=()=>reject(q.error);q.onsuccess=()=>{const db=q.result,tx=db.transaction(store),r=tx.objectStore(store).get(key);r.onsuccess=()=>{resolve(r.result||null);db.close()};r.onerror=()=>reject(r.error)}})}
  let data;try{data=await dbget('swim-dynasty-recruit-data','data','swim-dynasty-recruit-data-v2')}catch{}
