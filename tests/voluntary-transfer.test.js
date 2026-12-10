@@ -67,11 +67,11 @@ test('a missed major lineup promise costs its coach seven trust points',()=>{
  assert.equal(SchoolOffice.trust(team,'2029-04-09',D.state()).coachScore,93);
 });
 
-test('a summer replacement can use the original award only after a confirmed departure',()=>{
+test('a prepared backup can use the original award only after a confirmed departure',()=>{
  let witnessed=false;
  const outgoing='virginia:p:2029', incoming='available-transfer';
  for(let seed=1;seed<=200&&!witnessed;seed++){
-  const {D,team,date,CoachFinance:F,localStorage,window}=setup(seed,true);
+  const {D,E,team,date,CoachFinance:F,localStorage,window}=setup(seed,true);
   if(D.discussRole(team,'p',date,'departure')!=='accepted')continue;
   D.syncDate('2029-07-09');
   const x=D.state();
@@ -94,7 +94,21 @@ test('a summer replacement can use the original award only after a confirmed dep
    source:{id:'replacement',name:'Replacement',entryYear:2028,entryDate:'2028-09-01',
     marks:[{event:'100 Free',date:'2029-06-01',seconds:49.9}]}
   };
+  const primary='unavailable-first-choice';
+  open.transferPortal[primary]={...open.transferPortal[incoming],athleteId:'primary',personId:'primary',
+   source:{...open.transferPortal[incoming].source,id:'primary'},offers:{}};
   localStorage.setItem(D.key,JSON.stringify(open));
+  const hours=E.remaining(open.date);
+  D.prepareTransfer(team,outgoing,primary,'primary',open.date);
+  D.prepareTransfer(team,outgoing,incoming,'backup',open.date);
+  assert.equal(E.remaining(open.date),hours-4);
+  assert.equal(school().remaining26,0);
+  assert.deepEqual(Object.keys(D.state().transferPortal[incoming].offers),[]);
+  assert.throws(()=>D.offerTransfer(incoming,team,open.date,0,40000,0),/unavailable/);
+  assert.throws(()=>D.prepareTransfer(team,outgoing,incoming,'backup',open.date),/unavailable/);
+  const market=D.state();
+  Object.assign(market.transferPortal[primary],{closed:true,to:'minnesota'});
+  localStorage.setItem(D.key,JSON.stringify(market));
   assert(D.advance().ok);
   const pending=D.state();
   assert.equal(pending.transferPortal[outgoing].to,undefined);

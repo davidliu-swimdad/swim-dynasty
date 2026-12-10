@@ -360,7 +360,8 @@ window.Dynasty=(()=>{
  function offerTransfer(key,team,date,amount,fullCost,room){
   const x=load(), portal=x.transferPortal?.[key], year=seasonOf(date);
   if(!portal||portal.to||portal.closed||portal.offers[team]||x.activeSchool!==team||
-    x.date!==date||seasonOf(portal.openedOn)!==year||date>year+'-08-31'||year>=transferEnd(portal))
+    x.date!==date||seasonOf(portal.openedOn)!==year||date>year+'-08-31'||year>=transferEnd(portal)||
+    replacementStatus(x,team,key,year)==='waiting')
    throw Error('Transfer offer unavailable');
   if(!Number.isFinite(amount)||amount<0||!Number.isFinite(fullCost)||fullCost<=0||
     amount>fullCost||!Number.isFinite(room)||amount>Math.max(0,room))throw Error('Transfer offer exceeds budget');
@@ -378,6 +379,62 @@ window.Dynasty=(()=>{
  const transferEnd=p=>p.entryYear+(p.fifthYear?5:4);
  function transferSource(x,p){
   return p.source||Object.values(x.commitments?.[p.from]||{}).find(a=>a.id===p.athleteId);
+ }
+ function transferReplacements(x,team,date){
+  const year=seasonOf(date),club=x.schools[team];
+  const pending=new Map(Object.entries(club?.roleDiscussions||{})
+   .filter(([,cycles])=>cycles[year]?.answer==='accepted').map(([id])=>[team+':'+id+':'+year,id]));
+  for(const [key,portal] of Object.entries(x.transferPortal||{})){
+   if(portal.from===team&&!portal.fifthYear&&seasonOf(portal.openedOn)===year&&(!portal.closed||club?.transferPlans?.[key]))
+    pending.set(key,portal.athleteId);
+  }
+  return Array.from(pending,([outgoing,id])=>{
+   const portal=x.transferPortal?.[outgoing];
+   const status=portal?.to===team?'staying':portal?.to?'ready':'pending';
+   return {outgoing,id,name:club?.athletes?.[id]?.name||portal?.name||id,status,
+    choices:club?.transferPlans?.[outgoing]||{}};
+  });
+ }
+ function replacementStatus(x,team,key,year){
+  const plans=transferReplacements(x,team,year+'-07-13');
+  const plan=plans.find(p=>Object.values(p.choices).includes(key));
+  if(!plan)return null;
+  if(plan.status!=='ready')return 'waiting';
+  const other=Object.values(plan.choices).find(k=>k!==key);
+  const portal=x.transferPortal?.[other], offer=portal?.offers?.[team];
+  if(portal?.to===team||(offer&&offer.accepted===undefined&&!portal.closed))return 'waiting';
+  return 'ready';
+ }
+ function replaceableTransfer(x,team,key){
+  if(!key)return true;
+  const portal=x.transferPortal?.[key];
+  return !portal||portal.to!==team&&(portal.closed||portal.offers[team]?.accepted===false);
+ }
+ function prepareTransfer(team,outgoing,key,slot,date){
+  const x=load(),year=seasonOf(date),p=x.transferPortal?.[key];
+  const plans=transferReplacements(x,team,date);
+  const plan=plans.find(p=>p.outgoing===outgoing);
+  if(x.activeSchool!==team||x.date!==date||date>year+'-08-31'||!plan||plan.status==='staying'||
+     !['primary','backup'].includes(slot)||!replaceableTransfer(x,team,plan.choices[slot])||!p||p.from===team||p.closed||p.to||p.offers[team]||
+     x.commitments?.[team]?.[p.personId]||
+     seasonOf(p.openedOn)!==year||year>=transferEnd(p)||plans.some(p=>Object.values(p.choices).includes(key)))
+   throw Error('Preparation unavailable');
+  const other=plan.choices[slot==='primary'?'backup':'primary'];
+  if(other&&!replaceableTransfer(x,team,other)&&x.transferPortal[other].offers[team])
+   throw Error('Replacement offer already active');
+  const hoursKey='swim-dynasty-coach-hours-v3', before=gameStorage.getItem(hoursKey);
+  try{
+   if(!CoachEnergy.spend(date,2,{split:false,keep:rest(date)?0:CoachEnergy.trainingHours,kind:'research'}))
+    throw Error('Insufficient coaching hours');
+   const saved=(x.schools[team].transferPlans??={});
+   (saved[outgoing]??={})[slot]=key;
+   const contacts=(x.transferContacts??={})[key]??={};
+   contacts[team]={date,count:Math.min(3,(contacts[team]?.count||0)+1)};
+   save(x);
+  }catch(error){
+   if(before===null)gameStorage.removeItem(hoursKey);else gameStorage.setItem(hoursKey,before);
+   throw error;
+  }
  }
  function openSummerPortal(x,date){
   const year=seasonOf(date);
@@ -485,6 +542,8 @@ window.Dynasty=(()=>{
    }
    const targets=open.flatMap(([key,p])=>{
     if(p.offers[t.id]||(t.id!==p.from&&x.commitments?.[t.id]?.[p.personId]))return [];
+    const prepared=replacementStatus(x,t.id,key,year);
+    if(prepared==='waiting')return [];
     const swimmer=x.schools[p.from]?.athletes?.[p.athleteId]||p.source;
     let score=0;
     for(const m of swimmer?.marks||[]){
@@ -494,10 +553,12 @@ window.Dynasty=(()=>{
      score=Math.max(score,(impact?8-faster:0)+(gap?2:0));
     }
     const draw=hash((x.retentionSeed??1)+'|bid|'+key+'|'+t.id)%100;
-    return score&&draw<(score>=5?75:45)?[{key,p,score,draw}]:[];
-   }).sort((a,b)=>b.score-a.score||a.draw-b.draw||a.key.localeCompare(b.key));
-   for(const {p,draw,score} of targets){
+    const priority=prepared==='ready'?(transferReplacements(x,t.id,date).some(plan=>plan.choices.primary===key)?2:1):0;
+    return (priority||score&&draw<(score>=5?75:45))?[{key,p,score,draw,priority}]:[];
+   }).sort((a,b)=>b.priority-a.priority||b.score-a.score||a.draw-b.draw||a.key.localeCompare(b.key));
+   for(const {key,p,draw,score,priority} of targets){
     if(!slots)break;
+    if(priority&&replacementStatus(x,t.id,key,year)!=='ready')continue;
     const fullCost=t.cost?.nonresident||70000;
     const years=Array.from({length:transferEnd(p)-year},(_,i)=>year+i);
     const existing=t.id===p.from&&!p.fifthYear?p.priorAward:0;
@@ -709,5 +770,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {firstTeamSeason,swimmerPriority,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,swimmerPriority,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

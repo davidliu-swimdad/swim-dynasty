@@ -272,14 +272,77 @@ function renderTransfers(world,year,team){
  if(!entries.length)return;
  const section=document.createElement('section');
  section.innerHTML='<h3>'+T('转学名单','Transfer portal')+'</h3>';
+ const plans=Dynasty.transferReplacements(world,team,state.date);
+ if(plans.length&&world.activeSchool===team){
+  const panel=document.createElement('details');
+  panel.dataset.replacementPlans='';
+  panel.innerHTML='<summary>'+T('准备即战力递补','Prepare transfer replacements')+'</summary>';
+  const hint=document.createElement('p');
+  hint.textContent=T('每次联系用 2 小时。原队员去向确认后才可报价。首选和备选仍可接受别校报价。',
+   'Each contact costs two hours. Offers open after the outgoing swimmer’s destination is confirmed. Both targets can still accept other offers.');
+  panel.append(hint);
+  const used=new Set(plans.flatMap(p=>Object.values(p.choices)));
+  const eventTimes={};
+  const club=world.schools[team], members=state.members?.[team]||{};
+  for(const a of Object.values(club?.athletes||{})){
+   const grade=years[a.openingYear],limit=grade===5||members[a.id]?.retention==='retain'?5:4;
+   if(a.departedOn&&a.departedOn<=state.date)continue;
+   if(a.entryDate?!Dynasty.recruitEligible({...a,entryYear:Number(a.entryDate.slice(0,4))},state.date):
+      grade&&grade+year-2026>limit)continue;
+   for(const m of Object.values(best(a.marks)))(eventTimes[m.event]??=[]).push(m.seconds);
+  }
+  function targetLabel(p){
+   const swimmer=world.schools[p.from]?.athletes?.[p.athleteId]||p.source;
+   const marks=Object.values(best(swimmer?.marks)).filter(m=>Ncaa2029.individual.includes(m.event));
+   const ranked=marks.map(m=>({...m,rank:1+(eventTimes[m.event]||[]).filter(time=>time<m.seconds).length}))
+    .sort((a,b)=>a.rank-b.rank||a.event.localeCompare(b.event));
+   const m=ranked[0];
+   return m?p.name+' · '+m.event+' '+fmt(m.seconds)+' · '+T('队内预计第 ','Projected team #')+m.rank:p.name;
+  }
+  for(const plan of plans){
+   const row=document.createElement('div'), title=document.createElement('p');
+   title.textContent=plan.name+' · '+({
+    pending:T('等待去向确认','Departure pending'),ready:T('去向已确认','Departure confirmed'),staying:T('留在本队','Staying')
+   })[plan.status];
+   row.append(title);
+   for(const [slot,label] of [['primary',T('首选','First choice')],['backup',T('备选','Backup')]]){
+    const chosen=world.transferPortal[plan.choices[slot]];
+    if(chosen){
+     const saved=document.createElement('p');
+     saved.textContent=label+' · '+chosen.name+(chosen.to&&chosen.to!==team?' · '+T('已去别处','Chose another destination'):'');
+     row.append(saved);
+     if(!Dynasty.replaceableTransfer(world,team,plan.choices[slot]))continue;
+    }
+    if(plan.status==='staying'||state.date>year+'-08-31')continue;
+    const choices=entries.filter(([key,p])=>!used.has(key)&&p.from!==team&&!p.closed&&!p.to&&!p.offers[team]&&
+     !world.commitments?.[team]?.[p.personId]&&year<p.entryYear+(p.fifthYear?5:4));
+    if(!choices.length)continue;
+    const select=document.createElement('select'), name=document.createElement('label'), button=document.createElement('button');
+    for(const [key,p] of choices)select.add(new Option(targetLabel(p),key));
+    name.append(label+' ',select);button.textContent=T('联系（2 小时）','Contact (2 hours)');
+    button.onclick=()=>{
+     if(!currentTab())return;
+     try{
+      Dynasty.prepareTransfer(team,plan.outgoing,select.value,slot,state.date);
+      render();el('roster').querySelector('[data-replacement-plans]')?.setAttribute('open','');
+      fail('已记录联系。','Contact recorded.');
+     }catch{fail('候选人或工时不可用。','Candidate or coaching hours unavailable.')}
+    };
+    row.append(name,button);
+   }
+   panel.append(row);
+  }
+  section.append(panel);
+ }
  for(const [key,p] of entries){
   const row=document.createElement('p');
   const from=data.schools.find(s=>s.id===p.from)?.name||p.from;
   const destination=p.to==='outside'?T('外校','Outside school'):data.schools.find(s=>s.id===p.to)?.name||p.to;
-  const canOffer=!p.to&&!p.closed&&!p.offers[team]&&state.date<=year+'-08-31';
+  const waiting=Dynasty.replacementStatus(world,team,key,year)==='waiting';
+  const canOffer=!waiting&&!p.to&&!p.closed&&!p.offers[team]&&state.date<=year+'-08-31';
   row.innerHTML=esc(p.name)+' · '+esc(from)+' · '+(p.to?esc([destination,p.arrivalOn].filter(Boolean).join(' · ')):
    p.closed?T('窗口已关闭','Window closed'):p.offers[team]?.accepted===false?T('本校报价已落选，预算已释放','Our offer was declined and funds released'):
-    p.offers[team]?T('本校报价待比较','Our offer is pending'):T('等待转学','Seeking a transfer'));
+    p.offers[team]?T('本校报价待比较','Our offer is pending'):waiting?T('递补暂不能报价','Replacement offer on hold'):T('等待转学','Seeking a transfer'));
   if(canOffer){
    const prices=data.schoolCosts?.[school().name];
    const full=prices?.nonresident||70000;
