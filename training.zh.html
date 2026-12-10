@@ -26,7 +26,7 @@
 <script src="ncaa-2029.js"></script>
 <script src="staff-team.js"></script>
 <script src="coach-energy.js"></script>
-<script src="school-evidence.js"></script><script src="school-office.js"></script><script src="school-watch.js"></script><script src="coach-finance.js"></script><script src="recruit-season-ai.js"></script><script src="dynasty-state.js"></script>
+<script src="school-evidence.js"></script><script src="school-office.js"></script><script src="school-watch.js"></script><script src="coach-finance.js"></script><script src="recruit-season-ai.js"></script><script src="skills.js"></script><script src="dynasty-state.js"></script>
 <script type="module">
 const quick=new URLSearchParams(location.search).get('quick')==='1';
 const gameStorage=quick?sessionStorage:localStorage;
@@ -1092,6 +1092,7 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
   joined.push(recruit.name);
  }
  for(const recruit of enrolled){if(recruit.entryYear>year||names.has(recruit.name.toLowerCase()))continue;const times={};for(const m of recruit.marks||[]){if(!m.event||!m.date||m.date>cutoff||(m.relay&&!m.relayLeadOff)||m.flag||!Number.isFinite(m.seconds)||m.seconds<=0)continue;times[m.event]=Math.min(times[m.event]??Infinity,m.seconds*athleteFactor(recruit.id,trainingCutoff))}if(pack.id===snapshot.id&&dateFor(game.week)>=cutoff){for(const [event,rows] of Object.entries(game.weekly?.[game.week]||{})){const row=rows.find(r=>r.id===recruit.id);if(row&&Number.isFinite(row.total))times[event]=row.total}}swimmers.push({id:recruit.id,name:recruit.name,times});names.add(recruit.name.toLowerCase());joined.push(recruit.name)}
+ for(const swimmer of swimmers)swimmer.skills=world.schools?.[pack.id]?.athletes?.[swimmer.id]?.skills;
  return {team:pack.name,swimmers,departed,joined,unknown};
 }
 function ncaaRelay(swimmers,legs){

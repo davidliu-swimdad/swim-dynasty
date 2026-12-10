@@ -218,7 +218,10 @@
     old.coachHistory.push({id:'vacant:'+source+':'+start,name:'Interim vacancy',ability:{training:75,recruiting:75,management:75},start});
    }
    school.coachHistory??=[];
-   school.coachHistory.push({id:'market:'+key+':'+start,marketKey:key,name:coach.name,ability:coach.ability,experience:coach.experience,start});
+   const previousCoach=candidate.kind==='head'?headAt(source,date):coach;
+   const researchIdentity=candidate.kind==='free'?key:(root.DynastySkills?.identity(source,previousCoach)||
+    previousCoach.researchIdentity||previousCoach.marketKey||source+':'+(previousCoach.sourceId||previousCoach.id.replace(/^promoted:/,'')));
+   school.coachHistory.push({id:'market:'+key+':'+start,marketKey:key,researchIdentity,name:coach.name,ability:coach.ability,experience:coach.experience,start});
    const target=school[startYear]??{year:startYear,school:initialOffer(id,startYear),round:0,history:[]};
    target.marketAppointment={start,previousAppointment:target.marketAppointment,previousContract:priorContract,contract:{...terms,...(target.contract?.cohortYear?{cohortYear:target.contract.cohortYear}:{})}};
    target.replacementSearch=false;target.replacedOn=start;target.status='signed';

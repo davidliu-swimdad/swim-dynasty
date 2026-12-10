@@ -190,7 +190,7 @@ window.Dynasty=(()=>{
   if(date>=season+'-06-15'&&date<=season+'-11-30')return;
   for(const team of Object.values(ai.teams||{})){if(team.id===ai.player)continue;for(const coach of team.coaches||[])if(coach.experience)coach.experience.training=(coach.experience.training||0)+CoachEnergy.trainingHours}
  }
- function advance(){CoachEnergy.refresh?.();const rollbackKeys=['swim-dynasty-coach-hours-v3','swim-dynasty-staff-team-v1',key,'swim-dynasty-school-office-v1','swim-dynasty-recruit-v2'],before=rollbackKeys.map(k=>gameStorage.getItem(k));try{let x=load(),date=x.date,off=rest(date),recruitState=null;enroll(x,date);if(!off&&!(CoachEnergy.spendGroup?CoachEnergy.spendGroup(date,CoachEnergy.trainingHours):CoachEnergy.spend(date,16,{split:true})))return {ok:false,date};try{recruitState=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'null')}catch{}if(x.recruitAI){if(!window.RecruitSeasonAI)throw Error('Recruiting AI unavailable');startNextRecruitClass(x,date,recruitState);refreshRecruitBudgets(x.recruitAI,date);refreshAIStaff(x.recruitAI,date);gainOpponentTrainingExperience(x.recruitAI,date);window.RecruitSeasonAI.step(x,date,recruitState)}for(const id of [...schoolIds,...(x.schools.demo?['demo']:[])]){let team=x.schools[id]??={trained:[],rested:[]};team.calendar??=[];if(!team.calendar.some(w=>w.date===date))team.calendar.push({date,rest:off});if(summer(date)){let list=off?team.rested:team.trained;if(!list.includes(date))list.push(date)}const quality=window.AssistantTeam?.trainingFactor?.(id,date)||1;for(const a of Object.values(team.athletes||{}))if(eligible(a,date,recruitState?.members?.[id]?.[a.id]))step(a,date,off,quality)}let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+6);cancelVisits(x,d.toISOString().slice(0,10),(id,v)=>{
+ function advance(){CoachEnergy.refresh?.();const rollbackKeys=['swim-dynasty-coach-hours-v3','swim-dynasty-staff-team-v1',key,'swim-dynasty-school-office-v1','swim-dynasty-recruit-v2'],before=rollbackKeys.map(k=>gameStorage.getItem(k));try{let x=load(),date=x.date,off=rest(date),recruitState=null;enroll(x,date);if(!off&&!(CoachEnergy.spendGroup?CoachEnergy.spendGroup(date,CoachEnergy.trainingHours):CoachEnergy.spend(date,16,{split:true})))return {ok:false,date};try{recruitState=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'null')}catch{}if(x.recruitAI){if(!window.RecruitSeasonAI)throw Error('Recruiting AI unavailable');startNextRecruitClass(x,date,recruitState);refreshRecruitBudgets(x.recruitAI,date);refreshAIStaff(x.recruitAI,date);gainOpponentTrainingExperience(x.recruitAI,date);window.RecruitSeasonAI.step(x,date,recruitState)}for(const id of [...schoolIds,...(x.schools.demo?['demo']:[])]){let team=x.schools[id]??={trained:[],rested:[]};team.calendar??=[];if(!team.calendar.some(w=>w.date===date))team.calendar.push({date,rest:off});if(summer(date)){let list=off?team.rested:team.trained;if(!list.includes(date))list.push(date)}const quality=window.AssistantTeam?.trainingFactor?.(id,date)||1;for(const a of Object.values(team.athletes||{}))if(eligible(a,date,recruitState?.members?.[id]?.[a.id]))step(a,date,off,quality);if(!off)settleSkills(x,id,date,recruitState)}let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+6);cancelVisits(x,d.toISOString().slice(0,10),(id,v)=>{
   const decision=x.recruitAI?.decisions?.[id];
   return Object.entries(x.commitments||{}).some(([team,people])=>team!==v.school&&people[id])
    ||(decision&&decision!=='committed'&&decision!==v.school);
@@ -199,5 +199,49 @@ window.Dynasty=(()=>{
  function summerWeeks(id,before){let team=load().schools[id];return (team?.trained||[]).filter(d=>!before||d<before).length}
  function factor(id,before){return Math.max(.97,1-.0002*summerWeeks(id,before))}
  function athleteFactor(id,athlete,before){let a=load().schools[id]?.athletes?.[athlete];if(!a)return 1;return Math.max(.97,1-a.history.filter(h=>!before||h.date<before).reduce((sum,h)=>sum+h.delta,0))}
- return {state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ function skillStaff(id,date){
+  const head=window.SchoolOffice?.headAt(id,date)||{id:'player'};
+  return [{...head,worker:'head'},...(window.AssistantTeam?.active(id,date)||[]).filter(c=>c.id!==head.sourceId).map(c=>({...c,worker:c.id}))];
+ }
+ function planSkills(id,date,coach,domain,hours,athlete,supervised=false){
+  const x=load(), S=window.DynastySkills;
+  const staff=skillStaff(id,date),worker=staff.find(c=>c.worker===coach), swimmer=x.schools[id]?.athletes?.[athlete];
+  if((x.activeSchool||'demo')!==id||x.date!==date||!S.domains.includes(domain)||!worker||
+     !Number.isInteger(hours)||hours<0||hours>8||(athlete&&(!swimmer||!eligible(swimmer,date,null)))||(!hours&&!athlete))throw Error('Invalid skill plan');
+  const hoursKey='swim-dynasty-coach-hours-v3', prior=gameStorage.getItem(hoursKey);
+  const notes=x.schools[id]?.researchNotes;
+  if(hours&&(notes?.[domain]||0)<hours)throw Error('Complete specialty practice before reviewing it');
+  if(hours&&(rest(date)||!CoachEnergy.spend(date,hours,{worker:coach,keep:CoachEnergy.trainingHours,kind:'research',split:false})))throw Error('Insufficient research hours');
+  if(hours&&supervised&&coach!=='head'&&!CoachEnergy.spend(date,1,{worker:'head',keep:CoachEnergy.trainingHours,kind:'research'})){
+   if(prior===null)gameStorage.removeItem(hoursKey);else gameStorage.setItem(hoursKey,prior);
+   throw Error('Insufficient supervision hours');
+  }
+  if(hours){
+   notes[domain]-=hours;
+   const limits={Free:50,Back:54,Breast:61,Fly:54};
+   const specialists=Object.values(x.schools[id]?.athletes||{}).filter(a=>eligible(a,date,null)&&((a.skills?.[domain]||0)>=25||(a.marks||[]).some(m=>m.event==='100 '+domain&&m.seconds<limits[domain]))).length;
+   S.research(x,S.identity(id,worker),S.identity(id,staff[0]),domain,hours,specialists,supervised);
+  }
+  if(swimmer)swimmer.skillFocus=domain;
+  try{save(x)}catch(e){if(prior===null)gameStorage.removeItem(hoursKey);else gameStorage.setItem(hoursKey,prior);throw e}
+ }
+ function settleSkills(x,id,date,recruitState){
+  const S=window.DynastySkills;if(!S)return;
+  const athletes=Object.values(x.schools[id]?.athletes||{}).filter(a=>a.skillFocus&&eligible(a,date,recruitState?.members?.[id]?.[a.id]));
+  if(!athletes.length)return;
+  const staff=skillStaff(id,date).map(c=>S.identity(id,c));
+  const practiced=new Set();
+  for(const a of athletes){
+   const week=a.history.at(-1);
+   if(week?.date!==date||week.skillPractice)continue;
+   S.practice(a,a.skillFocus,S.knowledge(x,staff,a.skillFocus));
+   week.delta*=.95;
+   week.fatigue=a.fatigue;
+   week.skillPractice=true;
+   practiced.add(a.skillFocus);
+  }
+  const notes=x.schools[id].researchNotes??={};
+  for(const domain of practiced)notes[domain]=Math.min(16,(notes[domain]||0)+4);
+ }
+ return {skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

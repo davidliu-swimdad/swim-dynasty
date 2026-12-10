@@ -29,5 +29,24 @@
  function updateStaff(action,update){const prior=localStorage.getItem(AssistantTeam.key);const result=action();if(!update(result)){if(prior===null)localStorage.removeItem(AssistantTeam.key);else localStorage.setItem(AssistantTeam.key,prior);throw Error(T('无法更新访校安排。','Unable to update visits.'))}return result}
  el('content').onchange=e=>{if(e.target.dataset.assign){try{assertCurrent();AssistantTeam.assign(team,e.target.dataset.assign,e.target.value);draw(T('工作重点已保存。','Assignment saved.'))}catch(err){draw(err.message)}}};
  el('content').onclick=e=>{const b=e.target.closest('button');if(!b)return;try{assertCurrent();if(b.dataset.hire!==undefined){updateStaff(()=>AssistantTeam.hire(team,date,minBudget(),Number(b.dataset.hire)),hired=>CoachEnergy.updateUpcomingStaff(hired.id,hired.start,true));draw(T('助教下周加入。','Assistant joins next week.'))}else if(b.dataset.terms){const id=b.dataset.terms,title=el('content').querySelector('[data-title="'+CSS.escape(id)+'"]').value,pay=Number(el('content').querySelector('[data-salary="'+CSS.escape(id)+'"]').value);AssistantTeam.setTerms(team,id,date,title,pay,minBudget());draw(T('职级和工资下周生效。','Title and salary take effect next week.'))}else if(b.dataset.fire){updateStaff(()=>AssistantTeam.fire(team,b.dataset.fire,date),end=>CoachEnergy.updateUpcomingStaff(b.dataset.fire,end,false));draw(T('助教下周离队。','Assistant leaves next week.'))}}catch(err){draw(err.message)}};
+ const panel=document.createElement('section');
+ panel.className='panel';
+ el('content').after(panel);
+ const labels=[T('出发','Start'),T('转身','Turn'),T('海豚腿','Dolphin kick'),T('自由泳','Freestyle'),T('仰泳','Backstroke'),T('蛙泳','Breaststroke'),T('蝶泳','Butterfly'),T('接力交接','Relay exchange')];
+ function drawSkills(){
+  const w=Dynasty.state(), S=window.DynastySkills, staff=Dynasty.skillStaff(team,date);
+  const athletes=Object.values(w.schools[team]?.athletes||{});
+  const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
+  panel.innerHTML='<h2>'+T('研究与特技','Research and skills')+'</h2><form id="skill-plan"><label>'+T('教练','Coach')+' <select name="coach">'+staff.map(c=>option(c.worker,c.name+' · '+T('研究','Research')+' '+S.ability(w.research?.[S.identity(team,c)]).toFixed(1))).join('')+'</select></label> <label>'+T('领域','Domain')+' <select name="domain">'+S.domains.map((d,i)=>option(d,labels[i])).join('')+'</select></label> <label>'+T('总结工时','Review hours')+' <input name="hours" type="number" min="0" max="8" value="0" required></label> <label>'+T('专项培养','Skill practice')+' <select name="athlete">'+option('',T('不改变队员计划','Leave practice unchanged'))+athletes.map(a=>option(a.id,a.name)).join('')+'</select></label> <label><input type="checkbox" name="supervised"> '+T('主教练参与（1 小时）','Head coach participates (1 hour)')+'</label> <button>'+T('应用','Apply')+'</button></form><p>'+T('先安排培养并推进一周，再用工时总结该专项的训练记录。','Schedule practice and advance a week, then spend hours reviewing that specialty’s practice notes.')+'</p><ul>'+
+   S.domains.map((d,i)=>'<li>'+labels[i]+' · '+T('团队经验','Team knowledge')+' '+S.knowledge(w,staff.map(c=>S.identity(team,c)),d).toFixed(1)+' / 100 · '+T('可总结','Review available')+' '+(w.schools[team]?.researchNotes?.[d]||0)+' h</li>').join('')+'</ul>'+
+   athletes.filter(a=>a.skills||a.skillFocus).map(a=>'<p>'+esc(a.name)+' · '+(a.skillFocus?labels[S.domains.indexOf(a.skillFocus)]+' · ':'')+Object.entries(a.skills||{}).map(([d,v])=>labels[S.domains.indexOf(d)]+' '+v.toFixed(1)).join(' / ')+'</p>').join('');
+  el('skill-plan').onsubmit=e=>{
+   e.preventDefault();
+   const form=new FormData(e.currentTarget);
+   try{assertCurrent();Dynasty.planSkills(team,date,form.get('coach'),form.get('domain'),Number(form.get('hours')),form.get('athlete'),form.has('supervised'));drawSkills();draw(T('研究与培养已保存。','Research and practice saved.'))}catch{el('status').textContent=T('无法保存计划。请检查赛历、工时及队员资格。','Unable to save the plan. Check the calendar, hours and swimmer eligibility.')}
+  };
+ }
+ if(team==='demo')Dynasty.register(demo);
  draw();
+ drawSkills();
 })();
