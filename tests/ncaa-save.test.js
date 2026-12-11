@@ -11,4 +11,9 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  const event={target:{closest:()=>({hasAttribute:n=>n==='data-ncaa-settle'})}};
  const action=box.onclick(event);assert.equal(updates,0,'do not display success before save');resolveSave(true);await action;assert.equal(updates,1);assert.equal(game.ncaa2029.result,outcome);
  delete game.ncaa2029.result;const failed=box.onclick(event);resolveSave(false);await failed;assert.equal(updates,1);assert.equal(loyaltyWrites,1);assert.equal(game.ncaa2029.result,undefined,'failed write does not pretend result persisted');assert(message);
+ ctx.Ncaa2029.settle=()=>{throw Error('championship roster limit')};
+ await box.onclick(event);
+ assert.match(message,lang==='zh'?/18 人.*重新保存排阵/:/more than 18 swimmers.*save the lineup again/);
+ assert(!message.includes('championship roster limit'));
+ 
  }console.log('PASS championship settlement waits for a successful save in both languages')})().catch(e=>{console.error(e);process.exitCode=1});
