@@ -14,14 +14,14 @@
  function draw(message=''){let c=SchoolOffice.opening(team,year);const w=Dynasty.state(),m=SchoolOffice.metrics(school,w,recruitState,date),relay=SchoolEvidence.relayMetrics(school,w,recruitState,date,c.contract?.cohortYear||c.school?.cohortYear||2028),trust=SchoolOffice.trust(team,date,w),projection=SchoolEvidence.projection(data?.schools||[],w,recruitState,date,team,trainingByTeam);if(c.contract){SchoolOffice.observe(team,date,{metrics:m,relay,trust,projection});c=SchoolOffice.opening(team,year)}const p=SchoolOffice.contractAt(team,date)||c.school,prev=SchoolOffice.get(team,year-1),futureModeled=!!(m?.modeled||p.cohortYear);el('status').textContent=message;const basis=SchoolOffice.budgetBasis(team,year);const goal=T('NCAA 名次目标','NCAA rank target'),comm=T('承诺人数目标','Commitment target'),cont=T('阵容延续目标','Roster continuity target');
  const head=SchoolOffice.headAt(team,date);let h='<p>'+T('现任主教练','Current head coach')+': '+escape(head.id==='player'?T('你（玩家）','You (player)'):head.name)+'</p><p>'+escape(school.name)+' · '+escape(date)+' · '+T('赛季','Season')+' '+year+'–'+(year+1)+'</p><p>'+T('主教练工资由学校另付；球队预算支付助教、奖学金、设备及差旅。每轮报价占用主教练 2 小时。','The school pays head-coach salary separately. The team budget covers assistants, scholarships, equipment and travel. Each proposal uses two head-coach hours.')+'</p><p>'+T('协议状态','Agreement status')+': '+escape(c.status==='signed'?T('已签约','Signed'):c.status==='interim'?T('临时妥协，学校招聘中','Interim; school seeking replacement'):T('谈判中','Negotiating'))+' · '+T('轮次','Rounds')+' '+c.round+'</p>';
  h+='<p>'+T('排名预算基准','Ranking budget baseline')+' $'+basis.budget.toLocaleString('en-US')+' · '+(basis.source==='championship'?T('锦标赛名次','Championship rank'):basis.source==='simulated-trials'?T('赛季自测模拟排名','Season simulated-trial rank'):basis.source==='opening-estimate'?T('开档模拟排名','Opening simulated rank'):T('排名未知','Rank unavailable'))+(basis.rank?' #'+basis.rank:'')+'</p>';
- if(c.rankBasis?.source==='roster-projection')h+='<p>'+T('下季阵容模拟名次','Projected finish with next season’s roster')+' #'+c.rankBasis.expected+'</p>';
- else if(c.rankBasis?.positions.length){
-  h+='<p>'+T('最近已结算 NCAA 名次','Recent settled NCAA finishes')+' · '+
-   escape(c.rankBasis.positions.map(item=>(item.year+1)+' #'+item.rank).join(' · '))+' · '+
-   T('预计名次','Expected finish')+' #'+c.rankBasis.expected+' · '+T('校方目标','School target')+' #'+c.school.rank+
-   (c.contract?' · '+T('签署目标','Signed target')+' #'+c.contract.rank:'')+
-   (c.rankBasis.rosterLoss?' · '+T('阵容损失例外','Roster-loss adjustment'):'')+'</p>';
- }
+ const rankBasis=c.rankBasis;
+ if(rankBasis?.positions.length)h+='<p>'+T('最近已结算 NCAA 名次','Recent settled NCAA finishes')+' · '+
+  escape(rankBasis.positions.map(item=>(item.year+1)+' #'+item.rank).join(' · '))+'</p>';
+ if(rankBasis?.source==='roster-projection'||rankBasis?.positions.length)h+='<p>'+
+  (rankBasis.source==='roster-projection'?T('下季阵容模拟名次','Projected finish with next season’s roster'):T('预计名次','Expected finish'))+
+  ' #'+rankBasis.expected+' · '+T('校方目标','School target')+' #'+c.school.rank+
+  (c.contract?' · '+T('签署目标','Signed target')+' #'+c.contract.rank:'')+
+  (rankBasis.source!=='roster-projection'&&rankBasis.rosterLoss?' · '+T('阵容损失例外','Roster-loss adjustment'):'')+'</p>';
  if(c.status==='negotiating'){const last=c.history?.at(-1)?.offer,draft=last||p;
  const salaryLabel=T('主教练年薪','Head salary'),budgetLabel=T('球队年度预算','Annual team budget');
  const terms=v=>salaryLabel+' '+money(v.salary)+' · '+budgetLabel+' '+money(v.budget)+' · '+goal+' '+v.rank+(year>=2028&&!futureModeled?' · '+T('后续届别目标待建模','Future-class targets pending'):' · '+comm+' '+v.commitments+' · '+cont+' '+v.continuity+'%');
