@@ -62,6 +62,11 @@ window.CoachFinance=(()=>{
   if(evidence?.status==='verified-resident'&&evidence.source&&costs.state&&evidence.state===costs.state&&costs.resident>0)return 'resident';
   return 'nonresident';
  }
+ function fixedRecruitAid(recruit,costs={}){
+  const full=(recruit.locationState&&recruit.locationState===costs.state?costs.resident:costs.nonresident)||70000;
+  const rank=recruit.ranking2027||10000;
+  return full*(rank<=50?1:rank<=150?.75:rank<=500?.5:.25);
+ }
  function rosterAid(school,costs={}){
   const members=school.roster.filter(a=>a.discipline==='swimming'),marks=new Map(),points=new Map();
   for(const r of school.history||[]){
@@ -102,5 +107,5 @@ window.CoachFinance=(()=>{
  function summary(team,date,count,aid=0,reserved=0,extra=0){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(count)||count<0||[aid,reserved,extra].some(n=>!Number.isFinite(n)||n<0))throw Error('Invalid budget input');const y=period(date),recorded=load()[teamKey(team)]?.[y]||{},expenses={...recorded,equipment:(recorded.equipment||0)+annualEquipment,travel:(recorded.travel||0)+annualTeamTravel,visits:(recorded.visits||0)+automaticVisits(team,y)},payroll=window.AssistantTeam?.annualPayroll(team,y)??count*salary,spent=Object.values(expenses).reduce((s,n)=>s+n,0),annualBudget=window.SchoolOffice?.budget(team,y,date)??budget,adjustedAid=Math.max(0,aid+baselineTransferAid(cachedState,teamKey(team),y)),remaining=annualBudget+extra-payroll-adjustedAid-reserved-spent;return {year:y,budget:annualBudget,extra,assistants:count,payroll,expense:payroll,aid:adjustedAid,reserved,expenses,spent,remaining}}
  function spend(team,date,category,amount,count=0,aid=0,reserved=0,extra=0){if(!['recruiting','travel','equipment','visits','athleteSupport','teamBuilding'].includes(category)||!Number.isFinite(amount)||amount<=0)return false;const b=summary(team,date,count,aid,reserved,extra);if(b.remaining<amount)return false;let x=load(),id=teamKey(team),y=period(date);x[id]??={};x[id][y]??={};x[id][y][category]=(x[id][y][category]||0)+amount;gameStorage.setItem(key,JSON.stringify(x));return true}
  function settle(team,date,count){return summary(team,date,count)}
- return {baselineTransferAid,annualRecruitAid,offerOpen,scholarshipReserve,rosterAid,rosterAidAmount,classBuffer,salaryRoom,summary,spend,settle,period,budget,salary,annualEquipment,annualTeamTravel,key};
+ return {fixedRecruitAid,baselineTransferAid,annualRecruitAid,offerOpen,scholarshipReserve,rosterAid,rosterAidAmount,classBuffer,salaryRoom,summary,spend,settle,period,budget,salary,annualEquipment,annualTeamTravel,key};
 })();

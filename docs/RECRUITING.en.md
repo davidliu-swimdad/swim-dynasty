@@ -6,6 +6,12 @@ Each swimmer has one simulated priority: race opportunities, aid and academic st
 
 An agreement to seek a transfer is private until summer portal processing. The original roster spot and aid stay reserved until the destination is settled. Same-school annual aid renewals retain their previous award floor. A lower offer is possible during the open portal, and the receiving team honors the accepted amount for the full first season.
 
+### Automatic reviews for imported swimmers
+
+Opening-roster swimmers with known eligibility and the fixed 2027 intake use the same January intent and summer transfer review as simulated recruits. The existing loyalty penalties and decision probabilities apply. Graduation and fifth-year handling retain their own rules. Listing keeps the original roster place and scholarship reserved. A confirmed departure releases the annual award on the same schedule as other transfers, using the team's recorded opening award or the bundle's estimated 2027 award.
+
+In the five-seed replay through September 10, 2029, the groups missing both championships in the same season numbered 58 at Virginia, 81 at Michigan and 54 at Minnesota. Their respective portal counts were 18, 20 and 9, all confirmed moves. Across the full rosters, confirmed transfers out rose from 4 to 38, 4 to 41, and 5 to 41, respectively. These are totals over three summers and five seeds per school.
+
 ### Championship entries and school evaluations
 
 Each school’s projection uses its own dated marks, training history and matching trial results. Trials do not rescale opponents. The NCAA simulation uses the fastest 32 observed marks in each individual event of the simulated field as its cutoff, including ties at the cutoff. A school can enter at most 18 swimmers across individual events and relays. The conference simulation accepts the team’s four fastest eligible swimmers per individual event and at most 22 swimmers across the meet. Both use at most three individual events per swimmer. A relay needs four distinct athletes, and a relay-only swimmer uses a roster spot. These are game settings for the modeled field. Conference meet imports can scratch entries and entire relays. Each meet applies the five-point no-appearance loyalty penalty once.

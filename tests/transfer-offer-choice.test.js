@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const context={localStorage:{getItem:()=>null}};
 context.window=context;
 const source=fs.readFileSync('dynasty-state.js','utf8')
- .replace('return {requestTransferWait,','return {rankTransferOffers,transferOpportunity,requestTransferWait,');
+ .replace('return {registerTransferFunding,','return {rankTransferOffers,transferOpportunity,registerTransferFunding,');
 vm.runInNewContext(source,context);
 const {rankTransferOffers,transferOpportunity}=context.Dynasty;
 

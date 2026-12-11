@@ -11,7 +11,7 @@
  const grades={'Fr.':1,Freshman:1,'1st Year':1,'So.':2,Sophomore:2,'2nd Year':2,'R-So.':2,'Jr.':3,Junior:3,'3rd Year':3,'Sr.':4,Senior:4,'4th Year':4,'Gr.':5,'Fifth Year':5,'5th Year':5};
  let state={};const costs=data?.schoolCosts?.[s.name]||{nonresident:70000};function refreshRecruitState(){try{state=JSON.parse(localStorage.getItem('swim-dynasty-recruit-v2')||'{}')}catch{state={}}}
  const estimates=CoachFinance.rosterAid(s,costs);
- function aid(year){let existing=s.roster.filter(a=>a.discipline==='swimming').reduce((sum,a)=>{const grade=grades[a.year];if(!grade)return sum;const info=state.members?.[team]?.[a.id]||{},max=grade===5||info.retention==='retain'?5:4;return sum+(grade+year-2026<=max?CoachFinance.rosterAidAmount(estimates[a.id],info):0)},0);const incoming=year>=2027&&year<=2030?(s.recruits2027||[]).reduce((sum,a)=>{const full=(a.locationState&&a.locationState===costs.state?costs.resident:costs.nonresident)||70000,rank=a.ranking2027||10000;return sum+full*(rank<=50?1:rank<=150?.75:rank<=500?.5:.25)},0):0;return existing+incoming}
+ function aid(year){let existing=s.roster.filter(a=>a.discipline==='swimming').reduce((sum,a)=>{const grade=grades[a.year];if(!grade)return sum;const info=state.members?.[team]?.[a.id]||{},max=grade===5||info.retention==='retain'?5:4;return sum+(grade+year-2026<=max?CoachFinance.rosterAidAmount(estimates[a.id],info):0)},0);const incoming=year>=2027&&year<=2030?(s.recruits2027||[]).reduce((sum,a)=>sum+CoachFinance.fixedRecruitAid(a,costs),0):0;return existing+incoming}
  function budgetAt(year,day,w){
   const reserved=CoachFinance.scholarshipReserve(team,year,state,w),extra=CoachFinance.classBuffer(team,year,state);
   return CoachFinance.summary(team,day,CoachEnergy.assistantCount(),aid(year),reserved,extra);

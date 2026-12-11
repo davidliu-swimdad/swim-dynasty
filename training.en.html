@@ -1068,7 +1068,13 @@ el('meetBody').onclick=e=>{
 const packFiles=[];
 let rejectedPacks=[];
 try{const catalog=await seasonStore('get',null,'swim-dynasty-pack-catalog-v1')??JSON.parse(sessionStorage.getItem('swim-dynasty-pack-catalog')||'[]');if(Array.isArray(catalog))packFiles.push(...catalog)}catch{}
-if(!quick){const world=Dynasty.state();for(const item of packFiles)if(item.member==='season.json'&&!world.schools?.[item.pack.id]?.baselineVersion)Dynasty.register(item.pack)}
+if(!quick){
+ const world=Dynasty.state(),schools=packFiles.filter(item=>item.member==='season.json');
+ if(schools.some(item=>!world.schools?.[item.pack.id]?.bundleTransferFunding)){
+  for(const {pack} of schools)if(!world.schools?.[pack.id]?.baselineAwards)Dynasty.register(pack);
+  try{const recruiting=await BundleImport.loadRecruiting();if(recruiting)Dynasty.registerTransferFunding(recruiting)}catch{}
+ }
+}
 // The archive can contain later results. Recompute the opening baseline from
 // dated history every time a season is opened at a chosen start date.
 function seasonForStart(pack, startDate){
@@ -1221,7 +1227,7 @@ function renderPacks(){
 
 }
 el('packFolder').onchange=async e=>{await scanPacks(e.target.files);e.target.value=''};
-el('completeBundle').onchange=async e=>{const status=el('bundleStatus');try{let file=e.target.files[0];if(!file)return;status.textContent="Reading and verifying bundle…";let bundle=await BundleImport.read(file);for(const x of bundle.schools)validateSeason(x.pack);status.textContent="Saving recruiting data…";await BundleImport.saveRecruiting(bundle.recruiting);status.textContent="Saving school data…";for(const x of bundle.schools)Dynasty.register(x.pack);packFiles.splice(0,packFiles.length,...bundle.schools);await seasonStore('put',packFiles,'swim-dynasty-pack-catalog-v1');rejectedPacks=[];renderPacks();status.textContent="Complete bundle imported: 16 schools and recruiting data."}catch(err){status.textContent="Import failed: "+err.message;alert(status.textContent)}finally{e.target.value=''}};
+el('completeBundle').onchange=async e=>{const status=el('bundleStatus');try{let file=e.target.files[0];if(!file)return;status.textContent="Reading and verifying bundle…";let bundle=await BundleImport.read(file);for(const x of bundle.schools)validateSeason(x.pack);status.textContent="Saving recruiting data…";await BundleImport.saveRecruiting(bundle.recruiting);status.textContent="Saving school data…";for(const x of bundle.schools)Dynasty.register(x.pack);Dynasty.registerTransferFunding(bundle.recruiting);packFiles.splice(0,packFiles.length,...bundle.schools);await seasonStore('put',packFiles,'swim-dynasty-pack-catalog-v1');rejectedPacks=[];renderPacks();status.textContent="Complete bundle imported: 16 schools and recruiting data."}catch(err){status.textContent="Import failed: "+err.message;alert(status.textContent)}finally{e.target.value=''}};
 el('packList').onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{

@@ -220,3 +220,37 @@ for(const manual of [false,true])test('same-week comparison waits for a confirme
  while(D.state().date<'2029-09-10')assert(D.advance().ok);
  assert(D.state().schools[team].athletes.replacement);
 });
+
+for(const fixed of [false,true])test((fixed?'fixed 2027 entrant':'opening roster swimmer')+' receives automatic review with baseline aid held through listing',()=>{
+ const id=fixed?'fixed-2027':'p';
+ let checked=false;
+ for(let seed=1;seed<=100&&!checked;seed++){
+  const {D,team,CoachFinance:F,localStorage}=setup(seed);
+  D.syncDate('2029-07-09');
+  const w=D.state(),athlete=w.schools[team].athletes.p;
+  athlete.loyalty=60;
+  athlete.id=id;
+  if(fixed){delete athlete.openingYear;athlete.entryDate='2027-09-01';delete w.schools[team].athletes.p;w.schools[team].athletes[id]=athlete}
+  localStorage.setItem(D.key,JSON.stringify(w));
+  const school={id:team,name:'Virginia',roster:fixed?[]:[{id,name:'P',discipline:'swimming'}],history:[],
+   recruits2027:fixed?[{id:'2027',name:'P',ranking2027:100}]:[]};
+  const costs={nonresident:80000};
+  D.registerTransferFunding({schools:[school],schoolCosts:{Virginia:costs}});
+  const award=fixed?60000:20000;
+  const aid=()=>F.summary(team,'2029-07-16',0,award).aid,key=team+':'+id+':2029';
+  assert(D.advance().ok);
+  const open=D.state(),p=open.transferPortal?.[key];
+  assert(open.schools[team].athletes[id].retentionReviews[2029]);
+  if(!p)continue;
+  assert.equal(p.priorAward,award);
+  assert.equal(aid(),award);
+  assert.equal(open.schools[team].athletes[id].departedOn,undefined);
+  D.syncDate('2029-08-27');assert(D.advance().ok);
+  const settled=D.state();
+  assert.equal(settled.transferPortal[key].to,'outside');
+  assert.equal(settled.schools[team].athletes[id].departedOn,'2029-09-01');
+  assert.equal(aid(),0);
+  checked=true;
+ }
+ assert(checked);
+});

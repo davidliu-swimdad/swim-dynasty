@@ -26,6 +26,32 @@
   }
   if(schools.length!==16||!recruiting)throw Error('Incomplete bundle');return {schools,recruiting};
  }
- async function saveRecruiting(value){let db=await new Promise((resolve,reject)=>{let q=indexedDB.open('swim-dynasty-recruit-data',1);q.onupgradeneeded=()=>q.result.createObjectStore('data');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});try{await new Promise((resolve,reject)=>{let tx=db.transaction('data','readwrite');tx.objectStore('data').put(value,'swim-dynasty-recruit-data-v2');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}finally{db.close()}}
- root.BundleImport={read,saveRecruiting};if(typeof module!=='undefined')module.exports=root.BundleImport;
+ async function recruitingDatabase(){
+  return new Promise((resolve,reject)=>{
+   const q=indexedDB.open('swim-dynasty-recruit-data',1);
+   q.onupgradeneeded=()=>q.result.createObjectStore('data');
+   q.onsuccess=()=>resolve(q.result);
+   q.onerror=()=>reject(q.error);
+  });
+ }
+ async function loadRecruiting(){
+  const db=await recruitingDatabase();
+  try{
+   return await new Promise((resolve,reject)=>{
+    const q=db.transaction('data').objectStore('data').get('swim-dynasty-recruit-data-v2');
+    q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+   });
+  }finally{db.close()}
+ }
+ async function saveRecruiting(value){
+  const db=await recruitingDatabase();
+  try{
+   await new Promise((resolve,reject)=>{
+    const tx=db.transaction('data','readwrite');
+    tx.objectStore('data').put(value,'swim-dynasty-recruit-data-v2');
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+   });
+  }finally{db.close()}
+ }
+ root.BundleImport={read,loadRecruiting,saveRecruiting};if(typeof module!=='undefined')module.exports=root.BundleImport;
 })(typeof window==='undefined'?globalThis:window);
