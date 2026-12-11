@@ -792,7 +792,7 @@ function renderMeet(){
   const sim=m.settled[e.id].filter(r=>(r.round??1)===meetRound),actual=b.results[e.id].filter(r=>(r.round??1)===meetRound);
   if(roundsFor(e)>1)html+='<div class="row">'+[1,2,3,4].map(n=>'<button data-round="'+n+'" aria-pressed="'+(n===meetRound)+'"># '+n+' Round</button>').join('')+'</div>';
   if(!sim.length)html+='<p>Team did not advance to this round. </p>';
-  html+='<h4>Your simulated results</h4><small>Splits are estimates. The first relay leg uses a flat start and later legs use estimated exchanges; Skins  accumulates event and round load. Opponents use first-round reference times. </small>';
+  html+='<h4 data-meet-results tabindex="-1">Your simulated results</h4><small>Splits are estimates. The first relay leg uses a flat start and later legs use estimated exchanges; Skins  accumulates event and round load. Opponents use first-round reference times. </small>';
   html+=table(['Simulated place','Lineup','Simulated time','Form effect','Exchange / Between-round adjustment','per  '+esc(e.unit)+' Splits'],sim.map(r=>[r.place??'—',esc(r.name)+(r.legs?'<br><small>'+r.legs.map(l=>esc(names[l.id])).join(' → ')+'</small>':''),csText(r.timeCs)+((r.estimate||r.legs?.some(l=>l.estimate))?' <small>Includes converted times</small>':''),'+'+(r.legs?r.legs.reduce((sum,l)=>sum+(l.formPenalty||0),0):(r.formPenalty||0)).toFixed(2)+'  s',r.legs?.some(l=>l.exchangeCs!==undefined)||r.acuteCs!==undefined?'Exchange −'+((r.legs?.reduce((sum,l)=>sum+(l.exchangeCs||0),0)??0)/100).toFixed(2)+' / Load '+signed((r.acuteCs??0)/100)+'  s':'—',splitText(r.splitsCs)]));
   html+='<h4>'+(isDemo?'Fictional reference results':'Official results')+'</h4>'+table(['Place','Swimmer / Team',isDemo?'Reference time':'Official time','per  '+esc(e.unit)+' Splits','Reaction time'],actual.map(r=>[
    r.place??'—',esc(r.name)+' · '+esc(r.team)+(r.legs?'<br><small>'+r.legs.map(l=>esc(l.name)).join(' → ')+'</small>':''),(r.status&&r.status!=='OK'?esc(r.status):csText(r.timeCs)),splitText(r.splitsCs),
@@ -1025,18 +1025,21 @@ function autoLineups(m, balanceBoth=false){
 }
 el('meetBody').onclick=e=>{
  const b=e.target.closest('button'),m=meetState();if(!b||!m)return;
- if(b.dataset.meetEvent){meetEvent=b.dataset.meetEvent;meetSlot=0;meetRound=1;renderMeet();return}
- if(b.dataset.round){meetRound=Number(b.dataset.round);renderMeet();return}
+ // Keyboard and assistive clicks need a destination when renderMeet replaces the controls.
+ const focusAfter=selector=>{if(e.detail===0)el('meetBody').querySelector(selector)?.focus()};
+ if(b.dataset.meetEvent){meetEvent=b.dataset.meetEvent;meetSlot=0;meetRound=1;renderMeet();focusAfter('[data-meet-event][aria-pressed="true"]');return}
+ if(b.dataset.round){meetRound=Number(b.dataset.round);renderMeet();focusAfter('[data-round][aria-pressed="true"]');return}
  if(m.settled)return;
  if(b.hasAttribute('data-auto-lineup')){
   if(Object.values(m.lineups).some(p=>p.length)&&!confirm('Use  AI  to replace the current lineup?'))return;
   try{m.lineups=autoLineups(m,b.dataset.autoLineup==='balanced');update('All events are assigned. You can still adjust the lineup. ')}
   catch(err){notify(err.message)}
+  focusAfter(b.dataset.autoLineup==='balanced'?'[data-auto-lineup="balanced"]':'[data-auto-lineup=""]');
   return;
  }
  const event=m.bundle.events.find(item=>item.id===meetEvent);
- if(b.dataset.slot!==undefined){meetSlot=Number(b.dataset.slot);renderMeet();return}
- if(b.hasAttribute('data-clear-slot')){m.lineups[event.id][meetSlot]=null;update();return}
+ if(b.dataset.slot!==undefined){meetSlot=Number(b.dataset.slot);renderMeet();focusAfter('[data-slot][aria-pressed="true"]');return}
+ if(b.hasAttribute('data-clear-slot')){m.lineups[event.id][meetSlot]=null;update();focusAfter('[data-slot][aria-pressed="true"]');return}
  if(b.dataset.entry){
   const id=b.dataset.entry;
   if(entryAllowed(m,event,meetSlot,id)&&snapshot.results.some(r=>r.id===id&&r.event===slotEvent(event,meetSlot))){
@@ -1045,7 +1048,8 @@ el('meetBody').onclick=e=>{
    const next=picks.findIndex(p=>!p);
    if(next>=0)meetSlot=next;
   }
-  update();return;
+  update();
+  focusAfter(el('meetBody').querySelector('[data-entry]:enabled')?'[data-entry]:enabled':'[data-slot][aria-pressed="true"]');return;
  }
  if(b.hasAttribute('data-settle')&&dateFor(game.week)>=m.bundle.meet.date&&completeLineups(m)){
   try{m.settled=simulateMeet(m);
@@ -1053,7 +1057,7 @@ el('meetBody').onclick=e=>{
    if(conferenceMeet(m))
     Dynasty.recordMajorLineup?.(snapshot.id,'conference',meet.date,roster.map(p=>p.id),
      m.bundle.events.map(ev=>({relay:relayEvent(ev)&&Array.from({length:4},(_,i)=>slotEvent(ev,i)).every(e=>/Free$/i.test(e||'')),entries:m.lineups[ev.id]||[]})));
-   update('Meet scored. ')}
+   update('Meet scored. ');focusAfter('[data-meet-results]')}
   catch(err){notify(err.message)}
  }
 };
