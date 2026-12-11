@@ -167,13 +167,28 @@ function settleWeek(x,ai,date,comparisonDate,playerState){
  }
  outsideOpportunities(ai,date,playerState);
 }
+function offerTerms(ai,team,person,want,released=0){
+ const c=team.cost,cost=(person.locationState&&person.locationState===c.state?c.resident:c.nonresident)||70000;
+ const available=team.remaining27<0?0:Math.max(0,Math.min(team.pool,...aidYears(ai).map(y=>team.years[y]??0))+released);
+ const pct=Math.max(...[0,.25,.5,.75,1].filter(v=>v<=want&&v*cost<=available));
+ return {cost,pct,viable:grade(person)<=25?pct>=.75:grade(person)<=50?pct>=.5:true};
+}
+function likelyRelease(ai,team,person,needs,want,date){
+ return team.offers.find(offer=>{
+  if(offer.status!=='pending'||offer.date>date||!offer.reserved?.some(gap=>
+   needs.some(match=>match.event===gap.event&&match.threshold===gap.threshold)))return false;
+  if(team.visits.some(visit=>visit.backsUp===offer.person&&visit.backup!==undefined&&!ai.decisions[visit.person]))return false;
+  const rival=Object.values(ai.teams).some(other=>other!==team&&other.offers.some(bid=>
+   bid.person===offer.person&&bid.status==='pending'&&bid.date<=date&&bid.cost-bid.amount<=offer.cost-offer.amount));
+  const terms=offerTerms(ai,team,person,want,offer.amount);
+  return rival&&terms.viable&&(want===0||terms.pct>0);
+ });
+}
 function submitOffer(ai,t,p,date,want){
  const reserved=reservations(t,p);
  if(!reserved.length)return false;
- const c=t.cost,cost=(p.locationState&&p.locationState===c.state?c.resident:c.nonresident)||70000;
- const available=t.remaining27<0?0:Math.max(0,Math.min(t.pool,...aidYears(ai).map(y=>t.years[y]??0)));
- const pct=Math.max(...[0,.25,.5,.75,1].filter(v=>v<=want&&v*cost<=available));
- if((grade(p)<=25&&pct<.75)||(grade(p)<=50&&pct<.5))return false;
+ const {cost,pct,viable}=offerTerms(ai,t,p,want);
+ if(!viable)return false;
  const amount=pct*cost;
  t.pool-=amount;
  for(const y of aidYears(ai))t.years[y]-=amount;
@@ -225,8 +240,8 @@ function step(x,date,playerState){
   const open=reservations(t,p),potential=reservations(t,p,true);
   if(!potential.length){block('no remaining match');continue}
   if(open.length&&rank<=50&&preferredVisit(ai,p,visitDate,x,visitedThisWeek)!==t.id){block('candidate preferred another visit or waited');continue}
-  // A standby visitor uses an existing recruiting slot, but holds neither a gap nor aid.
-  if(!open.length&&t.visits.filter(v=>v.backup!==undefined&&!ai.decisions[v.person]).length>=Object.values(t.gaps).reduce((n,list)=>n+list.length,0)){block('standby list full');continue}
+  const release=open.length?null:likelyRelease(ai,t,p,potential,want,visitDate);
+  if(!open.length&&!release){block('no competitive pending offer with affordable backup');continue}
   const offered=submitOffer(ai,t,p,visitDate,want);
   if(!offered&&open.length){block('scholarship below visit threshold');continue}
   if(audit){audit.visits++;if(offered)audit.offers++;else audit.backups++}
@@ -234,7 +249,7 @@ function step(x,date,playerState){
   t.remaining26-=VISIT_COST;
   visitedThisWeek.add(p.id);
   (ai.contacts[p.id]??=[]).push({school:t.id,date:visitDate});
-  t.visits.push({person:p.id,date:visitDate,cost:VISIT_COST,...(offered?{}:{backup:want})});
+  t.visits.push({person:p.id,date:visitDate,cost:VISIT_COST,...(offered?{}:{backup:want,backsUp:release.person})});
  }
  if(audit)trace(audit);
  }
