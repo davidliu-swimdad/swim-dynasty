@@ -113,7 +113,7 @@ function offerDeadline(value,date,current){
  next.setUTCDate(next.getUTCDate()+days);
  return next.toISOString().slice(0,10);
 }
-function show(id){el('detail-status').textContent='';let p=person(id),x=ps(id),c=cost(p);el('detail').dataset.id=id;el('detail').innerHTML=`<h2>${esc(p.name)}${rankBadge(p)}</h2><p>${T('匹配缺口','Matched needs')}: ${esc(fit(p).join(', ')||T('暂无','None'))}</p><p>${T('通话','Calls')}: <span id="call-count">${x.calls}</span> · ${T('全奖成本','Full annual cost')}: ${money(c)}</p><div class="row"><button data-action="call">${T('联系（1 小时）','Call (1 hour)')}</button><input type="date" id="visit-date" min="${visitStart}" max="${visitEnd}" aria-label="${T('选择访校日期','Choose visit date')}" value="${esc(x.visit&&x.visit>=state.date?x.visit:nextVisitDate(state.date))}"><button data-action="visit">${T('安排访校（$1,500，每位教练 8 小时）','Schedule visit ($1,500, 8 hours per coach)')}</button></div><p>${T('访校日期','Visit')}: ${esc(x.visit||T('尚未安排','Not scheduled'))}</p><label>${T('俱乐部（数据缺失时可填写）','Club (optional when missing)')} <input id="trust-club" value="${esc(x.club||p.club||p.clubName||'')}"></label><div class="row"><label>${T('奖学金比例','Scholarship %')} <input id="fraction" type="number" min="0" max="100" value="${x.percent??100}" style="width:75px"></label><label>${T('截止时间','Deadline')} <select id="deadline">${x.offered&&x.deadline?`<option value="keep">${T('保留截止日期','Keep deadline')} · ${esc(x.deadline)}</option>`:''}<option value="0">${T('不设','None')}</option><option value="14">${T('两周','Two weeks')}</option><option value="28">${T('四周','Four weeks')}</option></select></label><button data-action="offer">${T('提出报价','Make offer')}</button><label>${T('一次性补贴美元','One-time allowance USD')} <input id="offer-bonus" type="number" min="500" max="10000" step="500" value="${(x.offered&&x.bonus)||2000}"></label><button data-action="bonus">${T('调研并追加（3 小时）','Research and add (3 hours)')}</button>${x.offered&&x.bonus?`<span>${T('已有补贴','Allowance offered')} ${money(x.bonus)}</span>`:''}<button data-action="decide">${T('请求决定','Request decision')}</button><button data-action="buffer">${T('向校方申请缓冲','Request school funding')}</button>${x.committed?`<button data-action="revoke">${T('撤销承诺（影响信用）','Revoke commitment (damages trust)')}</button>`:''}</div><p class="note">${T('报价、留队意愿和结果均为游戏模拟。','Offers, retention and outcomes are simulated.')}</p>`;el('dialog').showModal()}
+function show(id){el('detail-status').textContent='';let p=person(id),x=ps(id),c=cost(p);el('detail').dataset.id=id;el('detail').innerHTML=`<h2>${esc(p.name)}${rankBadge(p)}</h2><p>${T('匹配缺口','Matched needs')}: ${esc(fit(p).join(', ')||T('暂无','None'))}</p><p>${esc(preferenceLabel(p))}</p><p>${T('通话','Calls')}: <span id="call-count">${x.calls}</span> · ${T('全奖成本','Full annual cost')}: ${money(c)}</p><div class="row"><button data-action="call">${T('联系（1 小时）','Call (1 hour)')}</button><input type="date" id="visit-date" min="${visitStart}" max="${visitEnd}" aria-label="${T('选择访校日期','Choose visit date')}" value="${esc(x.visit&&x.visit>=state.date?x.visit:nextVisitDate(state.date))}"><button data-action="visit">${T('安排访校（$1,500，每位教练 8 小时）','Schedule visit ($1,500, 8 hours per coach)')}</button></div><p>${T('访校日期','Visit')}: ${esc(x.visit||T('尚未安排','Not scheduled'))}</p><label>${T('俱乐部（数据缺失时可填写）','Club (optional when missing)')} <input id="trust-club" value="${esc(x.club||p.club||p.clubName||'')}"></label><div class="row"><label>${T('奖学金比例','Scholarship %')} <input id="fraction" type="number" min="0" max="100" value="${x.percent??100}" style="width:75px"></label><label>${T('截止时间','Deadline')} <select id="deadline">${x.offered&&x.deadline?`<option value="keep">${T('保留截止日期','Keep deadline')} · ${esc(x.deadline)}</option>`:''}<option value="0">${T('不设','None')}</option><option value="14">${T('两周','Two weeks')}</option><option value="28">${T('四周','Four weeks')}</option></select></label><button data-action="offer">${T('提出报价','Make offer')}</button><label>${T('一次性补贴美元','One-time allowance USD')} <input id="offer-bonus" type="number" min="500" max="10000" step="500" value="${(x.offered&&x.bonus)||2000}"></label><button data-action="bonus">${T('调研并追加（3 小时）','Research and add (3 hours)')}</button>${x.offered&&x.bonus?`<span>${T('已有补贴','Allowance offered')} ${money(x.bonus)}</span>`:''}<button data-action="decide">${T('请求决定','Request decision')}</button><button data-action="buffer">${T('向校方申请缓冲','Request school funding')}</button>${x.committed?`<button data-action="revoke">${T('撤销承诺（影响信用）','Revoke commitment (damages trust)')}</button>`:''}</div><p class="note">${T('报价、留队意愿和结果均为游戏模拟。','Offers, retention and outcomes are simulated.')}</p>`;el('dialog').showModal()}
 function renderTodos(resolved){
  const tasks=RecruitTodos.build(data.people,state.people[state.school],resolved,state.date);
  el('todo-title').textContent=T('本周待办','This week');
@@ -170,6 +170,11 @@ function renderAnnualAid(world){
  }
  el('roster').append(section);
 }
+function preferenceLabel(person){
+ const w=Dynasty.swimmerPreferences(person);
+ return T('模拟诉求','Simulated priorities')+' · '+T('学业','Academics')+' '+w.academics+' · '+
+  T('游泳发展','Swimming development')+' '+w.swimming+' · '+T('奖学金','Aid')+' '+w.aid;
+}
 function renderRelationships(world,team,year){
  const club=world.schools?.[team], date=state.date;
  const recruits=new Map(Object.values(world.commitments?.[team]||{}).map(p=>[p.id,p]));
@@ -177,11 +182,7 @@ function renderRelationships(world,team,year){
  const estimates=CoachFinance.rosterAid(school(),data.schoolCosts?.[school().name]);
  const fixed=new Map((school().recruits2027||[]).map(a=>['fixed-'+a.id,a]));
  const cycle=date.slice(5)>='06-15'&&date.slice(5)<'07-13'?year:year+1;
- const priorities={
-  racing:T('比赛机会','Race opportunities'),
-  'aid-academics':T('资助与学业稳定','Aid and academic stability'),
-  development:T('训练成长','Training development')
- };
+
  const athletes=Object.values(club?.athletes||{}).filter(a=>{
   const p=recruits.get(a.id);
   if(a.departedOn&&date>=a.departedOn)return false;
@@ -223,7 +224,7 @@ function renderRelationships(world,team,year){
   const outlook=discussion?.roleOn?({1:T('主力前景','Starting outlook'),0.6:T('轮换前景','Rotation outlook'),0.2:T('出场机会有限','Limited race opportunities')})[discussion.opportunity]||T('出场前景待定','Race outlook uncertain'):null;
   const entry=recruits.get(a.id)?.entryYear??(a.entryDate?Number(a.entryDate.slice(0,4)):2027-years[a.openingYear]);
   row.textContent=[a.name,T('忠诚度','Loyalty')+' '+(recruits.get(a.id)?.loyalty??a.loyalty??100)+' / 100',
-   T('首要诉求','Priority')+' '+priorities[Dynasty.swimmerPriority(a.id)],status,outlook,answer].filter(Boolean).join(' · ')+' ';
+   preferenceLabel(recruits.get(a.id)??a),status,outlook,answer].filter(Boolean).join(' · ')+' ';
   row.append(button(T('一对一谈话（1 小时）','One-on-one (1 hour)'),'talk',a.id),
    button(T('谈话并承诺出场（1 小时）','Talk and promise a lineup spot (1 hour)'),'promise',a.id),
    button(T('专项支持（2 小时，$2,500）','Individual support (2 hours, $2,500)'),'support',a.id));

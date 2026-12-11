@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const context={localStorage:{getItem:()=>null}};
 context.window=context;
 const source=fs.readFileSync('dynasty-state.js','utf8')
- .replace('return {registerTransferFunding,','return {rankTransferOffers,transferOpportunity,registerTransferFunding,');
+ .replace('return {swimmerPreferences,','return {rankTransferOffers,transferOpportunity,developmentEvidence,transferLoyalty,swimmerPreferences,');
 vm.runInNewContext(source,context);
 const {rankTransferOffers,transferOpportunity}=context.Dynasty;
 
@@ -28,4 +28,38 @@ test('role compares the best eligible event and ignores future marks and flying 
  assert.equal(transferOpportunity([make('a',48),make('b',49),make('c',51),make('d',47,{relay:true}),
   make('future',46,{date:'2029-08-01'})],make('candidate',50),date),.8);
  assert.equal(transferOpportunity([],{marks:{unknown:1}},date),.5);
+});
+
+test('three stable priorities survive candidate, fixed enrolment and transfer identities',()=>{
+ const D=context.Dynasty, prefs=D.swimmerPreferences('swimcloud-123');
+ for(const person of [{id:'fixed-swimcloud-123'},{id:'recruit-swimcloud-123'},{id:'internal',personId:'swimcloud-123'}])
+  assert.deepEqual(D.swimmerPreferences(person),prefs);
+ assert.equal(prefs.academics+prefs.swimming+prefs.aid,100);
+ assert(Math.min(prefs.academics,prefs.swimming,prefs.aid)>=10);
+ assert(prefs.trainingShare>.5&&prefs.trainingShare<.9);
+});
+
+test('an isolated slow week or missed championship cannot count as sustained discontent',()=>{
+ const D=context.Dynasty, date='2029-06-01', monday='2029-03-19';
+ const history=Array.from({length:16},()=>({date:'2029-02-01',delta:.00012}));
+ history[15].delta=-.001;
+ assert.equal(D.developmentEvidence(history,date),0);
+ assert.equal(D.developmentEvidence(history.slice(0,4),date),null);
+ assert(D.developmentEvidence(history.map(h=>({...h,delta:0})),date)>0);
+ assert.equal(D.transferLoyalty({loyalty:95},{missedMajorMeets:[monday]},date),100);
+ assert.equal(D.transferLoyalty({loyalty:90},{missedMajorMeets:['2029-02-22',monday]},date),90);
+});
+
+test('a stronger training environment can outweigh a smaller projected lineup role',()=>{
+ const D=context.Dynasty,key='growth';
+ const id=Array.from({length:200},(_,i)=>'athlete-'+i).find(id=>{
+  const w=D.swimmerPreferences(id);
+  return w.swimming>=55&&w.trainingShare>.76;
+ });
+ assert(id);
+ const world={date:'2028-07-15',retentionSeed:11,transferPortal:{[key]:{personId:id}},
+  recruitAI:{teams:{strong:{coaches:[{role:'head',ability:{training:115}}]},
+   thin:{coaches:[{role:'head',ability:{training:55}}]}}}};
+ const full=opportunity=>({amount:65000,fullCost:65000,opportunity});
+ assert.equal(D.rankTransferOffers(world,key,[['strong',full(.2)],['thin',full(1)]])[0].team,'strong');
 });

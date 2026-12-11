@@ -2,7 +2,11 @@
 
 In **Candidates**, search by name or event. For example, `200 Back`, `200back`, or `200码仰泳` finds candidates with a known mark in that event as of the in-game date. Clear the search to show all candidates again.
 
-Each swimmer has one simulated priority: race opportunities, aid and academic stability, or training development. Discussing her projected role costs one coaching hour and shows her race outlook without promising a lineup spot. Proposing a voluntary departure costs two hours and no money. Swimmers may refuse, particularly when they value stability or have a good role. Asking a second time costs five coach credibility points and does not generate a new random draw. A missed major-meet lineup promise costs seven coach credibility points as well as the swimmer's existing loyalty penalty.
+Every swimmer and high-school recruit has three simulated priorities totaling 100: academic stability, swimming development, and scholarship. The weights derive from the athlete's game ID and follow her from recruiting to the roster and into the portal. Recruiting evaluates expected progress from coach ability and teammate depth separately from projected race opportunities. Academic fit is simulated and scholarship comparisons use estimated out-of-pocket costs.
+
+Transfer reviews use two consecutive windows of modeled weekly training progress, with at least eight active weeks of evidence in total. Sustained underperformance matters more to swimmers who prioritize development. A single missed championship still affects displayed loyalty, but its penalty alone is excluded from transfer assessments. Swimmers may choose a strong training environment even with limited race opportunities.
+
+Discussing a projected role costs one coaching hour and makes no lineup promise. Proposing a voluntary departure costs two hours and no money. Swimmers can refuse. A repeated request costs five coach credibility points without drawing again. Breaking a major-meet lineup promise costs seven coach credibility points and the existing loyalty penalty.
 
 An agreement to seek a transfer is private until summer portal processing. The original roster spot and aid stay reserved until the destination is settled. Same-school annual aid renewals retain their previous award floor. A lower offer is possible during the open portal, and the receiving team honors the accepted amount for the full first season.
 
