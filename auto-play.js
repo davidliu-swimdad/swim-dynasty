@@ -80,11 +80,14 @@ function text(tag,value){
  return node;
 }
 const dollars=value=>Number.isFinite(value)?(value<0?'−':'')+'$'+Math.round(Math.abs(value)).toLocaleString('en-US'):'—';
-const teamName=id=>bundle.recruiting.schools.find(s=>s.id===id)?.name??id;
-function scholarshipOffer(amount,cost,bonus=0,percent){
+const teamName=id=>id==='outside'?tr('其他学校','Outside program'):bundle.recruiting.schools.find(s=>s.id===id)?.name??id;
+function scholarshipOffer(amount,cost,bonus=0,percent,allowanceLabel=tr('年补贴','annual allowance')){
  const fraction=percent??(cost>0?amount/cost*100:0);
  const base=fraction>=99.995?tr('全奖','Full scholarship'):fraction.toLocaleString(undefined,{maximumFractionDigits:1})+'%';
- return base+(bonus>0?' + '+dollars(bonus)+' '+tr('补贴','allowance'):'');
+ return base+(bonus>0?' + '+dollars(bonus)+' '+allowanceLabel:'');
+}
+function recruitingOffer(o){
+ return scholarshipOffer(o.amount,o.cost,o.bonus,o.percent,tr('一次性补贴','one-time allowance'));
 }
 function priorScholarship(event){
  const bonus=event.priorBonus??0;
@@ -185,8 +188,8 @@ function eventRow(event,focus){
   break;
  case 'recruit':
   summary=tr(event.year+' 届承诺 · ',event.year+' commitment · ')+event.name;
-  details=table([tr('学校','School'),tr('报价','Offer'),tr('队员年净自付','Annual net out-of-pocket')],
-   event.offers.map(o=>[teamName(o.schoolId),scholarshipOffer(o.amount,o.cost,o.bonus,o.percent),dollars(o.cost-o.amount)]));
+  details=table([tr('学校','School'),tr('报价','Offer'),tr('学校年度支出','Annual school cost'),tr('队员年净自付','Annual net out-of-pocket')],
+   event.offers.map(o=>[teamName(o.schoolId),recruitingOffer(o),dollars(o.amount),dollars(o.cost-o.amount)]));
   break;
  case 'recruit-summary':
   summary=tr(event.year+' 届招募小结',event.year+' recruiting summary');
@@ -205,8 +208,8 @@ function eventRow(event,focus){
      person.visits.map(v=>[teamName(v.schoolId),v.date,v.session==='group'?tr('团体','Group'):tr('专项','Targeted')])):
      text('p',tr('无访校记录','No recorded visits')));
     entry.append(text('h4',tr('正式报价','Formal offers')));
-    entry.append(person.offers.length?table([tr('学校','School'),tr('日期','Date'),tr('报价','Offer'),tr('队员年净自付','Annual net out-of-pocket')],
-     person.offers.map(o=>[teamName(o.schoolId),o.date,scholarshipOffer(o.amount,o.cost,o.bonus,o.percent),dollars(o.cost-o.amount)])):
+    entry.append(person.offers.length?table([tr('学校','School'),tr('日期','Date'),tr('报价','Offer'),tr('学校年度支出','Annual school cost'),tr('队员年净自付','Annual net out-of-pocket')],
+     person.offers.map(o=>[teamName(o.schoolId),o.date,recruitingOffer(o),dollars(o.amount),dollars(o.cost-o.amount)])):
      text('p',tr('无模拟校正式报价','No modeled-school offers')));
     details.append(entry);
    }
@@ -249,8 +252,8 @@ function eventRow(event,focus){
       '#'+mark.rank+(mark.rank<=4?tr(' · 补强前四深度',' · Adds top-four depth'):'')];
     })));
   }
-  details.append(table([tr('学校','School'),tr('报价','Offer'),tr('队员年净自付','Annual net out-of-pocket')],
-   Object.entries(event.offers).map(([id,o])=>[teamName(id),scholarshipOffer(o.amount-(o.annualBonus??0),o.fullCost,o.annualBonus).replace(tr('补贴','allowance'),tr('年补贴','annual allowance')),dollars(o.fullCost-o.amount)])));
+  details.append(table([tr('学校','School'),tr('报价','Offer'),tr('学校年度支出','Annual school cost'),tr('队员年净自付','Annual net out-of-pocket')],
+   Object.entries(event.offers).map(([id,o])=>[teamName(id),scholarshipOffer(o.amount-(o.annualBonus??0),o.fullCost,o.annualBonus),dollars(o.amount),dollars(o.fullCost-o.amount)])));
   break;
  case 'portal':summary=event.name+tr(' 进入门户',' entered the portal');details=text('p',priorScholarship(event));break;
  case 'signed':summary=event.name+tr(' 正式签约',' signed');details=text('p',tr('预计入队 ','Arrival ')+event.arrival+' · '+dollars(event.aid));break;
@@ -267,7 +270,7 @@ function eventRow(event,focus){
   for(const week of event.weeks){
    const row=document.createElement('details');
    row.append(text('summary',week.date+' · '+(week.rest?tr('休息','Rest'):optionName('training',week.strategy))));
-   if(!week.rest)row.append(table([tr('训练分组／侧重','Training group / focus'),tr('人数','Swimmers'),tr('队员','Roster')],
+   if(!week.rest)row.append(table([tr('按实际训练侧重汇总','Grouped by recorded training focus'),tr('人数','Swimmers'),tr('队员','Roster')],
     week.groups.map(([domain,names])=>[domains[domain]??domain,names.length,names.join(' · ')])));
    details.append(row);
   }
@@ -306,6 +309,10 @@ function visibleFor(event,view){
  return view===runInput?.focus;
 }
 const watchTabs=new Map();
+function activeWatchLog(tab){
+ try{return !tab.closed&&tab.document.getElementById('watch-log')}
+ catch{return null}
+}
 function appendTo(event,view,container){
  if(!visibleFor(event,view))return;
  const row=eventRow(event,view);
@@ -319,8 +326,9 @@ function appendTo(event,view,container){
 function appendEvent(event){
  appendTo(event,watchPicker.value,timeline);
  for(const [view,tab] of watchTabs){
-  if(tab.closed){watchTabs.delete(view);continue}
-  appendTo(event,view,tab.document.getElementById('watch-log'));
+  const log=activeWatchLog(tab);
+  if(!log){watchTabs.delete(view);continue}
+  appendTo(event,view,log);
  }
 }
 watchPicker.onchange=()=>{
@@ -330,7 +338,7 @@ watchPicker.onchange=()=>{
 el('watch-open').onclick=()=>{
  const view=watchPicker.value;
  const existing=watchTabs.get(view);
- if(existing&&!existing.closed){existing.focus();return}
+ if(existing&&activeWatchLog(existing)){existing.focus();return}
  const tab=window.open('','_blank');
  if(!tab){status.textContent=tr('浏览器阻止了新标签页。','The browser blocked the new tab.');return}
  const doc=tab.document;
