@@ -16,6 +16,12 @@ for(const [id,value] of Object.entries({
  'management-label':tr('管理与教练团队','Management and staff'),'research-label':tr('研究','Research'),
  run:tr('开始自动试玩','Start autoplay'),'copy-debug':tr('收集调试信息','Copy diagnostic report')
 }))el(id).textContent=value;
+const takeoverNote=document.createElement('p');
+takeoverNote.id='takeover-note';
+takeoverNote.style.flexBasis='100%';
+takeoverNote.textContent=tr('接手会替换当前微操档。旧档可在「统一存档」下载，观战不会中断。','Taking over replaces the active manual save. Download the old save in Game saves. Spectating continues.');
+watchControls.append(takeoverNote);
+takeoverButton.setAttribute('aria-describedby',takeoverNote.id);
 const optionLabels={
  recruit:{baseline:['均衡','Balanced'],focus:['重点跟进','Targeted'],broad:['广泛接触','Broad'],adaptive:['按缺口调整','Adaptive']},
  training:{balanced:['均衡','Balanced'],race:['大赛专项','Championship skills'],development:['培养新人','Develop newcomers']},
