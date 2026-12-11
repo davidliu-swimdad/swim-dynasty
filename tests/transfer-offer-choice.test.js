@@ -63,3 +63,23 @@ test('a stronger training environment can outweigh a smaller projected lineup ro
  const full=opportunity=>({amount:65000,fullCost:65000,opportunity});
  assert.equal(D.rankTransferOffers(world,key,[['strong',full(.2)],['thin',full(1)]])[0].team,'strong');
 });
+
+test('academic profiles preserve individual fit at a stable identity',()=>{
+ const D=context.Dynasty,person={id:'swimcloud-1240142'};
+ const schools=['stanford','virginia','tennessee'];
+ const scores=schools.map(school=>D.academicFit(person,school));
+ assert(scores[0]>scores[2]);
+ assert.deepEqual(schools.map(school=>D.academicFit({id:'recruit-'+person.id},school)),scores);
+ assert.notEqual(D.academicFit('another-person','stanford'),scores[0]);
+});
+
+test('season-specific training benchmarks distinguish equivalent and sluggish mixed-season progress',()=>{
+ const D=context.Dynasty,date='2029-07-15';
+ const weeks=(inSeason,summer)=>Array.from({length:16},(_,i)=>i%2?
+  {date:'2029-06-25',delta:summer}:{date:'2029-06-11',delta:inSeason});
+ assert.equal(D.developmentEvidence(weeks(.000026,.000104),date),0);
+ assert.equal(D.developmentEvidence(weeks(.000026,.000104).map(h=>({...h,date:'2029-07-15'})),date),null);
+ const mixed=D.developmentEvidence(weeks(.000020,.000080),date);
+ assert(mixed>0);
+ assert.equal(mixed,D.developmentEvidence(weeks(.000020,.000080).map(h=>({date:'2029-06-25',delta:.000080})),date));
+});
