@@ -115,9 +115,12 @@ for(const seed of [11,37,101,65537,98765])for(const year of [2029,2030,2031]){
  const override=D.state();delete override.commitments.virginia.returner.retentionReviews[year];
  storage.set(D.key,JSON.stringify(override));
  D.renewRecruitAid('virginia','returner',w.date,50000,90000,70000);
- D.offerTransfer('virginia:returner:'+year,'virginia',w.date,40000,70000,50000);
+ assert.throws(()=>D.offerTransfer('virginia:returner:'+year,'virginia',w.date,40000,70000,50000),/Protected aid/);
+ D.offerTransfer('virginia:returner:'+year,'virginia',w.date,50000,70000,50000);
  D.selectSchool('minnesota');
- D.offerTransfer('virginia:graduate:'+year,'minnesota',w.date,70000,70000,90000);
+ assert.throws(()=>D.offerTransfer('virginia:graduate:'+year,'minnesota',w.date,70000,70000,90000,10001),/exceeds budget/);
+ D.offerTransfer('virginia:graduate:'+year,'minnesota',w.date,70000,70000,90000,10000);
+ assert.equal(D.state().transferPortal['virginia:graduate:'+year].offers.minnesota.reserved,80000);
  w=D.state();
  const npc=Object.keys(w.transferPortal).find(k=>k.startsWith('external-transfer-'));
  assert(npc);
@@ -131,7 +134,7 @@ for(const seed of [11,37,101,65537,98765])for(const year of [2029,2030,2031]){
  outcomes.outside++;
  if(a.to==='virginia'){
   outcomes.return++;
-  assert.equal(F.scholarshipReserve('virginia',year,{},w),40000);
+  assert.equal(F.scholarshipReserve('virginia',year,{},w),50000);
  }else assert.equal(F.scholarshipReserve('virginia',year,{},w),0);
  if(b.to==='minnesota'){
   outcomes.fifth++;
@@ -190,7 +193,7 @@ for(const id of Object.keys(bidders)){
 // A transfer bid already sets first-season aid and cannot trigger an immediate second portal.
 const arrival='2029-09-01', transferId='recent-transfer', transferTeam='michigan';
 const transferRecord={id:transferId,name:'Synthetic transfer',entryYear:2028,entryDate:'2028-09-01',
- arrivalOn:arrival,committedOn:arrival,aid:70000,fullCost:70000,transferFrom:'outside'};
+ arrivalOn:arrival,committedOn:arrival,aid:71500,annualBonus:1500,fullCost:70000,transferFrom:'outside'};
 function transferSave(date){
  storage.set(D.key,JSON.stringify({version:1,date,activeSchool:transferTeam,retentionSeed:1,
   schools:{[transferTeam]:{trained:[],rested:[],athletes:{}}},
@@ -202,9 +205,12 @@ assert(D.advance().ok);
 const accepted=D.state();
 assert.equal(accepted.date,'2029-07-16');
 assert.equal(accepted.commitments[transferTeam][transferId].retentionReviews,undefined,'automatic review also waits until next season');
-assert.equal(F.scholarshipReserve(transferTeam,2029,{},accepted),70000);
+assert.equal(F.scholarshipReserve(transferTeam,2029,{},accepted),71500);
 transferSave('2029-09-03');
 assert.throws(()=>D.renewRecruitAid(transferTeam,transferId,'2029-09-03',35000,90000,70000),/Annual review unavailable/);
 transferSave('2030-06-17');
-D.renewRecruitAid(transferTeam,transferId,'2030-06-17',70000,90000,70000);
-assert.equal(D.state().commitments[transferTeam][transferId].annualAid[2030],70000);
+assert.throws(()=>D.renewRecruitAid(transferTeam,transferId,'2030-06-17',71500,90000,70000,1000),/Protected aid/);
+assert.throws(()=>D.renewRecruitAid(transferTeam,transferId,'2030-06-17',71500,90000,70000,2000),/Protected aid/);
+D.renewRecruitAid(transferTeam,transferId,'2030-06-17',72000,90000,70000,2000);
+assert.equal(D.state().commitments[transferTeam][transferId].annualAid[2030],72000);
+assert.equal(D.state().commitments[transferTeam][transferId].annualBonus,2000);

@@ -68,9 +68,13 @@ test('simulated academic fit follows the same rule for each school and identity'
  const D=context.Dynasty,person={id:'candidate-12'};
  const schools=['stanford','virginia','tennessee'];
  const scores=schools.map(school=>D.academicFit(person,school));
- assert(scores.every(score=>score>=.35&&score<=.65));
+ assert(scores.every(score=>score>=.35&&score<=.85));
  assert.deepEqual(schools.map(school=>D.academicFit({id:'recruit-'+person.id},school)),scores);
- assert.notEqual(D.academicFit('another-person','stanford'),scores[0]);
+ assert.equal(D.academicFit('another-person','stanford'),scores[0]);
+ assert(D.academicFit(person,'stanford')>D.academicFit(person,'virginia'));
+ assert(D.academicFit(person,'virginia')>D.academicFit(person,'nc-state'));
+ assert(D.academicFit(person,'nc-state')>D.academicFit(person,'louisville'));
+ assert.equal(D.academicFit(person,'outside'),.50);
 });
 
 test('season-specific training benchmarks distinguish equivalent and sluggish mixed-season progress',()=>{

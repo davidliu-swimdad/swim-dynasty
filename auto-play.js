@@ -5,10 +5,11 @@ document.documentElement.lang=en?'en':'zh-CN';
 const el=id=>document.getElementById(id);
 const watchPicker=el('watch-school'),weekPicker=el('watch-week'),watchControls=el('watch-controls');
 const takeoverButton=el('takeover'),resumeLink=el('manual-resume');
-let runInput,watchRows=[],settledWeek=0;
+let runInput,watchRows=[],settledWeek=0,branchBusy=false;
 const copyButton=el('copy-debug'),copyStatus=el('copy-status');
 const status=el('status'), runButton=el('run'), schoolPicker=el('school'),strategyPicker=el('strategy');
 for(const [id,value] of Object.entries({
+ 'watch-open':tr('在新标签页查看','Open in new tab'),
  'watch-label':tr('观战学校','Watch school'),'week-label':tr('已结算周','Completed week'),
  takeover:tr('从本周另开微操档','Start manual save from this week'),
  'manual-resume':tr('打开微操存档','Open manual save'),
@@ -78,8 +79,20 @@ function text(tag,value){
  node.textContent=value;
  return node;
 }
-const dollars=value=>Number.isFinite(value)?'$'+Math.round(value).toLocaleString('en-US'):'—';
+const dollars=value=>Number.isFinite(value)?(value<0?'−':'')+'$'+Math.round(Math.abs(value)).toLocaleString('en-US'):'—';
 const teamName=id=>bundle.recruiting.schools.find(s=>s.id===id)?.name??id;
+function scholarshipOffer(amount,cost,bonus=0,percent){
+ const fraction=percent??(cost>0?amount/cost*100:0);
+ const base=fraction>=99.995?tr('全奖','Full scholarship'):fraction.toLocaleString(undefined,{maximumFractionDigits:1})+'%';
+ return base+(bonus>0?' + '+dollars(bonus)+' '+tr('补贴','allowance'):'');
+}
+function priorScholarship(event){
+ const bonus=event.priorBonus??0;
+ if(!(event.priorFullCost>0))return tr('原报价明细未知','Previous offer details unavailable');
+ return scholarshipOffer(event.priorAward-bonus,event.priorFullCost,bonus)
+  + (bonus>0?'':' · '+tr('无补贴','No allowance'))
+  + ' · '+tr('年净自付 ','Annual net out-of-pocket ')+dollars(event.priorFullCost-event.priorAward);
+}
 function table(headers,rows){
  const node=document.createElement('table');
  const heading=node.createTHead().insertRow();
@@ -112,11 +125,14 @@ function eventRow(event,focus){
     [name,title==='associate'?tr('副主教练','Associate head coach'):tr('助教','Assistant coach'),
      ({training:tr('训练','Training'),recruiting:tr('招募','Recruiting'),balanced:tr('均衡','Balanced')})[assignment]])));
   break;
- case 'school-progress':
-  summary=teamName(event.team)+' · '+tr(event.year+' 届进度',event.year+' recruiting progress');
-  details=table([tr('访校','Visits'),tr('报价','Offers'),tr('承诺','Commits'),tr('当年预算余额','Annual budget room')],[[event.visits,event.offers,event.recruits,dollars(event.room)]]);
-  if(event.names.length){const body=document.createElement('div');body.append(details,text('p',event.names.join(' · ')));details=body}
+ case 'school-visits':{
+  const names=event.visits.slice(0,3).map(visit=>visit.name).join(tr('、',', '));
+  const extra=event.visits.length>3?tr(' 等 '+event.visits.length+' 人',' and '+(event.visits.length-3)+' more'):'';
+  summary=tr(event.year+' 届'+(event.session==='group'?'团体访校':'专项访校')+' · ',event.year+(event.session==='group'?' group visit · ':' targeted visit · '))+names+extra;
+  details=table([tr('候选人','Recruit'),tr('差旅费','Travel'),tr('当日奖学金报价','Same-day scholarship offer')],
+   event.visits.map(visit=>[visit.name,dollars(visit.cost),visit.percent===null?tr('未报价','No offer'):visit.percent+'%']));
   break;
+ }
  case 'agreement':{
   summary=event.carried?tr('继承原校方协议','Existing school agreement'):tr('校方谈判 · 接受首价','School agreement · Opening offer accepted');
   const terms=value=>value?[dollars(value.salary),dollars(value.budget),value.rank,value.commitments,value.continuity+'%']:['—','—','—','—','—'];
@@ -134,10 +150,6 @@ function eventRow(event,focus){
   }
   break;
  }
- case 'practice':
-  summary=tr('专项训练计划','Specialty training plan')+' · '+event.name;
-  details=text('p',optionName('training',event.strategy)+' · '+event.domain+' · '+tr('自动试玩记录个人专项安排。','Autoplay records individual specialty assignments.'));
-  break;
  case 'fifth':{
   const outcome={accepted:tr('接受留队','Accepted'),declined:tr('婉拒','Declined'),skipped:tr('未发邀请','No invitation')}[event.status];
   const reason={'returning lineup contributor':tr('预计能继续贡献阵容','Projected lineup contributor'),
@@ -173,12 +185,32 @@ function eventRow(event,focus){
   break;
  case 'recruit':
   summary=tr(event.year+' 届承诺 · ',event.year+' commitment · ')+event.name;
-  details=table([tr('学校','School'),tr('访校','Visit'),tr('报价日','Offer'),tr('奖学金','Aid'),tr('补贴','Allowance')],
-   event.offers.map(o=>[teamName(o.schoolId),o.visit,o.date,o.percent+'%',dollars(o.bonus??0)]));
+  details=table([tr('学校','School'),tr('报价','Offer'),tr('队员年净自付','Annual net out-of-pocket')],
+   event.offers.map(o=>[teamName(o.schoolId),scholarshipOffer(o.amount,o.cost,o.bonus,o.percent),dollars(o.cost-o.amount)]));
   break;
  case 'recruit-summary':
   summary=tr(event.year+' 届招募小结',event.year+' recruiting summary');
-  details=table([tr('访校','Visits'),tr('报价','Offers'),tr('承诺','Commitments')],[[event.visits,event.offers,event.commits]]);
+  details=document.createElement('div');
+  details.append(table([tr('访校','Visits'),tr('报价','Offers'),tr('承诺','Commitments')],[[event.visits,event.offers,event.commits]]));
+  details.append(text('p',tr('承诺名单：','Commitments: ')+(event.names?.join(tr('、',', '))||'—')));
+  if(event.top25?.length){
+   details.append(text('h3',tr('前 25 名去向','Top 25 destinations')));
+   for(const person of event.top25){
+    const entry=document.createElement('details');
+    const destination=person.destination==='outside'?tr('其他学校','Outside program'):
+     person.destination?teamName(person.destination):tr('未决定','Undecided');
+    entry.append(text('summary',person.rank+' · '+person.name+' → '+destination));
+    entry.append(text('h4',tr('访校','Visits')));
+    entry.append(person.visits.length?table([tr('学校','School'),tr('日期','Date'),tr('类型','Type')],
+     person.visits.map(v=>[teamName(v.schoolId),v.date,v.session==='group'?tr('团体','Group'):tr('专项','Targeted')])):
+     text('p',tr('无访校记录','No recorded visits')));
+    entry.append(text('h4',tr('正式报价','Formal offers')));
+    entry.append(person.offers.length?table([tr('学校','School'),tr('日期','Date'),tr('报价','Offer'),tr('队员年净自付','Annual net out-of-pocket')],
+     person.offers.map(o=>[teamName(o.schoolId),o.date,scholarshipOffer(o.amount,o.cost,o.bonus,o.percent),dollars(o.cost-o.amount)])):
+     text('p',tr('无模拟校正式报价','No modeled-school offers')));
+    details.append(entry);
+   }
+  }
   break;
  case 'flip':
   summary=event.name+' · '+tr(event.accepted?'改承诺成功':'改承诺未成',event.accepted?'Commitment flipped':'Flip declined');
@@ -199,14 +231,48 @@ function eventRow(event,focus){
  }
  case 'transfer':
   summary=event.name+' · '+teamName(event.from)+' → '+teamName(event.to)+(event.fifth?tr(' · 第五年',' · Fifth year'):'');
-  details=table([tr('学校','School'),tr('报价日','Offer date'),tr('年度奖学金','Annual aid'),tr('预留','Reserved')],
-   Object.entries(event.offers).map(([id,o])=>[teamName(id),o.date,dollars(o.amount),dollars(o.reserved)]));
+  details=document.createElement('div');
+  details.append(text('p',teamName(event.from)+' · '+priorScholarship(event)+
+   (event.openedOn?' · '+tr('挂牌：','Portal entry: ')+event.openedOn:'')));
+  const depth=event.offers[event.to]?.depth;
+  if(depth?.length){
+   details.append(text('h3',tr('入队前成绩与预计队内深度','Pre-transfer marks and projected team depth')));
+   const events={Free:tr('自由泳','Free'),Back:tr('仰泳','Back'),Breast:tr('蛙泳','Breast'),Fly:tr('蝶泳','Fly'),IM:tr('混合泳','IM')};
+   details.append(table([tr('项目','Event'),tr('成绩（短池码）','Time (SCY)'),tr('成绩日期','Date'),tr('预计队内','Projected team rank')],
+    depth.map(mark=>{
+     const [distance,stroke]=mark.event.split(' ');
+     const hundredths=Math.round(mark.seconds*100);
+     const seconds=((hundredths%6000)/100).toFixed(2);
+     const time=hundredths>=6000?Math.floor(hundredths/6000)+':'+seconds.padStart(5,'0'):seconds;
+     return [distance+' '+events[stroke],time+(mark.converted?tr('（换算）',' (converted)'):'')+
+      (mark.relayLeadOff?tr('（接力第一棒）',' (relay lead-off)'):''),mark.date,
+      '#'+mark.rank+(mark.rank<=4?tr(' · 补强前四深度',' · Adds top-four depth'):'')];
+    })));
+  }
+  details.append(table([tr('学校','School'),tr('报价','Offer'),tr('队员年净自付','Annual net out-of-pocket')],
+   Object.entries(event.offers).map(([id,o])=>[teamName(id),scholarshipOffer(o.amount-(o.annualBonus??0),o.fullCost,o.annualBonus).replace(tr('补贴','allowance'),tr('年补贴','annual allowance')),dollars(o.fullCost-o.amount)])));
   break;
- case 'portal':summary=event.name+tr(' 进入门户',' entered the portal');details=text('p',tr('原年度资助 ','Prior annual aid ')+dollars(event.priorAward));break;
+ case 'portal':summary=event.name+tr(' 进入门户',' entered the portal');details=text('p',priorScholarship(event));break;
  case 'signed':summary=event.name+tr(' 正式签约',' signed');details=text('p',tr('预计入队 ','Arrival ')+event.arrival+' · '+dollars(event.aid));break;
  case 'review':summary=tr('年度评审','Annual review')+' · '+dollars(event.budget);details=table([tr('项目','Metric'),tr('实际','Actual'),tr('目标','Target')],
   (event.review.components||[]).map(x=>[tr(({rank:'排名',relay:'接力',trust:'信用',commitments:'承诺',continuity:'延续'})[x.name]??x.name,x.name),x.actual,x.target])); break;
- case 'training':summary=tr('夏训','Summer training');details=table([tr('周次','Week'),tr('计划','Plan')],event.weeks.map(w=>[w.date,w.rest?tr('休息','Rest'):tr('训练','Training')])); break;
+ case 'training':{
+  const domains={general:tr('常规训练','General training'),start:tr('出发','Start'),turn:tr('转身','Turns'),
+   dolphin:tr('水下海豚腿','Underwater dolphin kick'),Free:tr('自由泳','Freestyle'),
+   Back:tr('仰泳','Backstroke'),Breast:tr('蛙泳','Breaststroke'),Fly:tr('蝶泳','Butterfly'),
+   exchange:tr('接力交接','Relay exchanges')};
+  summary=tr(event.summer?'夏训':'平时训练',event.summer?'Summer training':'In-season training')+
+   ' · '+event.weeks[0].date+' – '+event.weeks.at(-1).date;
+  details=document.createElement('div');
+  for(const week of event.weeks){
+   const row=document.createElement('details');
+   row.append(text('summary',week.date+' · '+(week.rest?tr('休息','Rest'):optionName('training',week.strategy))));
+   if(!week.rest)row.append(table([tr('训练分组／侧重','Training group / focus'),tr('人数','Swimmers'),tr('队员','Roster')],
+    week.groups.map(([domain,names])=>[domains[domain]??domain,names.length,names.join(' · ')])));
+   details.append(row);
+  }
+  break;
+ }
  default:return null;
  }
  const row=document.createElement('details');row.dataset.date=event.date;row.append(text('summary',event.date+' · '+summary),details);
@@ -234,22 +300,48 @@ copyButton.onclick=async()=>{
 };
 const timeline=el('timeline');
 function visibleFor(event,view){
- if(event.kind==='school-progress'||event.kind==='portal')return event.team===view;
+ if(event.team&&event.kind!=='flip')return event.team===view;
  if(event.kind==='transfer')return event.from===view||event.to===view;
  if(event.teams)return event.teams.includes(view);
  return view===runInput?.focus;
 }
-function appendEvent(event){
- const view=watchPicker.value;
+const watchTabs=new Map();
+function appendTo(event,view,container){
  if(!visibleFor(event,view))return;
  const row=eventRow(event,view);
  if(!row)return;
- const later=Array.from(timeline.children).find(element=>element.dataset.date>event.date);
- timeline.insertBefore(row,later??null);
+ const order=event.kind==='school-visits'?0:event.kind==='recruit'?2:1;
+ row.dataset.order=order;
+ const later=Array.from(container.children).find(element=>element.dataset.date>event.date||
+  (element.dataset.date===event.date&&Number(element.dataset.order)>order));
+ container.insertBefore(row,later??null);
+}
+function appendEvent(event){
+ appendTo(event,watchPicker.value,timeline);
+ for(const [view,tab] of watchTabs){
+  if(tab.closed){watchTabs.delete(view);continue}
+  appendTo(event,view,tab.document.getElementById('watch-log'));
+ }
 }
 watchPicker.onchange=()=>{
  timeline.replaceChildren();
- for(const event of watchRows)appendEvent(event);
+ for(const event of watchRows)appendTo(event,watchPicker.value,timeline);
+};
+el('watch-open').onclick=()=>{
+ const view=watchPicker.value;
+ const existing=watchTabs.get(view);
+ if(existing&&!existing.closed){existing.focus();return}
+ const tab=window.open('','_blank');
+ if(!tab){status.textContent=tr('浏览器阻止了新标签页。','The browser blocked the new tab.');return}
+ const doc=tab.document;
+ doc.title=teamName(view)+' · '+tr('观战日志','Spectator log');
+ doc.documentElement.lang=document.documentElement.lang;
+ const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('menu.css',location.href).href;doc.head.append(css);
+ const main=doc.createElement('main'),log=doc.createElement('section');
+ log.id='watch-log';log.className='timeline';
+ main.append(text('h1',doc.title),log);doc.body.append(main);
+ watchTabs.set(view,tab);
+ for(const event of watchRows)appendTo(event,view,log);
 };
 function showWeeks(count,completedDate){
  if(!completedDate||count<=settledWeek)return;
@@ -259,10 +351,11 @@ function showWeeks(count,completedDate){
   weekPicker.add(new Option(date,String(week)));
  }
  settledWeek=count;
- takeoverButton.disabled=false;
+ takeoverButton.disabled=branchBusy;
 }
 takeoverButton.onclick=()=>{
- if(!runInput||!weekPicker.value)return;
+ if(branchBusy||!runInput||!weekPicker.value)return;
+ branchBusy=true;
  takeoverButton.disabled=true;
  const takeover=watchPicker.value,targetWeek=Number(weekPicker.value);
  const worker=new Worker('auto-play-worker.js');
@@ -270,7 +363,7 @@ takeoverButton.onclick=()=>{
  copyStatus.hidden=false;
  copyStatus.textContent=tr('正在生成微操分档…','Building manual branch…');
  const finish=error=>{
-  worker.terminate();takeoverButton.disabled=false;
+  worker.terminate();branchBusy=false;takeoverButton.disabled=!weekPicker.value;
   if(error)copyStatus.textContent=error.message??error;
  };
  worker.onmessage=async({data})=>{
@@ -290,7 +383,7 @@ takeoverButton.onclick=()=>{
  worker.postMessage({...runInput,targetWeek,takeover});
 };
 runButton.onclick=async()=>{
- if(!bundle)return;
+ if(branchBusy||!bundle)return;
  const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
  const career=readCareer();
  const focus=career?.team??schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
@@ -306,7 +399,7 @@ runButton.onclick=async()=>{
  watchPicker.value=schoolPicker.value;
  watchControls.hidden=false;
  weekPicker.replaceChildren();
- settledWeek=0;takeoverButton.disabled=true;resumeLink.hidden=true;watchRows=[];
+ settledWeek=0;takeoverButton.disabled=true;resumeLink.hidden=true;watchRows=[];watchTabs.clear();
  timeline.replaceChildren();
  status.textContent=tr('开始推进赛历…','Advancing the calendar…');
  const worker=new Worker('auto-play-worker.js');

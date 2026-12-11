@@ -39,6 +39,13 @@ function opponentBonuses(ai,id,date,playerState){
 const recruitingYear=ai=>(ai.entryYear||2028)-2;
 const aidYears=ai=>Array.from({length:4},(_,i)=>(ai.entryYear||2028)+i);
 const seasonDate=(ai,monthDay)=>recruitingYear(ai)+'-'+monthDay;
+function groupVisitDates(ai,team){
+ const date=new Date(seasonDate(ai,team.name==='Stanford'?'09-19':'09-01')+'T12:00:00Z');
+ date.setUTCDate(date.getUTCDate()+(6-date.getUTCDay()+7)%7);
+ const first=date.toISOString().slice(0,10);
+ date.setUTCDate(date.getUTCDate()+21);
+ return [first,date.toISOString().slice(0,10)];
+}
 const coachTime=()=>root.CoachEnergy||(typeof module!=='undefined'?require('./coach-energy.js'):null);
 function staff(t){return t.coaches??=coachTime().legacyProfiles(t.capacity)}
 function workWeek(t,date){const w=coachTime().week(date);return (t.workWeeks??={})[w]??={work:{},visits:0}}
@@ -68,17 +75,20 @@ function fit(team,p){return reservations(team,p).length}
 function playerCommitted(x,id){let ai=x.recruitAI;if(!ai||ai.decisions[id])return;ai.decisions[id]='committed';for(const t of Object.values(ai.teams))for(const o of t.offers)if(o.person===id&&o.status==='pending'){o.status='released';t.pool+=o.amount;for(const y of aidYears(ai))t.years[y]+=o.amount}}
 const schoolRank={'Virginia':1,'Stanford':2,'Texas':3,'California':4,'Tennessee':5,'Michigan':6,'Indiana':7,'Louisville':8,'NC State':9,'Florida':10,'Alabama':11,'Ohio St':12,'Wisconsin':13,'Southern California':14,'Georgia':15,'Minnesota':16};
 function offerPreference(world,person,team,date,uncovered,role){
+ // Once attendance is fully funded, extra allowances have less pull than avoiding tuition costs.
+ const effectiveCost=uncovered<0?uncovered*.25:uncovered;
  const D=root.Dynasty;
  if(!D?.swimmerPreferences||!world.schools)
-  return -uncovered/7000+(40-(schoolRank[team?.name]||30))/(grade(person)<=25?40:60);
+  return -effectiveCost/7000+(40-(schoolRank[team?.name]||30))/(grade(person)<=25?40:60);
  const w=D.swimmerPreferences(person);
  const development=team?D.expectedDevelopment(world,team.id,date):.44;
  const academics=D.academicFit(person,team?.id||'outside');
  const region=team?(D.regionalFit?.(person,team.id,team.cost?.state)??0):0;
  const swimming=w.trainingShare*development+(1-w.trainingShare)*role;
- return -uncovered/7000*(.55+1.35*w.aid/100)+3.6*w.swimming/100*swimming+2*w.academics/100*academics+3*(w.region??0)/100*region;
+ return -effectiveCost/7000*(.55+1.35*w.aid/100)+3.6*w.swimming/100*swimming+2*w.academics/100*academics+3*(w.region??0)/100*region;
 }
-function finish(x,ai,id,date,playerState){let entries=[];for(const t of Object.values(ai.teams))for(const o of t.offers)if(o.person===id&&o.status==='pending')entries.push({t,o});let p=ai.people.find(x=>x.id===id);if(!p)return;const currentPlayer=playerState?.people?.[ai.player]?.[id];if(!entries.length&&!(currentPlayer?.offered&&currentPlayer.visit&&currentPlayer.visit<=date&&(!currentPlayer.deadline||currentPlayer.deadline>=date)))return;let outsideCost=next(ai)<.12?0:25000+next(ai)*45000,outsideRank=5+next(ai)*35,choice={id:'outside',score:(root.Dynasty?.swimmerPreferences&&x.schools?offerPreference(x,p,null,date,outsideCost,.5):-outsideCost/7000+(40-outsideRank)/(grade(p)<=25?40:60))+next(ai)*.45},player=playerState?.people?.[ai.player]?.[id];for(const item of entries){let score=offerPreference(x,p,item.t,date,item.o.cost-item.o.amount,Math.min(1,(item.o.reserved?.length||0)/4))+Math.min(2,Math.max(0,(item.t.calls[id]||0)-2))*.18*(item.t.recruitingQuality?.[id]??1)+next(ai)*.45;if(score>choice.score)choice={id:item.t.id,score}}if(player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date)){let amount=(player.cost||0)*(player.percent||0)/100+annualBonus(player),score=offerPreference(x,p,ai.teams[ai.player],date,(player.cost||0)-amount,ai.teams[ai.player]?Math.min(1,fit(ai.teams[ai.player],p)/4):.5)+Math.min(2,Math.max(0,(player.calls||0)-2))*.18*(player.recruitingQuality??1)+next(ai)*.45;if(score>choice.score)choice={id:ai.player,score}}ai.decisions[id]=choice.id;for(const {t,o} of entries){o.status=t.id===choice.id?'accepted':'released';if(o.status==='released'){t.pool+=o.amount;for(const y of aidYears(ai))t.years[y]+=o.amount;continue}t.commits.push({person:id,date,percent:o.percent,amount:o.amount});if(o.reserved){for(const r of o.reserved){let g=t.gaps[r.event]||[],j=g.indexOf(r.threshold);if(j>=0)g.splice(j,1)}}else{for(const [e,time] of Object.entries(best(p))){let g=t.gaps[e]||[],j=g.findIndex(v=>time<=v);if(j>=0)g.splice(j,1)}}x.commitments??={};x.commitments[t.id]??={};x.commitments[t.id][id]={id:'recruit-'+id,personId:id,name:p.name,profile:p.profile,datahubProfile:p.datahubProfile,locationState:p.locationState,entryYear:ai.entryYear||2028,entryDate:(ai.entryYear||2028)+'-09-01',committedOn:date,fullCost:o.cost,aid:o.amount,bonus:o.bonus||0,marks:p.marks};ai.log.push({date,person:id,team:t.id,percent:o.percent,bonus:o.bonus||0})}if(player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date)){player.offered=false;if(choice.id===ai.player){player.committed=true;player.committedOn=date;player.interest='committed';x.commitments??={};x.commitments[ai.player]??={};x.commitments[ai.player][id]={id:'recruit-'+id,personId:id,name:p.name,profile:p.profile,datahubProfile:p.datahubProfile,locationState:p.locationState,entryYear:ai.entryYear||2028,entryDate:(ai.entryYear||2028)+'-09-01',committedOn:date,fullCost:player.cost,aid:(player.cost||0)*(player.percent||0)/100+annualBonus(player),bonus:player.bonus||0,marks:p.marks};ai.log.push({date,person:id,team:ai.player,percent:player.percent,bonus:player.bonus||0})}else player.interest='unsure'}}
+const OFFER_CALL_WEIGHT=.09, OFFER_RANDOM_WEIGHT=.225;
+function finish(x,ai,id,date,playerState){let entries=[];for(const t of Object.values(ai.teams))for(const o of t.offers)if(o.person===id&&o.status==='pending'&&(!o.date||o.date<=date))entries.push({t,o});let p=ai.people.find(x=>x.id===id);if(!p)return;const currentPlayer=playerState?.people?.[ai.player]?.[id];if(!entries.length&&!(currentPlayer?.offered&&currentPlayer.visit&&currentPlayer.visit<=date&&(!currentPlayer.deadline||currentPlayer.deadline>=date)))return;let outsideCost=next(ai)<.12?0:25000+next(ai)*45000,outsideRank=5+next(ai)*35,choice={id:'outside',score:(root.Dynasty?.swimmerPreferences&&x.schools?offerPreference(x,p,null,date,outsideCost,.5):-outsideCost/7000+(40-outsideRank)/(grade(p)<=25?40:60))+next(ai)*OFFER_RANDOM_WEIGHT},player=playerState?.people?.[ai.player]?.[id];for(const item of entries){let score=offerPreference(x,p,item.t,date,item.o.cost-item.o.amount,Math.min(1,(item.o.reserved?.length||0)/4))+Math.min(2,Math.max(0,(item.t.calls[id]||0)-2))*OFFER_CALL_WEIGHT*(item.t.recruitingQuality?.[id]??1)+next(ai)*OFFER_RANDOM_WEIGHT;if(score>choice.score)choice={id:item.t.id,score}}if(player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date)){let amount=(player.cost||0)*(player.percent||0)/100+annualBonus(player),score=offerPreference(x,p,ai.teams[ai.player],date,(player.cost||0)-amount,ai.teams[ai.player]?Math.min(1,fit(ai.teams[ai.player],p)/4):.5)+Math.min(2,Math.max(0,(player.calls||0)-2))*OFFER_CALL_WEIGHT*(player.recruitingQuality??1)+next(ai)*OFFER_RANDOM_WEIGHT;if(score>choice.score)choice={id:ai.player,score}}ai.decisions[id]=choice.id;for(const {t,o} of entries){o.status=t.id===choice.id?'accepted':'released';if(o.status==='released'){t.pool+=o.amount;for(const y of aidYears(ai))t.years[y]+=o.amount;continue}t.commits.push({person:id,date,percent:o.percent,amount:o.amount});if(o.reserved){for(const r of o.reserved){let g=t.gaps[r.event]||[],j=g.indexOf(r.threshold);if(j>=0)g.splice(j,1)}}else{for(const [e,time] of Object.entries(best(p))){let g=t.gaps[e]||[],j=g.findIndex(v=>time<=v);if(j>=0)g.splice(j,1)}}x.commitments??={};x.commitments[t.id]??={};x.commitments[t.id][id]={id:'recruit-'+id,personId:id,name:p.name,profile:p.profile,datahubProfile:p.datahubProfile,locationState:p.locationState,entryYear:ai.entryYear||2028,entryDate:(ai.entryYear||2028)+'-09-01',committedOn:date,fullCost:o.cost,aid:o.amount,bonus:o.bonus||0,marks:p.marks};ai.log.push({date,person:id,team:t.id,percent:o.percent,bonus:o.bonus||0})}if(player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date)){player.offered=false;if(choice.id===ai.player){player.committed=true;player.committedOn=date;player.interest='committed';x.commitments??={};x.commitments[ai.player]??={};x.commitments[ai.player][id]={id:'recruit-'+id,personId:id,name:p.name,profile:p.profile,datahubProfile:p.datahubProfile,locationState:p.locationState,entryYear:ai.entryYear||2028,entryDate:(ai.entryYear||2028)+'-09-01',committedOn:date,fullCost:player.cost,aid:(player.cost||0)*(player.percent||0)/100+annualBonus(player),bonus:player.bonus||0,marks:p.marks};ai.log.push({date,person:id,team:ai.player,percent:player.percent,bonus:player.bonus||0})}else player.interest='unsure'}}
 // A lightweight outside-school opportunity, independent of modeled-team offers.
 // These probabilities are provisional gameplay parameters, not observed placements.
 function outsideRoll(seed,id,date){let h=(Number(seed)>>>0)||1;for(const c of String(id)+'|'+date)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return (h>>>0)/4294967296}
@@ -103,7 +113,8 @@ function preferredVisit(ai,p,date,world,visited){
  let choices=[];
  for(const t of Object.values(ai.teams)){
   if(t.id===ai.player||t.remaining26<VISIT_COST||!canHost(t,date)||visited.has(p.id)||(t.calls[p.id]||0)<2)continue;
-  if(t.name==='Stanford'&&date<seasonDate(ai,'09-19'))continue;
+  const groupDates=groupVisitDates(ai,t);
+  if(date<groupDates[1]&&!groupDates.includes(date))continue;
   if((ai.contacts[p.id]||[]).some(v=>v.school===t.id)||(world.recruitVisits?.[p.id]||[]).some(v=>v.date===date)||!fit(t,p)||
      !acceptsVisit(world,ai.outsideSeed,t.id,p,date))continue;
   let c=t.cost,cost=(p.locationState&&p.locationState===c.state?c.resident:c.nonresident)||70000,available=t.remaining27<0?0:Math.max(0,Math.min(t.pool,...Object.values(t.years)));
@@ -142,8 +153,14 @@ function outsideOpportunities(ai,date,playerState){
 function tryDecision(x,ai,id,date,playerState){
  if(ai.decisions[id])return ai.decisions[id];const prospect=ai.people.find(p=>p.id===id);if(!prospect)return null;
  const player=playerState?.people?.[ai.player]?.[id];const playerOffer=player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date);
- const offers=Object.values(ai.teams).flatMap(t=>t.offers.filter(o=>o.person===id&&o.status==='pending'));if(!offers.length&&!playerOffer)return null;
- const visits=[...(ai.contacts[id]||[]),...(x.recruitVisits?.[id]||[]).filter(v=>v.date<=date)];
+ const offers=Object.values(ai.teams).flatMap(t=>t.offers.filter(o=>o.person===id&&o.status==='pending'&&(!o.date||o.date<=date)));if(!offers.length&&!playerOffer)return null;
+ const visits=[...(ai.contacts[id]||[]),...(x.recruitVisits?.[id]||[])].filter(v=>v.date<=date);
+ if(visits.some(v=>v.date===date))return null;
+ if(Object.keys(ai.teams).length===16&&date<=seasonDate(ai,'10-03')){
+  const unfinishedGroup=Object.values(ai.teams).some(t=>t.id!==ai.player&&date<=groupVisitDates(ai,t)[1]&&
+   ((t.calls[id]||0)>=2||t.offers.some(o=>o.person===id&&o.status==='pending')));
+  if(unfinishedGroup)return null;
+ }
  const pendingVisits=Object.values(ai.teams).filter(t=>t.id!==ai.player&&t.remaining26>=VISIT_COST&&t.capacity>=29&&(t.calls[id]||0)>=2&&!visits.some(v=>v.school===t.id)&&fit(t,prospect)>0).length;
  const full=offers.some(o=>o.percent===100)||(playerOffer&&player.percent===100);
  const eligible=visits.length>=2||date>=seasonDate(ai,'11-21')||(full&&next(ai)<(grade(prospect)<=25?.04:.1));if(!eligible)return null;
@@ -228,11 +245,19 @@ function step(x,date,playerState){
   openNeeds:Object.values(availableGaps(t)).reduce((n,list)=>n+list.length,0),
   totalNeeds:Object.values(t.gaps).reduce((n,list)=>n+list.length,0),blocked:{},visits:0,offers:0,backups:0}:null;
  const block=reason=>{if(audit)audit.blocked[reason]=(audit.blocked[reason]||0)+1};
- if(paused){block('visit season starts later');if(audit)trace(audit);continue}
+ const groupDates=groupVisitDates(ai,t);
+ const group=groupDates.includes(visitDate);
+ if(paused||(!group&&visitDate<groupDates[1])){
+  block(paused?'visit season starts later':'between group visit weekends');
+  if(audit)trace(audit);
+  continue;
+ }
+ let sessionSize=0;
  let candidates=ai.people.filter(p=>p.marks.length&&!ai.decisions[p.id]&&(t.calls[p.id]||0)>=2&&!visitedThisWeek.has(p.id)&&!(x.recruitVisits?.[p.id]||[]).some(v=>v.date===visitDate)&&(ai.contacts[p.id]||[]).length+(x.recruitVisits?.[p.id]||[]).length<5&&!(ai.contacts[p.id]||[]).some(v=>v.school===t.id));if(audit)audit.reachable=candidates.length;
  candidates=candidates.filter(p=>reservations(t,p,true).length>0).map(p=>({p,score:reservations(t,p,true).length*1.5+(301-grade(p))/80+(grade(p)<=25?3:grade(p)<=50?1.5:0)+next(ai)*2})).sort((a,b)=>b.score-a.score);
  if(audit)audit.matched=candidates.length;
  for(const {p} of candidates){
+  if(!group&&sessionSize>=3)break;
   if(t.remaining26<VISIT_COST){block('visit budget exhausted');break}
   if(!canHost(t,visitDate)){block('insufficient hosting hours');break}
   if(!acceptsVisit(x,ai.outsideSeed,t.id,p,visitDate)){block('visitor declined');continue}
@@ -249,7 +274,8 @@ function step(x,date,playerState){
   t.remaining26-=VISIT_COST;
   visitedThisWeek.add(p.id);
   (ai.contacts[p.id]??=[]).push({school:t.id,date:visitDate});
-  t.visits.push({person:p.id,date:visitDate,cost:VISIT_COST,...(offered?{}:{backup:want,backsUp:release.person})});
+  sessionSize++;
+  t.visits.push({person:p.id,date:visitDate,cost:VISIT_COST,session:group?'group':'targeted',...(offered?{}:{backup:want,backsUp:release.person})});
  }
  if(audit)trace(audit);
  }

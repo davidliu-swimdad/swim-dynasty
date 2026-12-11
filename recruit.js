@@ -107,8 +107,8 @@ function renderAnnualAid(world){
   T('现有体育奖学金受保护。训练进步可供加奖参考；未复核时按原金额进入续留判定。第五年留队仍需双方同意。','Existing athletics aid is protected. Training progress can inform increases. Unreviewed awards carry forward for retention. A fifth year still requires mutual agreement.')+'</p>';
  for(const [id,p] of recruits){
   const fifth=year===p.entryYear+4, review=p.retentionReviews?.[year];
-  const allowance=(Number(p.bonus)||0)/4;
-  const previous=CoachFinance.annualRecruitAid(p,year-1)-(fifth?allowance:0);
+  const allowance=Dynasty.protectedBonus(p);
+  const previous=CoachFinance.annualRecruitAid(p,year-1)-allowance;
   const history=world.schools[team]?.athletes?.[p.id]?.history||[];
   const last=history.filter(w=>CoachFinance.period(w.date)===year-1&&!w.rest);
   const improvement=100*last.reduce((sum,w)=>sum+w.delta,0);
@@ -118,17 +118,17 @@ function renderAnnualAid(world){
    T('忠诚度','Loyalty')+' '+(p.loyalty??100)+' / 100 · '+
    (fifth&&!review&&(p.loyalty??100)<70?T('留队意愿低，通常不建议发邀约。','Low interest in returning. Usually skip the invitation.')+' · ':'')+
    (review?esc(outcome)+' · '+(fifth?T('拒绝邀约概率','Chance to decline offer'):T('转出概率','Transfer-out chance'))+' '+Math.round(review.chance*100)+'%':
-    p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+previous+'" step="0.01" value="'+previous+'" aria-label="'+T('本年资助金额','Current annual aid')+'"> <button>'+(fifth?T('提出第五年报价','Offer a fifth year'):T('确认本年资助','Confirm annual aid'))+'</button>');
+    p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+previous+'" step="0.01" value="'+previous+'" aria-label="'+T('年度基本奖学金','Annual base scholarship')+'"> <label>'+T('年度额外补贴','Annual allowance')+' <input type="number" min="'+allowance+'" max="10000" step="0.01" value="'+allowance+'"></label> <button>'+(fifth?T('提出第五年报价','Offer a fifth year'):T('确认本年资助','Confirm annual aid'))+'</button>');
   const button=row.querySelector('button');
   if(button)button.onclick=()=>{
    if(!currentTab())return;
    try{
     const room=Math.min(...Array.from({length:fifth?1:p.entryYear+4-year},(_,i)=>budgetFor(year+i).remaining));
     const prices=data.schoolCosts?.[school().name];
-    const input=row.querySelector('input');
-    if(input.value==='')throw Error('Missing award');
-    const amount=Number(input.value);
-    Dynasty.renewRecruitAid(team,id,state.date,amount,room,prices?.nonresident);
+    const [base, bonus]=row.querySelectorAll('input');
+    if(base.value===''||bonus.value==='')throw Error('Missing award');
+    const annualBonus=Number(bonus.value);
+    Dynasty.renewRecruitAid(team,id,state.date,Number(base.value)+annualBonus,room,p.annualFullCost??p.fullCost??prices?.nonresident,annualBonus);
     render();
     fail('本年奖学金已确认。','Annual scholarship confirmed.');
    }catch(error){
@@ -345,18 +345,21 @@ function renderTransfers(world,year,team){
    row.append(deadline);
   }
   if(canOffer){
-   const prices=data.schoolCosts?.[school().name];
-   const full=prices?.nonresident||70000;
+   const source=p.source??Object.values(world.commitments?.[p.from]||{}).find(candidate=>candidate.id===p.athleteId);
+   const full=cost(source??world.schools[p.from]?.athletes?.[p.athleteId]??{});
+   const protectedExtra=p.from===team?Dynasty.protectedBonus(source):0;
    row.innerHTML+=' <label>'+T('年度奖学金','Annual scholarship')+
-    ' <input type="number" min="0" max="'+full+'" value="'+Math.min(full,p.priorAward)+'" step="0.01"></label> <button>'+T('报价','Offer')+'</button>';
+    ' <input data-transfer-aid type="number" min="0" max="'+full+'" value="'+Math.min(full,p.priorAward-protectedExtra)+'" step="0.01"></label>'+
+    ' <label>'+T('年度额外补贴','Annual allowance')+' <input data-transfer-bonus type="number" min="'+protectedExtra+
+    '" max="10000" value="'+protectedExtra+'" step="0.01"></label> <button>'+T('报价','Offer')+'</button>';
    row.querySelector('button').onclick=()=>{
     if(!currentTab())return;
     try{
      const room=Math.max(0,Math.min(...Array.from({length:p.entryYear+(p.fifthYear?5:4)-year},(_,i)=>budgetFor(year+i).remaining)))+
       (p.from===team&&!p.fifthYear?p.priorAward:0);
-     const input=row.querySelector('input');
+     const input=row.querySelector('[data-transfer-aid]');
      if(input.value==='')throw Error('Missing offer');
-     Dynasty.offerTransfer(key,team,state.date,Number(input.value),full,room);
+     Dynasty.offerTransfer(key,team,state.date,Number(input.value),full,room,Number(row.querySelector('[data-transfer-bonus]').value));
      const resolved=Dynasty.state().transferPortal?.[key]?.to;
      render();
      if(resolved===team)fail('队员已接受报价。','The swimmer accepted the offer.');

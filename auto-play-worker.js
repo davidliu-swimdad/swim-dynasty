@@ -153,6 +153,18 @@ function pursueFlip(focus,date,offers){
   target.contacted=true;
  }finally{select('demo')}
 }
+function recruitingTop25(season){
+ return (season.people||data.people).filter(p=>Number(p.ranking2028)>0&&Number(p.ranking2028)<=25)
+  .sort((a,b)=>a.ranking2028-b.ranking2028).map(p=>{
+   const visits=[],offers=[];
+   for(const [schoolId,team] of Object.entries(season.teams)){
+    for(const visit of team.visits)if(visit.person===p.id)visits.push({schoolId,date:visit.date,session:visit.session});
+    for(const offer of team.offers)if(offer.person===p.id)offers.push({schoolId,...offer});
+   }
+   return {rank:p.ranking2028,name:p.name,destination:season.decisions[p.id],
+    visits:visits.sort((a,b)=>a.date.localeCompare(b.date)),offers:offers.sort((a,b)=>a.date.localeCompare(b.date))};
+  });
+}
 function addRecruitEvents(output,season,focus,seen,finished){
  const team=season.teams[focus];
  for(const offer of team.commits){
@@ -168,7 +180,8 @@ function addRecruitEvents(output,season,focus,seen,finished){
  if(finished&&season.entryYear<=2030&&!seen.has(summary)){
   seen.add(summary);
   output.push({kind:'recruit-summary',date:(season.entryYear-2)+'-12-07',year:season.entryYear,
-   visits:team.visits.length,offers:team.offers.length,commits:team.commits.length});
+   visits:team.visits.length,offers:team.offers.length,commits:team.commits.length,
+   top25:recruitingTop25(season),names:team.commits.map(o=>(season.people||data.people).find(p=>p.id===o.person)?.name??o.person)});
  }
 }
 function manageRoster(focus,date,strategy,output){
@@ -224,29 +237,46 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
  let active={...strategy};
  const openingWorld=Dynasty.state();
  openingWorld.autoCoachStrategies=Object.fromEntries(data.schools.map(item=>[item.id,item.id===focus?active:CoachStrategy.opponent(item.id,seed)]));
- for(const [id,plan] of Object.entries(openingWorld.autoCoachStrategies))if(id!==focus)applyStaff(id,initial,plan);
+
  const researchTotals={};
  const output=[{kind:'opening',date:initial,strategy,budget:opening.contract?.budget??opening.school.budget},
   {kind:'agreement',date:initial,schoolOffer:opening.school,contract:opening.contract,carried:!!origin},
   {kind:'staff',date:initial,reason:'opening',assignments:applyStaff(focus,initial,active)}],seenPortals=new Set(),settled=new Set(),signed=new Set(),flipPlans={};
+ for(const [id,plan] of Object.entries(openingWorld.autoCoachStrategies))if(id!==focus){
+  const office=SchoolOffice.get(id,CoachFinance.period(initial));
+  output.push({kind:'agreement',team:id,date:initial,schoolOffer:office.school,contract:office.contract,carried:!!origin});
+  output.push({kind:'staff',team:id,date:initial,reason:'opening',assignments:applyStaff(id,initial,plan)});
+ }
  const focusSchool=data.schools.find(item=>item.id===focus);
  const diagnostics=[],offerStates=new Map();
  const frames=[];
- const watchCount=new Map();
- function watch(world){
-  for(const [id,team] of Object.entries(world.recruitAI.teams)){
-   const recruits=team.commits.length,offers=team.offers.length,visits=team.visits.length;
-   const fingerprint=[world.recruitAI.entryYear,recruits,offers,visits,Math.round(team.remaining26)].join('|');
-   if(watchCount.get(id)===fingerprint)continue;
-   watchCount.set(id,fingerprint);
-   frames.push({kind:'school-progress',team:id,date:world.date,year:world.recruitAI.entryYear,
-    recruits,offers,visits,room:team.remaining26,
-    names:team.commits.map(offer=>world.recruitAI.people.find(p=>p.id===offer.person)?.name??offer.person)});
+ const watchCount=new Map(),trainingBlocks=new Map();
+ function watch(world,initialize=false){
+  const season=world.recruitAI;
+  const names=new Map(season.people.map(person=>[person.id,person.name]));
+  for(const [id,team] of Object.entries(season.teams)){
+   const key=id+':'+season.entryYear;
+   const previous=watchCount.get(key)??{visits:0,commits:0};
+   watchCount.set(key,{visits:team.visits.length,commits:team.commits.length});
+   if(initialize)continue;
+   const visits=team.visits.slice(previous.visits);
+   if(visits.length)frames.push({kind:'school-visits',team:id,date:visits[0].date,year:season.entryYear,session:visits[0].session,
+    visits:visits.map(visit=>{
+     const offer=team.offers.find(row=>row.person===visit.person);
+     return {name:names.get(visit.person)??visit.person,cost:visit.cost,
+      percent:offer?.date<=visit.date?offer.percent:null};
+    })});
+   if(id!==focus)for(const commit of team.commits.slice(previous.commits)){
+    const competitors=Object.entries(season.teams).flatMap(([schoolId,rival])=>rival.offers.filter(offer=>offer.person===commit.person)
+     .map(offer=>({schoolId,visit:rival.visits.find(v=>v.person===commit.person)?.date,...offer})));
+    frames.push({kind:'recruit',team:id,date:commit.date,year:season.entryYear,
+     name:names.get(commit.person)??commit.person,offers:competitors});
+   }
   }
  }
  self.PlaytestFocus=focus;
  self.PlaytestTrace=event=>{if(event.kind==='recruit-week')diagnostics.push(event);else output.push(event)};
- const recruits=new Set(),trainingYears=new Set(),practicePlans=new Set();
+ const recruits=new Set();
  let count=0,sent=0,debugSent=0,watchSent=0;
  function flush(date,type='events'){
   if(!takeover)postMessage({type,date,count,events:output.slice(sent),diagnostics:diagnostics.slice(debugSent),watch:frames.slice(watchSent)});
@@ -254,17 +284,13 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
   sent=output.length;
   debugSent=diagnostics.length;
  }
- watch(Dynasty.state());
+ watch(Dynasty.state(),!!origin);
  flush(initial);
  while(Dynasty.state().date<end&&(targetWeek===undefined||count<targetWeek)){
   const before=Dynasty.state().date;
   if(count%4===0){
    const research=scheduleWork(focus,before,active,count);
    if(research?.hours)researchTotals[research.domain]=(researchTotals[research.domain]||0)+research.hours;
-   if(research?.plan){
-    const key=CoachFinance.period(before)+':'+research.plan.strategy+':'+research.plan.domain;
-    if(!practicePlans.has(key)){practicePlans.add(key);output.push({kind:'practice',date:before,...research.plan});}
-   }
   }
   const step=Dynasty.advance();
   if(!step.ok)throw Error('Unable to advance '+step.date);
@@ -302,7 +328,8 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
      const plan=CoachStrategy.recommend(world.autoCoachStrategies[item.id],result.contract,prior);
      world.autoCoachStrategies[item.id]=plan;
      world.recruitAI.teams[item.id].strategy=plan.recruit;
-     applyStaff(item.id,date,plan);
+     output.push({kind:'agreement',team:item.id,date,schoolOffer:result.school,contract:result.contract,prior,rankBasis:result.rankBasis});
+     output.push({kind:'staff',team:item.id,date,reason:'renewal',assignments:applyStaff(item.id,date,plan)});
     }
     const staff=applyStaff(focus,date,active);
     output.push({kind:'agreement',date,schoolOffer:agreement.school,contract:agreement.contract,prior:contract,rankBasis:agreement.rankBasis});
@@ -314,14 +341,14 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
   manageRoster(focus,date,active,output);
   if(active.management==='reinforce')pursueFlip(focus,date,flipPlans);
   for(const [key,portal] of Object.entries(world.transferPortal||{})){
-   if(!seenPortals.has(key)){
-    seenPortals.add(key);output.push({kind:'portal',team:portal.from,date:portal.openedOn,name:portal.name,priorAward:portal.priorAward});
+   if(!seenPortals.has(key)&&!(portal.fifthYear&&portal.closed&&portal.to===portal.from)){
+    seenPortals.add(key);output.push({kind:'portal',team:portal.from,date:portal.openedOn,name:portal.name,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus});
    }
    if(!portal.to||settled.has(key))continue;
    settled.add(key);
    if(portal.from===focus&&portal.to===focus&&portal.fifthYear&&
     output.some(entry=>entry.kind==='fifth'&&entry.id===portal.athleteId&&entry.status==='accepted'))continue;
-   output.push({kind:'transfer',date,name:portal.name,from:portal.from,to:portal.to,offers:structuredClone(portal.offers),arrival:portal.arrivalOn,fifth:!!portal.fifthYear});
+   output.push({kind:'transfer',date,name:portal.name,from:portal.from,to:portal.to,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus,openedOn:portal.openedOn,offers:structuredClone(portal.offers),arrival:portal.arrivalOn,fifth:!!portal.fifthYear});
   }
   for(const p of Object.values(world.commitments?.[focus]||{})){
    if(!p.signedOn||signed.has(p.id))continue;
@@ -342,11 +369,25 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
     visitDate:season.teams[focus].visits.find(v=>v.person===offer.person)?.date,
     needs:offer.reserved?.map(r=>r.event)});
   }
-  const year=date.slice(0,4);
-  if((monthDay>='09-14'||date===end)&&!trainingYears.has(year)){
-   trainingYears.add(year);
-   const weeks=(world.schools[focus].calendar||[]).filter(w=>w.date.startsWith(year)&&w.date.slice(5)>='06-15'&&w.date.slice(5)<'09-14');
-   if(weeks.length)output.push({kind:'training',date:weeks.at(-1).date,weeks});
+  const summer=before.slice(5)>='06-15'&&before.slice(5)<'09-14';
+  for(const [team,club] of Object.entries(world.schools)){
+   if(!world.recruitAI.teams[team])continue;
+   const plan=world.autoCoachStrategies[team];
+   const groups=new Map();
+   for(const athlete of Object.values(club.athletes||{})){
+    const week=athlete.history?.at(-1);
+    if(week?.date!==before||week.rest)continue;
+    const focus=week.skillPractice?athlete.skillFocus:'general';
+    if(!groups.has(focus))groups.set(focus,[]);
+    groups.get(focus).push(athlete.name);
+   }
+   const block=trainingBlocks.get(team)??[];
+   block.push({date:before,rest:step.rest,strategy:plan.training,groups:[...groups]});
+   const nextSummer=date.slice(5)>='06-15'&&date.slice(5)<'09-14';
+   if(summer!==nextSummer||(!summer&&block.length>=4)||date===end){
+    output.push({kind:'training',team,date:before,summer,weeks:block});
+    trainingBlocks.delete(team);
+   }else trainingBlocks.set(team,block);
   }
   watch(world);
   count++;
