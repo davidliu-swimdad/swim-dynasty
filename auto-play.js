@@ -67,10 +67,59 @@ function eventRow(event,focus){
   details.append(table([tr('策略','Strategy'),tr('原方案','Previous'),tr('现方案','Current')],
    Object.entries(event.strategy).map(([kind,value])=>[el(({recruit:'strategy',training:'training',management:'management',research:'research'})[kind]+'-label').textContent,
     event.previous?optionName(kind,event.previous[kind]):'—',optionName(kind,value)])));
-  details.append(table([tr('教练','Coach'),tr('分工','Assignment')],event.staff.map(([name,assignment])=>
-   [name,({training:tr('训练','Training'),recruiting:tr('招募','Recruiting'),balanced:tr('均衡','Balanced')})[assignment]])));
+
   break;
  }
+ case 'staff':
+  summary=tr('教练团队分工','Coaching staff assignments');
+  details=document.createElement('div');
+  details.append(text('p',event.reason==='opening'?tr('按开局管理策略分工。','Opening management strategy.') : tr('续约后复核分工。','Assignments reviewed after renewal.')),
+   table([tr('教练','Coach'),tr('职级','Title'),tr('分工','Assignment')],event.assignments.map(([name,assignment,title])=>
+    [name,title==='associate'?tr('副主教练','Associate head coach'):tr('助教','Assistant coach'),
+     ({training:tr('训练','Training'),recruiting:tr('招募','Recruiting'),balanced:tr('均衡','Balanced')})[assignment]])));
+  break;
+ case 'agreement':{
+  summary=tr('校方谈判 · 接受首价','School agreement · Opening offer accepted');
+  const terms=value=>value?[dollars(value.salary),dollars(value.budget),value.rank,value.commitments,value.continuity+'%']:['—','—','—','—','—'];
+  details=table([tr('方案','Terms'),tr('工资','Salary'),tr('球队预算','Team budget'),tr('名次目标','Rank target'),
+   tr('招募目标','Recruiting target'),tr('阵容延续','Roster continuity')],
+   [[tr('上份协议','Previous agreement'),...terms(event.prior)],[tr('校方首价','School opening offer'),...terms(event.schoolOffer)],
+    [tr('签署方案','Signed agreement'),...terms(event.contract)]]);
+  break;
+ }
+ case 'practice':
+  summary=tr('专项训练计划','Specialty training plan')+' · '+event.name;
+  details=text('p',optionName('training',event.strategy)+' · '+event.domain+' · '+tr('自动试玩记录个人专项安排。','Autoplay records individual specialty assignments.'));
+  break;
+ case 'fifth':{
+  const outcome={accepted:tr('接受留队','Accepted'),declined:tr('婉拒','Declined'),skipped:tr('未发邀请','No invitation')}[event.status];
+  const reason={'returning lineup contributor':tr('预计能继续贡献阵容','Projected lineup contributor'),
+   'limited projected contribution':tr('预计阵容贡献有限','Limited projected contribution'),
+   'low loyalty':tr('留队意愿较低','Low loyalty'),
+   'insufficient scholarship room':tr('奖学金预算不足','Insufficient scholarship room'),
+   'insufficient coach time':tr('教练工时不足','Insufficient coaching hours')}[event.reason];
+  summary=event.name+' · '+tr('第五年留队','Fifth year')+' · '+outcome;
+  details=table([tr('原因','Reason'),tr('工时','Hours'),tr('拟给奖学金','Proposed aid'),tr('可用预算','Available budget'),tr('计入预算','Charged')],
+   [[reason,event.hours,dollars(event.aid),dollars(event.budgetRoom),dollars(event.cost)]]);
+  break;
+ }
+ case 'relationship':{
+  const action={talk:tr('一对一谈话','One-on-one'),promise:tr('谈话并承诺出场','Lineup promise'),
+   support:tr('专项支持','Individual support'),team:tr('团建','Team building')}[event.action];
+  const reason={'lineup confidence':tr('改善对出场前景的信心','Improve confidence in lineup prospects'),
+   'competitive swimmer with low loyalty':tr('支持忠诚度下降的有竞争力队员','Support a competitive swimmer whose loyalty fell'),
+   'several swimmers with low loyalty':tr('多位队员忠诚度下降','Several swimmers lost loyalty')}[event.reason];
+  summary=(event.name?event.name+' · ':'')+action;
+  details=table([tr('原因','Reason'),event.action==='team'?tr('每位教练工时','Hours per coach'):tr('工时','Hours'),
+   tr('费用','Cost'),tr('队员人数','Swimmers'),tr('忠诚度合计变化','Total loyalty change')],
+   [[reason,event.hours,dollars(event.cost),event.participants,event.gain]]);
+  break;
+ }
+ case 'promise-result':
+  summary=event.name+' · '+(event.status==='kept'?tr('出场承诺兑现','Lineup promise kept'):tr('出场承诺跳票','Lineup promise broken'));
+  details=text('p',tr('承诺日 ','Promised ') +event.promisedOn+' · '+tr('忠诚度变化 ','Loyalty change ')+event.gain+
+   (event.status==='broken'?tr(' · 教练信用 -7',' · Coach credibility -7'):''));
+  break;
  case 'research':
   summary=tr('研究工时小结','Research hours summary');
   details=table([tr('专项','Specialty'),tr('工时','Hours')],Object.entries(event.hours));
@@ -101,7 +150,7 @@ function eventRow(event,focus){
   break;
  }
  case 'transfer':
-  summary=event.name+' · '+teamName(event.from)+' → '+teamName(event.to);
+  summary=event.name+' · '+teamName(event.from)+' → '+teamName(event.to)+(event.fifth?tr(' · 第五年',' · Fifth year'):'');
   details=table([tr('学校','School'),tr('报价日','Offer date'),tr('年度奖学金','Annual aid'),tr('预留','Reserved')],
    Object.entries(event.offers).map(([id,o])=>[teamName(id),o.date,dollars(o.amount),dollars(o.reserved)]));
   break;

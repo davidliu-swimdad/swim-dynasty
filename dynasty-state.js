@@ -252,21 +252,23 @@ window.Dynasty=(()=>{
   const category=action==='team'?'teamBuilding':'athleteSupport';
   const keys=['swim-dynasty-coach-hours-v3',window.CoachFinance.key];
   const prior=keys.map(k=>gameStorage.getItem(k));
+  let gain=0;
   try{
    if(!CoachEnergy.spend(date,hours,{group:action==='team',split:false,kind:'research',keep:rest(date)?0:CoachEnergy.trainingHours}))throw Error('Insufficient hours');
    if(cost&&!CoachFinance.spend(team,date,category,cost,CoachEnergy.assistantCount(),finance.aid,finance.reserved,finance.extra))throw Error('Insufficient budget');
    if(talk){
-    adjustLoyalty(x,team,id,[2,1,0,0][record.talks]);
+    gain=adjustLoyalty(x,team,id,[2,1,0,0][record.talks]);
     record.talks++;record.week=week;
     if(action==='promise')record.promise={date,status:'pending',coach:rootHead(team,date)};
    }else if(action==='support'){
-    record.support=date;adjustLoyalty(x,team,id,4);
+    record.support=date;gain=adjustLoyalty(x,team,id,4);
    }else{
     term.teamEvents[semester]=date;
-    for(const a of current){adjustLoyalty(x,team,a.id,2);a.teamMoraleOn=date}
+    for(const a of current){gain+=adjustLoyalty(x,team,a.id,2);a.teamMoraleOn=date}
    }
    if(cost)adjustRecruitLedger(x,team,y=>y===year,cost);
    save(x);
+   return {hours,cost,gain,participants:action==='team'?current.length:1};
   }catch(error){
    keys.forEach((k,i)=>prior[i]===null?gameStorage.removeItem(k):gameStorage.setItem(k,prior[i]));
    throw error;
@@ -295,7 +297,9 @@ window.Dynasty=(()=>{
    const promise=x.schools[team]?.relationships?.[seasonOf(date)]?.people?.[id]?.promise;
    if(promise?.status==='pending'&&promise.date<date){
     promise.status=selected.has(id)?'kept':'broken';
-    adjustLoyalty(x,team,id,selected.has(id)?5:-7);
+    const gain=adjustLoyalty(x,team,id,selected.has(id)?5:-7);
+    if(window.PlaytestFocus===team)window.PlaytestTrace?.({kind:'promise-result',date,meet:kind,
+     name:recruit?.name??athlete?.name??id,promisedOn:promise.date,status:promise.status,gain});
     if(promise.status==='broken')creditIncident(x,team,id,date,'broken-lineup-promise',promise.coach??rootHead(team,promise.date));
    }
   }
@@ -381,7 +385,7 @@ window.Dynasty=(()=>{
  }
  function recruitsAt(team,date){return Object.values(load().commitments?.[team]||{}).filter(p=>p.committedOn<=date&&recruitEligible(p,date))}
  const grades={'Fr.':1,Freshman:1,'1st Year':1,'So.':2,Sophomore:2,'2nd Year':2,'R-So.':2,'Jr.':3,Junior:3,'3rd Year':3,'Sr.':4,Senior:4,'4th Year':4,'Gr.':5,'Fifth Year':5,'5th Year':5};
- function eligible(a,date,member){if(a.departedOn&&date>=a.departedOn)return false;const year=seasonOf(date);if(a.entryDate)return recruitEligible({...a,entryYear:Number(a.entryDate.slice(0,4))},date);const grade=grades[a.openingYear];return !grade||grade+year-2026<=(grade===5||member?.retention==='retain'?5:4)}
+ function eligible(a,date,member){if(a.departedOn&&date>=a.departedOn)return false;const year=seasonOf(date);if(a.entryDate)return recruitEligible({...a,entryYear:Number(a.entryDate.slice(0,4))},date);const grade=grades[a.openingYear];return !grade||grade+year-2026<=(grade===5||a.fifthYear||member?.retention==='retain'?5:4)}
  function raceMorale(recruit,date){
   const cut=recruit?.latestAidCut;
   if(!cut||!date||date<cut.date)return 0;
@@ -993,6 +997,37 @@ window.Dynasty=(()=>{
   const notes=x.schools[id].researchNotes??={};
   for(const domain of practiced)notes[domain]=Math.min(16,(notes[domain]||0)+4);
  }
+ function fifthYearCandidates(team,date,members){
+  const x=load(),year=seasonOf(date),club=x.schools[team];
+  if(!club)return [];
+  return [...retentionRoster(x,team)].filter(({p,athlete})=>p.entryYear+4===year&&!p.departedOn&&!p.fifthYear&&grades[athlete?.openingYear]!==5&&
+   !p.retentionReviews?.[year]&&!x.transferPortal?.[team+':'+p.id+':'+year]?.closed).map(({p,athlete})=>({
+   id:p.id,name:p.name,loyalty:p.loyalty??100,opportunity:rosterEvidence(club,p,date).opportunity,
+   aid:athlete?baselineAward(x,team,athlete,year-1,members):Math.max(0,CoachFinance.annualRecruitAid(p,year-1)-(Number(p.bonus)||0)/4)
+  }));
+ }
+ function inviteFifthYear(team,id,date,room,members){
+  const x=load(),year=seasonOf(date);
+  if(x.date!==date||x.activeSchool!==team||date>year+'-07-12')throw Error('Fifth-year invitation unavailable');
+  const candidate=fifthYearCandidates(team,date,members).find(row=>row.id===id);
+  if(!candidate||!Number.isFinite(room)||candidate.aid>Math.max(0,room))throw Error('Fifth-year budget unavailable');
+  const {p,athlete}=[...retentionRoster(x,team)].find(row=>row.p.id===id);
+  const prior=gameStorage.getItem('swim-dynasty-coach-hours-v3');
+  if(!CoachEnergy.spend(date,2,{keep:rest(date)?0:CoachEnergy.trainingHours,kind:'research',split:false}))throw Error('Insufficient hours');
+  try{
+   decideRetention(x,team,p,date,true,candidate.aid,!!athlete);
+   const accepted=p.retentionReviews[year].outcome==='fifth-year';
+   if(athlete){
+    athlete.retentionReviews=p.retentionReviews;
+    if(accepted)athlete.fifthYearAward={year,amount:candidate.aid};
+   }else if(accepted)(p.annualAid??={})[year]=candidate.aid;
+   save(x);
+   return {accepted,hours:2,aid:candidate.aid,cost:accepted?candidate.aid:0};
+  }catch(error){
+   if(prior===null)gameStorage.removeItem('swim-dynasty-coach-hours-v3');else gameStorage.setItem('swim-dynasty-coach-hours-v3',prior);
+   throw error;
+  }
+ }
  function renewRecruitAid(team,person,date,amount,room,fullCost){
   const x=load(), p=x.commitments?.[team]?.[person], year=CoachFinance.period(date);
   if(!p||p.departedOn||x.date!==date||(x.activeSchool||'demo')!==team||year<=firstTeamSeason(p)||year>p.entryYear+4||p.retentionReviews?.[year]||p.annualAid?.[year]!=null)throw Error('Annual review unavailable');
@@ -1008,5 +1043,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPreferences,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,requestTransferWait,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {swimmerPreferences,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,requestTransferWait,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

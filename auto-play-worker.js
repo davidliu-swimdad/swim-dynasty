@@ -37,11 +37,12 @@ function start(bundle,focus,strategy,seed){
  Dynasty.configureRecruitAI(RecruitSeasonAI.init(data,baseline,{seed,player:'demo',strategies:Object.fromEntries(data.schools.map(item=>[item.id,item.id===focus?strategy.recruit:CoachStrategy.opponent(item.id,seed).recruit]))}));
  const focusSchool=data.schools.find(item=>item.id===focus);
  SchoolOffice.initialize(focus,Dynasty.start,SchoolOffice.metrics(focusSchool,Dynasty.state(),state,Dynasty.start));
- SchoolOffice.accept(focus,Dynasty.start);
+ const opening=SchoolOffice.accept(focus,Dynasty.start);
  for(const item of data.schools.filter(s=>s.id!==focus)){
   SchoolOffice.initialize(item.id,Dynasty.start,SchoolOffice.metrics(item,Dynasty.state(),state,Dynasty.start));
   SchoolOffice.accept(item.id,Dynasty.start);
  }
+ return opening;
 }
 function applyStaff(focus,date,strategy){
  const acting=SchoolOffice.headAt(focus,date)?.sourceId;
@@ -49,7 +50,7 @@ function applyStaff(focus,date,strategy){
  const names=new Map(staff.map(coach=>[coach.id,coach.name]));
  const assignments=CoachStrategy.staffPlan(strategy,staff);
  for(const [id,assignment] of assignments)AssistantTeam.assign(focus,id,assignment);
- return assignments.map(([id,assignment])=>[names.get(id),assignment]);
+ return assignments.map(([id,assignment])=>[names.get(id),assignment,staff.find(c=>c.id===id)?.title]);
 }
 function scheduleWork(focus,date,strategy,week){
  if(Dynasty.rest(date))return;
@@ -68,18 +69,19 @@ function scheduleWork(focus,date,strategy,week){
  select(focus);
  try{
   if(athlete&&practice)Dynasty.planSkills(focus,date,'head',practice,0,athlete.id);
-  if(strategy.research==='pause')return;
+  const plan=athlete&&practice?{name:athlete.name,domain:practice,strategy:strategy.training}:null;
+  if(strategy.research==='pause')return {plan};
   if(domain!==practice){
    const trainee=ranked.find(a=>!a.skillFocus);
    if(trainee)Dynasty.planSkills(focus,date,'head',domain,0,trainee.id);
   }
   const hours=Math.min(2,Math.floor(club.researchNotes?.[domain]||0));
-  if(!hours)return;
+  if(!hours)return {plan};
   const coach=Dynasty.skillStaff(focus,date).slice(1).find(c=>c.assignment!=='recruiting')?.worker??'head';
   const available=CoachEnergy.hours(date);
-  if(available.some(worker=>worker.remaining<CoachEnergy.trainingHours+(worker.id===coach?hours:0)))return;
+  if(available.some(worker=>worker.remaining<CoachEnergy.trainingHours+(worker.id===coach?hours:0)))return {plan};
   Dynasty.planSkills(focus,date,coach,domain,hours,null,false);
-  return {domain,hours};
+  return {domain,hours,plan};
  }finally{select('demo')}
 }
 function swimmerTimes(athlete,date){
@@ -157,19 +159,68 @@ function addRecruitEvents(output,season,focus,seen,finished){
    visits:team.visits.length,offers:team.offers.length,commits:team.commits.length});
  }
 }
+function manageRoster(focus,date,strategy,output){
+ const world=Dynasty.state(),year=CoachFinance.period(date),md=date.slice(5);
+ const summer=md>='06-15'&&md<'06-22';
+ const followUp=md>='02-28'&&md<='03-14';
+ if(!summer&&!followUp)return;
+ select(focus);
+ try{
+  const members=state.members[focus];
+  const funds=()=>({members,aid:aidFor(year),reserved:annualReserved(year),extra:buffer(year)});
+  const room=()=>Math.min(budgetFor(year).remaining,world.recruitAI.teams[focus].remaining26);
+  if(summer){
+   const candidates=Dynasty.fifthYearCandidates(focus,date,members).sort((a,b)=>b.opportunity-a.opportunity||a.aid-b.aid||a.id.localeCompare(b.id));
+   for(const candidate of candidates){
+    const budgetRoom=room();
+    const reason=candidate.opportunity<.6?'limited projected contribution':candidate.loyalty<70?'low loyalty':
+     candidate.aid>Math.max(0,budgetRoom)?'insufficient scholarship room':
+     !CoachEnergy.hours(date).some(coach=>coach.remaining>=CoachEnergy.trainingHours+2)?'insufficient coach time':null;
+    if(reason){output.push({kind:'fifth',date,name:candidate.name,reason,status:'skipped',aid:candidate.aid,budgetRoom,hours:0,cost:0});continue}
+    const result=Dynasty.inviteFifthYear(focus,candidate.id,date,budgetRoom,members);
+    output.push({kind:'fifth',date,id:candidate.id,name:candidate.name,budgetRoom,reason:'returning lineup contributor',
+     ...result,status:result.accepted?'accepted':'declined'});
+   }
+   return;
+  }
+  if(strategy.management!=='retain')return;
+  const club=world.schools[focus],records=club.relationships?.[year];
+  const commits=new Map(Object.values(world.commitments?.[focus]||{}).map(p=>[p.id,p]));
+  const loyalty=a=>commits.get(a.id)?.loyalty??a.loyalty??100;
+  const concerns=Object.values(club.athletes||{}).filter(a=>Dynasty.eligible(a,date,members?.[a.id])&&loyalty(a)<=94);
+  const ability=a=>Math.min(...(a.marks||[]).filter(m=>m.event==='100 Free').map(m=>m.seconds),Infinity);
+  concerns.sort((a,b)=>ability(a)-ability(b)||a.id.localeCompare(b.id));
+  const target=concerns.find(a=>!records?.people?.[a.id]?.talks);
+  function act(action,athlete,reason){
+   const hours=action==='team'?4:action==='support'?2:1;
+   const cost=action==='team'?15000:action==='support'?2500:0;
+   const staff=CoachEnergy.hours(date);
+   if(cost>Math.max(0,room())||!staff.some(c=>c.remaining>=CoachEnergy.trainingHours+hours)||
+    (action==='team'&&staff.some(c=>c.remaining<CoachEnergy.trainingHours+hours)))return;
+   const result=Dynasty.relationshipAction(focus,athlete?.id??'',date,action,funds());
+   output.push({kind:'relationship',date,action,name:athlete?.name,reason,...result});
+  }
+  if(target)act(ability(target)<=50?'promise':'talk',target,'lineup confidence');
+  const support=concerns.find(a=>loyalty(a)<95&&records?.people?.[a.id]?.talks&&!records.people[a.id].support&&ability(a)<=51);
+  if(support)act('support',support,'competitive swimmer with low loyalty');
+  if(concerns.length>=4&&!records?.teamEvents?.[2])act('team',null,'several swimmers with low loyalty');
+ }finally{select('demo')}
+}
 function run(dataBundle,focus,strategy,seed){
- start(dataBundle,focus,strategy,seed);
+ const opening=start(dataBundle,focus,strategy,seed);
  let active={...strategy};
  const openingWorld=Dynasty.state();
  openingWorld.autoCoachStrategies=Object.fromEntries(data.schools.map(item=>[item.id,item.id===focus?active:CoachStrategy.opponent(item.id,seed)]));
  for(const [id,plan] of Object.entries(openingWorld.autoCoachStrategies))if(id!==focus)applyStaff(id,Dynasty.start,plan);
  const researchTotals={};
- const output=[{kind:"opening",date:Dynasty.start,strategy,staff:applyStaff(focus,Dynasty.start,active),budget:SchoolOffice.budget(focus,2026,Dynasty.start)}],seenPortals=new Set(),settled=new Set(),signed=new Set(),flipPlans={};
+ const output=[{kind:'opening',date:Dynasty.start,strategy,budget:opening.contract.budget},
+  {kind:'agreement',date:Dynasty.start,schoolOffer:opening.school,contract:opening.contract},
+  {kind:'staff',date:Dynasty.start,reason:'opening',assignments:applyStaff(focus,Dynasty.start,active)}],seenPortals=new Set(),settled=new Set(),signed=new Set(),flipPlans={};
  const focusSchool=data.schools.find(item=>item.id===focus);
  const diagnostics=[],offerStates=new Map();
  self.PlaytestFocus=focus;
  self.PlaytestTrace=event=>{if(event.kind==='recruit-week')diagnostics.push(event);else output.push(event)};
- const recruits=new Set(),trainingYears=new Set();
+ const recruits=new Set(),trainingYears=new Set(),practicePlans=new Set();
  let count=0,sent=0,debugSent=0;
  function flush(date,type='events'){
   postMessage({type,date,count,events:output.slice(sent),diagnostics:diagnostics.slice(debugSent)});
@@ -181,7 +232,11 @@ function run(dataBundle,focus,strategy,seed){
   const before=Dynasty.state().date;
   if(count%4===0){
    const research=scheduleWork(focus,before,active,count);
-   if(research)researchTotals[research.domain]=(researchTotals[research.domain]||0)+research.hours;
+   if(research?.hours)researchTotals[research.domain]=(researchTotals[research.domain]||0)+research.hours;
+   if(research?.plan){
+    const key=CoachFinance.period(before)+':'+research.plan.strategy+':'+research.plan.domain;
+    if(!practicePlans.has(key)){practicePlans.add(key);output.push({kind:'practice',date:before,...research.plan});}
+   }
   }
   const step=Dynasty.advance();
   if(!step.ok)throw Error('Unable to advance '+step.date);
@@ -215,10 +270,13 @@ function run(dataBundle,focus,strategy,seed){
      applyStaff(item.id,date,plan);
     }
     const staff=applyStaff(focus,date,active);
-    output.push({kind:'strategy',date,previous:priorStrategy,strategy:active,staff,contract:agreement.contract,prior:contract});
+    output.push({kind:'agreement',date,schoolOffer:agreement.school,contract:agreement.contract,prior:contract});
+    output.push({kind:'staff',date,reason:'renewal',assignments:staff});
+    output.push({kind:'strategy',date,previous:priorStrategy,strategy:active,staff:[],contract:agreement.contract,prior:contract});
     output.push({kind:'review',date,review,budget:SchoolOffice.budget(focus,year,date)});
    }
   }
+  manageRoster(focus,date,active,output);
   if(active.management==='reinforce')pursueFlip(focus,date,flipPlans);
   for(const [key,portal] of Object.entries(world.transferPortal||{})){
    if(portal.from===focus&&!seenPortals.has(key)){
@@ -226,7 +284,9 @@ function run(dataBundle,focus,strategy,seed){
    }
    if(!portal.to||settled.has(key)||(portal.from!==focus&&portal.to!==focus))continue;
    settled.add(key);
-   output.push({kind:'transfer',date,name:portal.name,from:portal.from,to:portal.to,offers:structuredClone(portal.offers),arrival:portal.arrivalOn});
+   if(portal.from===focus&&portal.to===focus&&portal.fifthYear&&
+    output.some(entry=>entry.kind==='fifth'&&entry.id===portal.athleteId&&entry.status==='accepted'))continue;
+   output.push({kind:'transfer',date,name:portal.name,from:portal.from,to:portal.to,offers:structuredClone(portal.offers),arrival:portal.arrivalOn,fifth:!!portal.fifthYear});
   }
   for(const p of Object.values(world.commitments?.[focus]||{})){
    if(!p.signedOn||signed.has(p.id))continue;

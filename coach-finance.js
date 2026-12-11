@@ -45,6 +45,8 @@ window.CoachFinance=(()=>{
    (!p.departedOn||year<period(p.departedOn));
   let total=0;
   for(const p of Object.values(signed))if(enrolled(p))total+=annualRecruitAid(p,year);
+  for(const athlete of Object.values(world?.schools?.[id]?.athletes||{}))
+   if(athlete.fifthYearAward?.year===year&&!athlete.departedOn)total+=athlete.fifthYearAward.amount;
   for(const p of Object.values(world?.transferPortal||{})){
    const offer=p.offers?.[id];
    if(!p.to&&!p.closed&&offer?.fullCost>0&&offer.accepted===undefined&&year>=period(p.openedOn)&&year<p.entryYear+(p.fifthYear?5:4))total+=offer.reserved??offer.amount;
