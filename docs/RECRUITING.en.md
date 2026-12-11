@@ -184,7 +184,7 @@ Live opponent recruiting and the independent AI preview use different models. Th
 
 ### Group training and visits (local prototype)
 
-During non-rest weeks each attending swimming coach records 24 hours of group training. A school hosting any number of recruits on the same weekend records one eight-hour group visit per coach; travel costs remain per candidate. Canceling the last attendee releases the session; moving someone into an existing session does not double-charge. Live opponent AI and the separate preview use the same group accounting.
+During non-rest weeks each attending swimming coach records 24 hours of group training. A school hosting any number of recruits on the same weekend records one eight-hour group visit per coach; travel costs $1,500 per recruit. Rescheduling a booked visit does not charge travel again. Canceling the last attendee releases the session; moving someone into an existing session does not double-charge. Live opponent AI and the separate preview use the same group accounting.
 
 The provisional 60-hour limit is a scheduling assumption, not a measured coach workweek. Preparation, administration, future activities, assistant efficiency and sustained workload still need further work. Existing saves retain recorded history; past group training and visits are not retroactively reconstructed.
 
