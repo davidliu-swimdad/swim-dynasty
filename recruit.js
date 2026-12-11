@@ -10,15 +10,17 @@ const school=()=>data.schools.find(s=>s.id===state.school)||data.schools[0], per
 function save(){localStorage.setItem(storage,JSON.stringify(state));savedRevision=localStorage.getItem(storage)}function currentTab(){if(localStorage.getItem(storage)!==savedRevision){fail('另一个标签页已更新招募存档，请刷新后再操作。','Recruiting was changed in another tab. Refresh before continuing.');return false}if(shownCalendar!==null&&Dynasty.calendarStamp()!==shownCalendar){fail('共享赛历或执教学校已变化，请刷新后再操作。','The shared calendar or active school changed. Refresh before continuing.');return false}return true}function note(a,b){state.log.unshift({date:state.date,zh:a,en:b});state.log.length=Math.min(100,state.log.length)}
 const years={'Fr.':1,'Freshman':1,'1st Year':1,'So.':2,'Sophomore':2,'2nd Year':2,'R-So.':2,'Jr.':3,'Junior':3,'3rd Year':3,'Sr.':4,'Senior':4,'4th Year':4,'Gr.':5,'Fifth Year':5,'5th Year':5};
 function best(marks){let out={};for(const m of marks||[]){if(!m.date||m.date>state.date||(m.relay&&!m.relayLeadOff)||m.flag||(m.course&&m.course!=='SCY')||!Number.isFinite(m.seconds))continue;let old=out[m.event],converted=m.kind==='converted';if(!old||(old.kind==='converted'&&!converted)||((old.kind==='converted')===converted&&m.seconds<old.seconds))out[m.event]=m}return out}
-const eventSearchStrokes={free:['自由泳','自'],back:['仰泳','仰'],breast:['蛙泳','蛙'],fly:['蝶泳','蝶'],im:['混合泳','混']};
+const eventSearchStrokes={free:['freestyle','自由泳','自'],back:['backstroke','仰泳','仰'],breast:['breaststroke','蛙泳','蛙'],fly:['butterfly','蝶泳','蝶'],im:['individual medley','混合泳','混']};
 const normalizeSearch=text=>text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
 function matchesCandidateSearch(p,query){
  if(!query||normalizeSearch(p.name).includes(query))return true;
- const compact=query.replace(/ /g,'');
+ const distanceQuery=query.match(/^(\d+)\s*(?:(?:yards?|yds?|码)\s*)?(.*)$/);
+ const needle=(distanceQuery?distanceQuery[2]:query).replace(/ /g,'');
  return Object.keys(best(p.marks)).some(event=>{
   const raw=normalizeSearch(event),[distance,stroke]=raw.split(' ');
-  return raw.includes(query)||(eventSearchStrokes[stroke]||[]).some(alias=>
-   [alias,distance+alias,distance+'码'+alias].some(label=>label.includes(compact)));
+  if(distanceQuery&&distance!==distanceQuery[1])return false;
+  return (!distanceQuery&&raw.includes(query))||[stroke,...(eventSearchStrokes[stroke]||[])]
+   .some(label=>label?.replace(/ /g,'').includes(needle));
  });
 }
 function initialAid(){return Object.fromEntries(Object.entries(CoachFinance.rosterAid(school(),data.schoolCosts?.[school().name])).map(([id,p])=>[id,p.amount]))}
