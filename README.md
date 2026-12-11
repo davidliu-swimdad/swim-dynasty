@@ -12,7 +12,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open [English](http://127.0.0.1:8000/en.html) or [中文](http://127.0.0.1:8000/). Use the language links at the top to switch while keeping the same browser save. Use a recent Chromium browser for folder imports and ZIP decompression. Once cloned, the game and bundled demo run without internet access. Keep the local server running and use the same host and port each time: browser saves belong to that address. Export a backup before switching browsers, profiles, or addresses.
 
-**First time?** Choose **One-week match demo** in the main menu. Plan training, open **Meet** to set the lineup, advance one week, then choose **Simulate and score meet**. This fictional demo needs no download and leaves your main save untouched.
+**First time?** Choose **One-week match demo** in the main menu. Plan training, open **Meet** to set the lineup, advance one week, then choose **Simulate and score meet**. This fictional demo needs no download and leaves your main save untouched. Use Tab and Enter or Space to set the lineup without a mouse.
 
 The initial save starts with a fictional team. For the 16-school preview, download `swim-dynasty-complete.zip` from the [latest release](https://github.com/davidliu-swimdad/swim-dynasty/releases/latest), use **Import the 16-school offline bundle** on the home screen (or **Training and meets → Packs**), then choose **Import complete offline bundle**. Select the ZIP itself; the game verifies it and imports all 16 schools and the recruiting data. Choose a school's **Start this season** button and start on June 15, 2026. You can also select the repository's `packs/` folder to load the fictional demo.
 
