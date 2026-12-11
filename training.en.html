@@ -836,7 +836,10 @@ el('meetFile').onchange=async e=>{
 el('meetPicker').onclick=e=>{
  const b=e.target.closest('[data-meet-choice]');if(!b)return;
  const bundle=availableMeets()[Number(b.dataset.meetChoice)];
- if(bundle&&(!game.meet||meetKey(game.meet.bundle)!==meetKey(bundle)))loadMeet(bundle);
+ if(bundle&&(!game.meet||meetKey(game.meet.bundle)!==meetKey(bundle))){
+  loadMeet(bundle);
+  if(e.detail===0)el('meetPicker').querySelector('[data-meet-choice][aria-pressed="true"]')?.focus();
+ }
 };
 function conferenceMeet(m){
  const meet=m.bundle.meet;
