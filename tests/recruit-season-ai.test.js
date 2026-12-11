@@ -60,3 +60,24 @@ assert.equal(outsideRun('2026-09-19'),0);
 assert.equal(outsideRun('2026-09-12'),0);
 assert.equal(outsideRun('2026-09-05'),outsideRun(undefined));
 assert(outsideRun('2026-11-28')>0&&outsideRun('2026-11-28')<outsideRun(undefined));
+
+// An interested Stanford's second group weekend (October 10 in 2026)
+// must stay eligible after the early-October weekend for other schools.
+const lateGroupProspect={id:'late-group',name:'Late group test',ranking2028:11,marks:[{event:'100 Free',seconds:49,date:'2026-01-01',course:'SCY'}]};
+function lateGroupWorld(seed){
+ const w={recruitAI:ai.init({schools,people:[lateGroupProspect],schoolCosts:{}},base,{seed,player:'virginia'}),commitments:{}};
+ w.recruitAI.contacts['late-group']=[{school:'texas',date:'2026-09-05'},{school:'michigan',date:'2026-09-12'}];
+ w.recruitAI.teams.texas.offers=[{person:'late-group',date:'2026-09-05',cost:70000,amount:70000,percent:100,status:'pending',reserved:[{event:'100 Free',threshold:55}]}];
+ w.recruitAI.teams.stanford.calls['late-group']=2;
+ return w;
+}
+for(const date of ['2026-10-05','2026-10-10']){
+ for(let seed=1;seed<=64;seed++){
+  const x=lateGroupWorld(seed*1234567);
+  assert.equal(ai.tryDecision(x,x.recruitAI,'late-group',date),null,'hold through Stanford’s final group date');
+ }
+}
+assert(Array.from({length:64},(_,i)=>{
+ const x=lateGroupWorld((i+1)*1234567);
+ return ai.tryDecision(x,x.recruitAI,'late-group','2026-10-11');
+}).some(Boolean),'allow normal comparisons after the warranted group wait');

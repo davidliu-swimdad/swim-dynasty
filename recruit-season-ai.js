@@ -156,7 +156,7 @@ function tryDecision(x,ai,id,date,playerState){
  const offers=Object.values(ai.teams).flatMap(t=>t.offers.filter(o=>o.person===id&&o.status==='pending'&&(!o.date||o.date<=date)));if(!offers.length&&!playerOffer)return null;
  const visits=[...(ai.contacts[id]||[]),...(x.recruitVisits?.[id]||[])].filter(v=>v.date<=date);
  if(visits.some(v=>v.date===date))return null;
- if(Object.keys(ai.teams).length===16&&date<=seasonDate(ai,'10-03')){
+ if(Object.keys(ai.teams).length===16){
   const unfinishedGroup=Object.values(ai.teams).some(t=>t.id!==ai.player&&date<=groupVisitDates(ai,t)[1]&&
    ((t.calls[id]||0)>=2||t.offers.some(o=>o.person===id&&o.status==='pending')));
   if(unfinishedGroup)return null;
