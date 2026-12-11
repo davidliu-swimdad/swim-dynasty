@@ -254,3 +254,28 @@ for(const fixed of [false,true])test((fixed?'fixed 2027 entrant':'opening roster
  }
  assert(checked);
 });
+
+test('pre-portal raises protect each component and reserve funds only on acceptance',()=>{
+ const outcomes=new Set();
+ for(let seed=1;seed<=100&&outcomes.size<2;seed++){
+  const {D,E,team,CoachFinance:F,localStorage}=setup(seed);
+  const date='2027-07-12',world=D.state();
+  world.date=date;
+  world.schools[team].baselineAwards={p:{amount:40000,fullCost:80000}};
+  world.schools[team].athletes.p.annualBonus=1000;
+  world.schools[team].athletes.p.transferIntentFor=2027;
+  localStorage.setItem(D.key,JSON.stringify(world));
+  const hours=E.remaining(date);
+  assert.throws(()=>D.negotiateRetention(team,'p',date,80000,999,50000),/Protected aid/);
+  assert.throws(()=>D.negotiateRetention(team,'p',date,80000,1000,40999),/Insufficient scholarship/);
+  assert.equal(E.remaining(date),hours);
+  const decision=D.negotiateRetention(team,'p',date,80000,1000,50000);
+  outcomes.add(decision.accepted);
+  assert.equal(E.remaining(date),hours-2);
+  assert.equal(F.baselineTransferAid(D.state(),team,2027,'p'),decision.accepted?41000:0);
+  assert.throws(()=>D.negotiateRetention(team,'p',date,80000,1000,50000),/unavailable/);
+  assert(D.advance().ok);
+  assert.equal(Boolean(D.state().transferPortal?.[team+':p:2027']),!decision.accepted);
+ }
+ assert.equal(outcomes.size,2);
+});

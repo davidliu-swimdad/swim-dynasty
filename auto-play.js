@@ -143,7 +143,11 @@ function eventRow(event,focus){
    tr('招募目标','Recruiting target'),tr('阵容延续','Roster continuity')],
    [[tr('上份协议','Previous agreement'),...terms(event.prior)],[tr('校方首价','School opening offer'),...terms(event.schoolOffer)],
     [tr('签署方案','Signed agreement'),...terms(event.contract)]]);
-  if(event.rankBasis?.positions.length){
+  if(event.rankBasis?.source==='roster-projection'){
+   const body=document.createElement('div');
+   body.append(details,text('p',tr('下季阵容模拟名次 ','Projected finish with next season’s roster ')+event.rankBasis.expected));
+   details=body;
+  }else if(event.rankBasis?.positions.length){
    const body=document.createElement('div');
    body.append(details,text('p',tr('往届 NCAA 名次 ','Recent NCAA finishes ')+
     event.rankBasis.positions.map(row=>(row.year+1)+' #'+row.rank).join(' · ')+
@@ -153,6 +157,15 @@ function eventRow(event,focus){
   }
   break;
  }
+ case 'retention-talk':
+  summary=event.name+' · '+tr('挂牌前留队谈判','Pre-portal retention talk')+' · '+
+   (event.accepted?tr('接受留队','Accepted'):tr('拒绝','Declined'));
+  details=table([tr('原条件','Prior offer'),tr('新条件','New offer'),tr('工时','Hours'),
+   tr('新增年支出','New annual cost'),tr('本季余额（谈判前 → 谈判后）','Current-year room (before → after)')],
+   [[scholarshipOffer(event.previous-event.previousBonus,event.fullCost,event.previousBonus),
+    scholarshipOffer(event.base,event.fullCost,event.bonus),event.hours,dollars(event.increase),
+    dollars(event.before)+' → '+dollars(event.after)]]);
+  break;
  case 'fifth':{
   const outcome={accepted:tr('接受留队','Accepted'),declined:tr('婉拒','Declined'),skipped:tr('未发邀请','No invitation')}[event.status];
   const reason={'returning lineup contributor':tr('预计能继续贡献阵容','Projected lineup contributor'),
@@ -233,13 +246,15 @@ function eventRow(event,focus){
   break;
  }
  case 'transfer':
-  summary=event.name+' · '+teamName(event.from)+' → '+teamName(event.to)+(event.fifth?tr(' · 第五年',' · Fifth year'):'');
+  const returned=event.from===event.to;
+  summary=event.name+' · '+(returned?teamName(event.from)+tr(' · 门户后留队',' · Returned from portal'):
+   teamName(event.from)+' → '+teamName(event.to))+(event.fifth?tr(' · 第五年',' · Fifth year'):'');
   details=document.createElement('div');
   details.append(text('p',teamName(event.from)+' · '+priorScholarship(event)+
    (event.openedOn?' · '+tr('挂牌：','Portal entry: ')+event.openedOn:'')));
-  const depth=event.offers[event.to]?.depth;
+  const depth=event.offers[event.to]?.depth?.filter(mark=>mark.rank<=4);
   if(depth?.length){
-   details.append(text('h3',tr('入队前成绩与预计队内深度','Pre-transfer marks and projected team depth')));
+   details.append(text('h3',tr('预计可进入队内前四的项目','Projected top-four events')));
    const events={Free:tr('自由泳','Free'),Back:tr('仰泳','Back'),Breast:tr('蛙泳','Breast'),Fly:tr('蝶泳','Fly'),IM:tr('混合泳','IM')};
    details.append(table([tr('项目','Event'),tr('成绩（短池码）','Time (SCY)'),tr('成绩日期','Date'),tr('预计队内','Projected team rank')],
     depth.map(mark=>{
@@ -249,7 +264,7 @@ function eventRow(event,focus){
      const time=hundredths>=6000?Math.floor(hundredths/6000)+':'+seconds.padStart(5,'0'):seconds;
      return [distance+' '+events[stroke],time+(mark.converted?tr('（换算）',' (converted)'):'')+
       (mark.relayLeadOff?tr('（接力第一棒）',' (relay lead-off)'):''),mark.date,
-      '#'+mark.rank+(mark.rank<=4?tr(' · 补强前四深度',' · Adds top-four depth'):'')];
+      '#'+mark.rank];
     })));
   }
   details.append(table([tr('学校','School'),tr('报价','Offer'),tr('学校年度支出','Annual school cost'),tr('队员年净自付','Annual net out-of-pocket')],
@@ -257,8 +272,25 @@ function eventRow(event,focus){
   break;
  case 'portal':summary=event.name+tr(' 进入门户',' entered the portal');details=text('p',priorScholarship(event));break;
  case 'signed':summary=event.name+tr(' 正式签约',' signed');details=text('p',tr('预计入队 ','Arrival ')+event.arrival+' · '+dollars(event.aid));break;
- case 'review':summary=tr('年度评审','Annual review')+' · '+dollars(event.budget);details=table([tr('项目','Metric'),tr('实际','Actual'),tr('目标','Target')],
-  (event.review.components||[]).map(x=>[tr(({rank:'排名',relay:'接力',trust:'信用',commitments:'承诺',continuity:'延续'})[x.name]??x.name,x.name),x.actual,x.target])); break;
+ case 'review':{
+  summary=tr('年度评审 · 下季预算 ','Annual review · Next season budget ')+dollars(event.budget);
+  details=document.createElement('div');
+  if(Number.isFinite(event.baseBudget)){
+   const delta=event.budget-event.baseBudget;
+   details.append(text('p',tr('排名基准预算 ','Rank-based budget ')+dollars(event.baseBudget)+' · '+
+    tr('相对基准 ','Change from baseline ')+(delta>0?'+':'')+dollars(delta)));
+  }
+  const labels={rank:tr('NCAA 名次','NCAA place'),relay:tr('接力延续率','Relay continuity'),
+   trust:tr('教练信用','Coach credibility'),commitments:tr('招募承诺人数','Recruiting commitments'),
+   continuity:tr('阵容缺口填补率','Roster continuity')};
+  details.append(table([tr('项目','Metric'),tr('实际','Actual'),tr('目标','Target'),tr('结果','Result')],
+   (event.review.components||[]).map(x=>{
+    const suffix=x.name==='relay'||x.name==='continuity'?'%':'';
+    return [labels[x.name]??x.name,x.actual+suffix,x.target+suffix,x.met?tr('达标','Met'):tr('未达标','Missed')];
+   })));
+  if(event.review.provisional)details.append(text('p',tr('部分评审资料尚不完整。','Some review evidence is incomplete.')));
+  break;
+ }
  case 'training':{
   const domains={general:tr('常规训练','General training'),start:tr('出发','Start'),turn:tr('转身','Turns'),
    dolphin:tr('水下海豚腿','Underwater dolphin kick'),Free:tr('自由泳','Freestyle'),

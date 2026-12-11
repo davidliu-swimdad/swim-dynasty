@@ -188,12 +188,32 @@ function manageRoster(focus,date,strategy,output){
  const world=Dynasty.state(),year=CoachFinance.period(date),md=date.slice(5);
  const summer=md>='06-15'&&md<'06-22';
  const followUp=md>='02-28'&&md<='03-14';
- if(!summer&&!followUp)return;
+ const renew=md>='07-06'&&md<='07-12';
+ if(!summer&&!followUp&&!renew)return;
  select(focus);
  try{
   const members=state.members[focus];
   const funds=()=>({members,aid:aidFor(year),reserved:annualReserved(year),extra:buffer(year)});
   const room=()=>Math.min(budgetFor(year).remaining,world.recruitAI.teams[focus].remaining26);
+  if(renew){
+   const candidates=Dynasty.retentionCandidates(focus,date,members)
+    .filter(candidate=>candidate.contribution>=7&&candidate.base<candidate.fullCost)
+    .sort((a,b)=>b.contribution-a.contribution||a.base/a.fullCost-b.base/b.fullCost||a.id.localeCompare(b.id));
+   for(const candidate of candidates.slice(0,2)){
+    const years=Array.from({length:candidate.years},(_,i)=>year+i);
+    const budgetRoom=Math.min(...years.map(y=>budgetFor(y).remaining),room());
+    const before=budgetFor(year).remaining;
+    if(candidate.fullCost-candidate.base>budgetRoom||
+       !CoachEnergy.hours(date).some(coach=>coach.remaining>=(Dynasty.rest(date)?0:CoachEnergy.trainingHours)+2))continue;
+    try{
+     const result=Dynasty.negotiateRetention(focus,candidate.id,date,candidate.fullCost,candidate.bonus,budgetRoom,members);
+     output.push({kind:'retention-talk',date,team:focus,...result,before,after:budgetFor(year).remaining});
+    }catch(error){
+     if(error.message!=='Insufficient scholarship room')throw error;
+    }
+   }
+   return;
+  }
   if(summer){
    const candidates=Dynasty.fifthYearCandidates(focus,date,members).sort((a,b)=>b.opportunity-a.opportunity||a.aid-b.aid||a.id.localeCompare(b.id));
    for(const candidate of candidates){
@@ -309,7 +329,12 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
    const race=output.find(event=>event.kind==='ncaa'&&CoachFinance.period(event.date)===previous);
    if(race){
     const contract=SchoolOffice.get(focus,previous)?.contract;
-    SchoolOffice.initialize(focus,date,SchoolOffice.metrics(focusSchool,world,state,date));
+    const outlook=SchoolEvidence.projection(data.schools,world,state,date,focus,null,{season:year});
+    const projectedRank=id=>{
+     const index=outlook?.standings.findIndex(row=>row.id===id)??-1;
+     return index>=0?index+1:undefined;
+    };
+    SchoolOffice.initialize(focus,date,SchoolOffice.metrics(focusSchool,world,state,date),projectedRank(focus));
     const review=SchoolOffice.review(focus,date,previous,{
      rank:race.standings.findIndex(row=>row.id===focus)+1,rankSource:'official',
      metrics:SchoolOffice.metrics(focusSchool,world,state,year+'-06-14'),
@@ -323,7 +348,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
     world.recruitAI.teams[focus].strategy=active.recruit;
     for(const item of data.schools.filter(s=>s.id!==focus)){
      const prior=SchoolOffice.get(item.id,year-1)?.contract;
-     SchoolOffice.initialize(item.id,date,SchoolOffice.metrics(item,world,state,date));
+     SchoolOffice.initialize(item.id,date,SchoolOffice.metrics(item,world,state,date),projectedRank(item.id));
      const result=SchoolOffice.opening(item.id,year).status==='negotiating'?SchoolOffice.accept(item.id,date):SchoolOffice.get(item.id,year);
      const plan=CoachStrategy.recommend(world.autoCoachStrategies[item.id],result.contract,prior);
      world.autoCoachStrategies[item.id]=plan;
@@ -335,7 +360,8 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
     output.push({kind:'agreement',date,schoolOffer:agreement.school,contract:agreement.contract,prior:contract,rankBasis:agreement.rankBasis});
     output.push({kind:'staff',date,reason:'renewal',assignments:staff});
     output.push({kind:'strategy',date,previous:priorStrategy,strategy:active,staff:[],contract:agreement.contract,prior:contract,rankBasis:agreement.rankBasis});
-    output.push({kind:'review',date,review,budget:SchoolOffice.budget(focus,year,date)});
+    output.push({kind:'review',date,review,priorSeason:previous,baseBudget:SchoolOffice.budgetBasis(focus,year).budget,
+     budget:SchoolOffice.budget(focus,year,date)});
    }
   }
   manageRoster(focus,date,active,output);

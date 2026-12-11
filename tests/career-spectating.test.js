@@ -40,6 +40,8 @@ function office(){
  const renewal=S.initialize(team,'2027-06-21',{loss:3,filled:2,unknown:0});
  assert.equal(renewal.school.rank,10);
  assert.equal(renewal.rankBasis.expected,4);
+ assert.equal(S.renewalRank(team,2027,{},5).target,5);
+ assert.equal(S.renewalRank(team,2027,{},8).source,'roster-projection');
  const signed=S.accept(team,'2027-06-21');
  assert.equal(signed.contract.rank,10);
  assert.equal(S.renewalRank(team,2028,{loss:6,filled:1,unknown:0}).rosterLoss,true);

@@ -94,10 +94,45 @@ function renderTodos(resolved){
 el('todos').onclick=e=>{const b=e.target.closest('[data-todo]');if(b&&currentTab()&&person(b.dataset.todo))show(b.dataset.todo)};
 function setText(){for(const [id,zh,en] of [['home','主菜单','Main menu'],['docs','招募说明','Recruiting guide'],['title','招募看板','Recruiting dashboard'],['intro','2028 届 · 球队招募','Class of 2028 · team recruiting'],['reestimate-aid','重新估算球队资助','Re-estimate team aid'],['expense-spend','支付开支','Pay expense'],['advance','推进一周','Advance one week'],['reset','重开招募','Restart recruiting'],['demo','重置招募并载入演示','Reset recruiting to demo'],['roster-title','阵容与第五年预测','Roster and fifth-year projections'],['roster-note','留队为预测，不是未来队员的已知决定。资助金额按队内成绩估算；2027 预留按排名估算，均不代表实际金额。','Retention is a projection, not a known future decision. Aid is estimated from team results; 2027 reservations use recruiting rank and are simulated.'],['candidates-title','候选人','Candidates'],['log-title','最近动态','Recent activity'],['close','关闭','Close']])el(id).textContent=T(zh,en);el('home').href=english?'en.html':'index.html';el('docs').href=english?'docs/RECRUITING.en.md':'docs/RECRUITING.zh.md';el('search').placeholder=T('搜索姓名或项目','Search name or event');el('expense-label').prepend(document.createTextNode(T('类别 ','Category ')));el('amount-label').prepend(document.createTextNode(T('金额 $','Amount $')));el('school-label').prepend(document.createTextNode(T('执教学校 ','School ')));el('import-label').prepend(document.createTextNode(T('导入招募数据 ','Import recruiting data ')));el('head').innerHTML='<tr>'+[T('候选人','Candidate'),T('已知成绩','Known marks'),T('球队缺口','Team needs'),T('状态','Status'),T('年度全奖成本','Full annual cost'),T('行动','Action')].map(x=>'<th>'+x+'</th>').join('')+'</tr>';for(const [id,value,zh,en] of [['expense-category','equipment','设备','Equipment'],['expense-category','travel','差旅','Travel'],['ai-mode','depth','梯队','Depth'],['ai-mode','top','头部','Top']])el(id).querySelector('option[value="'+value+'"]').textContent=T(zh,en);el('notice').textContent=T('招募与训练共享日历及教练工时，推进一周会结算所有球队的逐人训练。球队预算以 $2,000,000 为基准，按模拟排名和年度评审调整，签约后按合同执行；副教练工资、奖学金及招募等开支共同计入，助教初始年薪按 $70,000、副主教练按 $95,000 估算，可由主教练调整，兼顾男女队的教练暂不分摊；每年设备 $30,000、全队赛季差旅 $75,000 自动计入。成绩按游戏日期筛选；报价和最终去向均为模拟，不使用真实去向。候选人数据包可在本机导入。','Recruiting and training share a calendar and coaching hours. Advancing one week updates each athlete’s training for all teams. The $2,000,000 budget reference is adjusted by simulated rank and annual review. Signed agreements set the actual team budget, shared by assistant pay, scholarships and recruiting expenses. Initial annual pay is estimated at $70,000 for assistants and $95,000 for associates and can be adjusted; shared staff are not prorated. The game automatically charges $30,000 for equipment and $75,000 for team travel each season. Marks are filtered by game date; offers and destinations are simulated, not actual commitments. Import a local recruiting pack.');}
 function fail(zh,en){el(el('dialog').open?'detail-status':'status').textContent=T(zh,en)}
+function renderRetainingSwimmers(world,team,year){
+ const members=state.members[team];
+ const candidates=Dynasty.retentionCandidates(team,state.date,members);
+ const talks=Object.values(world.schools[team]?.retentionTalks?.[year]||{});
+ if(!candidates.length&&!talks.length)return;
+ const section=document.createElement('section');
+ const title=document.createElement('h3');
+ title.textContent=T('挂牌前留队谈判','Pre-portal retention talks');
+ section.append(title);
+ for(const result of talks){
+  const row=document.createElement('p');
+  row.textContent=result.name+' · '+(result.accepted?T('接受留队','Accepted'):T('拒绝','Declined'))+
+   ' · '+T('新增年支出 ','New annual cost ')+money(result.increase);
+  section.append(row);
+ }
+ for(const candidate of candidates.filter(p=>p.base<p.fullCost||p.bonus<10000)){
+  const row=document.createElement('p');
+  row.innerHTML=esc(candidate.name)+' · '+T('原年度资助','Prior annual aid')+' '+money(candidate.award)+
+   ' · <label>'+T('年度基本奖学金','Annual base scholarship')+' <input type="number" step="0.01" value="'+candidate.base+
+   '"></label> <label>'+T('年度补贴','Annual allowance')+' <input type="number" step="0.01" value="'+candidate.bonus+
+   '"></label> <button>'+T('提出留队方案（2 小时）','Offer retention terms (2 hours)')+'</button>';
+  row.querySelector('button').onclick=()=>{
+   if(!currentTab())return;
+   try{
+    const [base,bonus]=row.querySelectorAll('input');
+    if(base.value===''||bonus.value==='')throw Error('Missing offer');
+    const room=Math.min(...Array.from({length:candidate.years},(_,i)=>budgetFor(year+i).remaining));
+    const result=Dynasty.negotiateRetention(team,candidate.id,state.date,Number(base.value),Number(bonus.value),room,members);
+    render();fail(result.accepted?'队员接受留队。':'队员拒绝，奖学金预留不变。',result.accepted?'Swimmer accepted.':'Swimmer declined. No aid was reserved.');
+   }catch(error){fail('未能提出方案。请核对加奖金额、预算及工时。','Unable to offer these terms. Check the increase, budget and available hours.');}
+  };
+  section.append(row);
+ }
+ el('roster').append(section);
+}
 function renderAnnualAid(world){
  const year=CoachFinance.period(state.date), team=state.school;
  if((world.activeSchool||'demo')===team)renderRelationships(world,team,year);
- if((world.activeSchool||'demo')===team)renderPreSigning(world,team);
+ if((world.activeSchool||'demo')===team){renderPreSigning(world,team);renderRetainingSwimmers(world,team,year);}
  renderTransfers(world,year,team);
  renderTransferContacts(world,year,team);
  const recruits=Object.entries(world.commitments?.[team]||{}).filter(([,p])=>Dynasty.firstTeamSeason(p)<year&&year<=p.entryYear+4&&(!p.departedOn||CoachFinance.period(p.departedOn)===year));

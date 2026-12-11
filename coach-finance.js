@@ -21,6 +21,11 @@ window.CoachFinance=(()=>{
  }
  function baselineTransferAid(world,team,year,id){
   let delta=0;
+  for(const athlete of Object.values(world?.schools?.[team]?.athletes||{})){
+   if(id&&athlete.id!==id)continue;
+   for(const [start,raise] of Object.entries(athlete.retentionRaises||{}))
+    if(raise.team===team&&year>=Number(start)&&year<raise.endYear)delta+=raise.increase;
+  }
   for(const p of Object.values(world?.transferPortal||{})){
    if(!p.source||!p.closed||!p.to||p.from!==team||(id&&p.athleteId!==id)||
       year<period(p.openedOn)||year>=p.entryYear+4)continue;

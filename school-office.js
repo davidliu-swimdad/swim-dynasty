@@ -49,7 +49,7 @@
   all.championships[year]={source,standings:rows};
   save(all);
  }
- function renewalRank(team,year,metrics){
+ function renewalRank(team,year,metrics,forecast){
   const previous=get(team,year-1)?.contract?.rank??(clean(team)==='virginia'?1:12);
   const positions=[];
   for(let y=year-1;y>=year-2;y--){
@@ -59,6 +59,8 @@
   }
   const expected=positions.length?Math.round(positions.reduce((n,row)=>n+row.rank,0)/positions.length):null;
   const rosterLoss=!!metrics&&metrics.unknown===0&&metrics.loss>=4&&metrics.filled*2<metrics.loss;
+  if(year>2026&&Number.isInteger(forecast)&&forecast>0&&forecast<=50)
+   return {target:forecast,previous,expected:forecast,positions,rosterLoss,source:'roster-projection'};
   const target=expected===null?previous:Math.max(1,previous-2,Math.min(previous+2,expected+(rosterLoss?4:2)));
   return {target,previous,expected,positions,rosterLoss};
  }
@@ -68,7 +70,7 @@
    rank:renewalRank(team,year,metrics).target,commitments:2,continuity:70};
  }
  function opening(team,year){const saved=get(team,year);if(saved){if(!saved.anchor&&saved.status==='negotiating'){saved.anchor=saved.round?initialOffer(team,year):{...saved.school};if(saved.round)saved.school={...saved.anchor}}if(saved.status==='negotiating'&&saved.anchor&&cost(saved.school,saved.anchor)>0)saved.school={...saved.anchor};return saved}return {year,status:'negotiating',round:0,school:initialOffer(team,year),history:[]}}
- function initialize(team,date,metrics){const y=period(date),existing=get(team,y);if(existing)return existing;const x=opening(team,y),prior=get(team,y-1);x.rankBasis=renewalRank(team,y,metrics);x.school.rank=x.rankBasis.target;if(prior?.replacementSearch&&prior.contract){x.status='interim';x.contract={...prior.contract};x.replacementSearch=true;x.signedOn=prior.signedOn;x.searchOpenedOn=prior.searchOpenedOn||prior.signedOn;x.searchReason=prior.searchReason;x.interimCoach=prior.interimCoach;x.interimFallback=prior.interimFallback;x.carriedSearchFrom=y-1}else if(y>=2028&&!metrics?.modeled){x.school.commitments=0;x.school.continuity=70}else if(metrics){x.school.commitments=metrics.loss?Math.min(4,Math.max(1,Math.ceil(metrics.loss/4))):0;x.school.continuity=metrics.loss?70:0;if(metrics.modeled)x.school.cohortYear=metrics.targetYear}x.anchor={...x.school};return record(team,y,x)}
+ function initialize(team,date,metrics,forecast){const y=period(date),existing=get(team,y);if(existing)return existing;const x=opening(team,y),prior=get(team,y-1);x.rankBasis=renewalRank(team,y,metrics,forecast);x.school.rank=x.rankBasis.target;if(prior?.replacementSearch&&prior.contract){x.status='interim';x.contract={...prior.contract};x.replacementSearch=true;x.signedOn=prior.signedOn;x.searchOpenedOn=prior.searchOpenedOn||prior.signedOn;x.searchReason=prior.searchReason;x.interimCoach=prior.interimCoach;x.interimFallback=prior.interimFallback;x.carriedSearchFrom=y-1}else if(y>=2028&&!metrics?.modeled){x.school.commitments=0;x.school.continuity=70}else if(metrics){x.school.commitments=metrics.loss?Math.min(4,Math.max(1,Math.ceil(metrics.loss/4))):0;x.school.continuity=metrics.loss?70:0;if(metrics.modeled)x.school.cohortYear=metrics.targetYear}x.anchor={...x.school};return record(team,y,x)}
  function validate(p){if(!p||!Number.isInteger(p.salary)||p.salary<50000||p.salary>500000||!Number.isInteger(p.budget)||p.budget<1200000||p.budget>3000000||!Number.isInteger(p.rank)||p.rank<1||p.rank>50||!Number.isInteger(p.commitments)||p.commitments<0||p.commitments>10||!Number.isInteger(p.continuity)||p.continuity<0||p.continuity>100)throw Error('Invalid proposal')}
  function cost(p,base){return (p.budget-base.budget)/100000+(p.salary-base.salary)/20000+(p.rank-base.rank)*.4+(base.commitments-p.commitments)*1.5+(base.continuity-p.continuity)/10}
  // Credit at most one extra recruit, ten points of continuity and two places
