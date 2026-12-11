@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
-const source=fs.readFileSync('recruit.js','utf8').split('\n');
+const source=fs.readFileSync('recruit-planning.js','utf8').split('\n');
 const roster=[{id:'a',year:'Senior'},{id:'b',year:'Junior'},{id:'c',year:'Sophomore'},{id:'d',year:'Freshman'},{id:'e',year:'Sophomore'}].map(a=>({...a,discipline:'swimming'}));
 const history=roster.map((p,i)=>({id:p.id,event:'100 Free',seconds:50+i*.2,date:'2026-04-01',course:'SCY'}));
 const data={schools:[{id:'x',roster,history,recruits2027:[]}],people:[]},state={school:'x',date:'2026-06-15',members:{x:{}},people:{x:{}}};

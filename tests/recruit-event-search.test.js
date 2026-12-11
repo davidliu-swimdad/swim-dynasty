@@ -2,7 +2,7 @@
 const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
-const source=readFileSync('recruit.js','utf8');
+const source=readFileSync('recruit-planning.js','utf8');
 const start=source.indexOf('function best('),end=source.indexOf('function initialAid(',start);
 const ctx=vm.createContext({state:{date:'2026-06-15'}});
 vm.runInContext(source.slice(start,end)+'\nthis.check=(p,q)=>matchesCandidateSearch(p,normalizeSearch(q));',ctx);

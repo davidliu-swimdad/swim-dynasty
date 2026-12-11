@@ -53,5 +53,31 @@
    });
   }finally{db.close()}
  }
- root.BundleImport={read,loadRecruiting,saveRecruiting};if(typeof module!=='undefined')module.exports=root.BundleImport;
+ async function loadComplete(){
+  try{
+   const recruiting=await loadRecruiting();
+   if(recruiting?.schools?.length===16){
+    const schools=await new Promise((resolve,reject)=>{
+     const request=indexedDB.open('swim-dynasty-season-db',1);
+     request.onupgradeneeded=()=>request.result.createObjectStore('seasons');
+     request.onerror=()=>reject(request.error);
+     request.onsuccess=()=>{
+      const db=request.result;
+      try{
+       const catalog=db.transaction('seasons').objectStore('seasons').get('swim-dynasty-pack-catalog-v1');
+       catalog.onsuccess=()=>resolve((catalog.result||[]).filter(item=>item.member==='season.json'));
+       catalog.onerror=()=>reject(catalog.error);
+      }catch(error){reject(error)}
+      finally{db.close()}
+     };
+    });
+    const ids=new Set(schools.map(item=>item.pack?.id));
+    if(recruiting.schools.every(team=>ids.has(team.id)))return {schools,recruiting};
+   }
+  }catch{}
+  const response=await fetch('packs/complete-16.zip');
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return read(await response.blob());
+ }
+ root.BundleImport={read,loadComplete,loadRecruiting,saveRecruiting};if(typeof module!=='undefined')module.exports=root.BundleImport;
 })(typeof window==='undefined'?globalThis:window);

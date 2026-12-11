@@ -1,1 +1,21 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Swim Dynasty</title><link rel="stylesheet" href="menu.css"></head><body><nav><a href="index.html">中文</a> · <a href="en.html">English</a> · <a href="docs/design.en.html">Game design</a></nav><main><p>SWIM DYNASTY</p><h1>Coach's office</h1><p>New here? Start in Training with the built-in fictional team, or <a href="training.en.html#packs">import the 16-school offline bundle</a>.</p><div class="choices"><a href="recruit.html?lang=en"><strong>Recruiting</strong><span>Calls, visits, scholarships and commitments</span></a><a href="training.en.html"><strong>Training</strong><span>Training, meets and seasons</span></a><a href="school.html?lang=en"><strong>School</strong><span>Annual goals and negotiations</span></a><a href="coach-team.html?lang=en"><strong>Coaching staff</strong><span>Hire assistants and assign work</span></a></div><p><a href="training.en.html?quick=1">One-week match demo</a> · <a href="saves.html?lang=en">Game saves</a></p><p class="note">Training and recruiting share one calendar. Export a game save to preserve all progress and imported packs.</p></main><script src="school-notice.js"></script><script src="offline.js"></script></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swim Dynasty</title><link rel="stylesheet" href="menu.css"></head>
+<body><nav><a href="index.html">中文</a> · <a href="en.html">English</a> · <a href="docs/design.en.html">Game design</a> · <a href="saves.html?lang=en">Game saves</a></nav>
+<main><h1>Coach's office</h1>
+<section aria-labelledby="title" class="mode-panel">
+<h2 id="title">Automatic playtest</h2><div class="auto-controls">
+<label><span id="school-label"></span><select id="school" disabled></select></label>
+<label><span id="strategy-label"></span><select id="strategy" disabled></select></label>
+<label><span id="training-label"></span><select id="training" disabled></select></label>
+<label><span id="management-label"></span><select id="management" disabled></select></label>
+<label><span id="research-label"></span><select id="research" disabled></select></label>
+<button id="run" disabled></button><button id="copy-debug" disabled></button></div>
+<p id="status" role="status" aria-live="polite"></p><p id="copy-status" role="status" aria-live="polite" hidden></p><div id="timeline" class="timeline"></div>
+</section>
+<section aria-labelledby="manual-title" class="mode-panel">
+<h2 id="manual-title">Manual coaching</h2>
+<div class="choices"><a href="recruit.html?lang=en"><strong>Recruiting</strong></a><a href="training.en.html"><strong>Training</strong></a><a href="school.html?lang=en"><strong>School and budget</strong></a><a href="coach-team.html?lang=en"><strong>Coaching staff</strong></a><a href="coach-team.html?lang=en#research"><strong>Research and skills</strong></a></div>
+<p><a href="training.en.html?quick=1">One-week match demo</a></p>
+</section></main>
+<script src="bundle-import.js"></script><script src="coach-strategy.js"></script><script src="auto-play.js"></script><script src="offline.js"></script></body></html>

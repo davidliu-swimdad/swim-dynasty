@@ -70,8 +70,16 @@
   return a.training*training+a.recruiting*recruiting+a.management*(1-training-recruiting);
  }
  function record(team,year,value){const all=load();all[clean(team)]??={};all[clean(team)][year]=value;save(all);return value}
- function propose(team,date,p){const year=period(date),x=opening(team,year);validate(p);if(x.status!=='negotiating')throw Error('Contract already settled');const offer={...p};if(x.school.cohortYear)offer.cohortYear=x.school.cohortYear;x.round++;const acceptable=evaluatedCost(offer,x.school,year)<=0.5;const counter={...(x.anchor||x.school)};x.history.push({date,offer,accepted:acceptable,counter:acceptable?null:counter});if(acceptable){x.status='signed';x.contract=offer;x.signedOn=date}else x.school=counter;return record(team,year,x)}
- function accept(team,date){const y=period(date),x=opening(team,y);if(x.status!=='negotiating')throw Error('Contract already settled');x.status='signed';x.contract={...x.school};x.signedOn=date;return record(team,y,x)}
+ function recordAgreement(team,year,x){
+  const strategy=root.CoachStrategy;
+  if(strategy){
+   const previous=get(team,year-1);
+   x.coachStrategy=strategy.recommend(previous?.coachStrategy??strategy.opening(),x.contract,previous?.contract);
+  }
+  return record(team,year,x);
+ }
+ function propose(team,date,p){const year=period(date),x=opening(team,year);validate(p);if(x.status!=='negotiating')throw Error('Contract already settled');const offer={...p};if(x.school.cohortYear)offer.cohortYear=x.school.cohortYear;x.round++;const acceptable=evaluatedCost(offer,x.school,year)<=0.5;const counter={...(x.anchor||x.school)};x.history.push({date,offer,accepted:acceptable,counter:acceptable?null:counter});if(acceptable){x.status='signed';x.contract=offer;x.signedOn=date}else x.school=counter;return acceptable?recordAgreement(team,year,x):record(team,year,x)}
+ function accept(team,date){const y=period(date),x=opening(team,y);if(x.status!=='negotiating')throw Error('Contract already settled');x.status='signed';x.contract={...x.school};x.signedOn=date;return recordAgreement(team,y,x)}
  function setInterim(team,date,x){
   if(x.interimCoach)return;
   const staff=root.AssistantTeam,start=staff?.nextWeek(date);
@@ -81,7 +89,7 @@
   if(source)x.interimCoach={id:'interim:'+source.id,sourceId:source.id,name:source.name,ability:{...source.ability},start,interim:true};
   else x.interimFallback=true;
  }
- function compromise(team,date){const y=period(date),x=opening(team,y);if(x.status!=='negotiating'||x.round<3)throw Error('Three negotiation rounds required');x.status='interim';x.searchReason='nonrenewal';x.contract={...x.school};x.signedOn=date;x.replacementSearch=true;x.searchOpenedOn=date;setInterim(team,date,x);return record(team,y,x)}
+ function compromise(team,date){const y=period(date),x=opening(team,y);if(x.status!=='negotiating'||x.round<3)throw Error('Three negotiation rounds required');x.status='interim';x.searchReason='nonrenewal';x.contract={...x.school};x.signedOn=date;x.replacementSearch=true;x.searchOpenedOn=date;setInterim(team,date,x);return recordAgreement(team,y,x)}
  function budget(team,year,date=year+'-06-15'){return contractAt(team,date)?.budget??initialOffer(team,year).budget}
  const raceEvents=new Set(['50 Free','100 Free','200 Free','500 Free','1650 Free','100 Back','200 Back','100 Breast','200 Breast','100 Fly','200 Fly','200 IM','400 IM']);
  const grades={'Fr.':1,Freshman:1,'1st Year':1,'So.':2,Sophomore:2,'2nd Year':2,'R-So.':2,'Jr.':3,Junior:3,'3rd Year':3,'Sr.':4,Senior:4,'4th Year':4,'Gr.':5,'Fifth Year':5,'5th Year':5};

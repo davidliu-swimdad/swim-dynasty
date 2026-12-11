@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 packs/*.zip
 !packs/demo.zip
+
+!packs/complete-16.zip

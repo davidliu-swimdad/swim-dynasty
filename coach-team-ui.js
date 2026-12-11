@@ -31,6 +31,7 @@
  el('content').onclick=e=>{const b=e.target.closest('button');if(!b)return;try{assertCurrent();if(b.dataset.hire!==undefined){updateStaff(()=>AssistantTeam.hire(team,date,minBudget(),Number(b.dataset.hire)),hired=>CoachEnergy.updateUpcomingStaff(hired.id,hired.start,true));draw(T('助教下周加入。','Assistant joins next week.'))}else if(b.dataset.terms){const id=b.dataset.terms,title=el('content').querySelector('[data-title="'+CSS.escape(id)+'"]').value,pay=Number(el('content').querySelector('[data-salary="'+CSS.escape(id)+'"]').value);AssistantTeam.setTerms(team,id,date,title,pay,minBudget());draw(T('职级和工资下周生效。','Title and salary take effect next week.'))}else if(b.dataset.fire){updateStaff(()=>AssistantTeam.fire(team,b.dataset.fire,date),end=>CoachEnergy.updateUpcomingStaff(b.dataset.fire,end,false));draw(T('助教下周离队。','Assistant leaves next week.'))}}catch(err){draw(err.message)}};
  const panel=document.createElement('section');
  panel.className='panel';
+ panel.id='research';
  el('content').after(panel);
  const labels=[T('出发','Start'),T('转身','Turn'),T('海豚腿','Dolphin kick'),T('自由泳','Freestyle'),T('仰泳','Backstroke'),T('蛙泳','Breaststroke'),T('蝶泳','Butterfly'),T('接力交接','Relay exchange')];
  function drawSkills(){
@@ -49,4 +50,5 @@
  if(team==='demo')Dynasty.register(demo);
  draw();
  drawSkills();
+ if(location.hash==='#research')panel.scrollIntoView();
 })();

@@ -1,1 +1,21 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Swim Dynasty</title><link rel="stylesheet" href="menu.css"></head><body><nav><a href="index.html">中文</a> · <a href="en.html">English</a> · <a href="docs/design.zh.html">设计文档</a></nav><main><p>SWIM DYNASTY</p><h1>教练办公室</h1><p>第一次玩？进入「训练」就能用内置虚构队伍开档；也可以<a href="training.zh.html#packs">导入 16 校离线包</a>。</p><div class="choices"><a href="recruit.html?lang=zh"><strong>招募</strong><span>电话、访校、奖学金与承诺</span></a><a href="training.zh.html"><strong>训练</strong><span>分组、训练、比赛和赛季</span></a><a href="school.html?lang=zh"><strong>学校</strong><span>年度目标与谈判</span></a><a href="coach-team.html?lang=zh"><strong>教练团队</strong><span>招聘助教与安排工作</span></a></div><p><a href="training.zh.html?quick=1">赛前一周试玩</a> · <a href="saves.html?lang=zh">统一存档</a></p><p class="note">训练与招募共享赛历；导出存档可保留进度和已导入数据包。</p></main><script src="school-notice.js"></script><script src="offline.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swim Dynasty</title><link rel="stylesheet" href="menu.css"></head>
+<body><nav><a href="index.html">中文</a> · <a href="en.html">English</a> · <a href="docs/design.zh.html">设计文档</a> · <a href="saves.html?lang=zh">统一存档</a></nav>
+<main><h1>教练办公室</h1>
+<section aria-labelledby="title" class="mode-panel">
+<h2 id="title">自动试玩</h2><div class="auto-controls">
+<label><span id="school-label"></span><select id="school" disabled></select></label>
+<label><span id="strategy-label"></span><select id="strategy" disabled></select></label>
+<label><span id="training-label"></span><select id="training" disabled></select></label>
+<label><span id="management-label"></span><select id="management" disabled></select></label>
+<label><span id="research-label"></span><select id="research" disabled></select></label>
+<button id="run" disabled></button><button id="copy-debug" disabled></button></div>
+<p id="status" role="status" aria-live="polite"></p><p id="copy-status" role="status" aria-live="polite" hidden></p><div id="timeline" class="timeline"></div>
+</section>
+<section aria-labelledby="manual-title" class="mode-panel">
+<h2 id="manual-title">微操大师</h2>
+<div class="choices"><a href="recruit.html?lang=zh"><strong>招募</strong></a><a href="training.zh.html"><strong>训练</strong></a><a href="school.html?lang=zh"><strong>校方与预算</strong></a><a href="coach-team.html?lang=zh"><strong>教练团队</strong></a><a href="coach-team.html?lang=zh#research"><strong>研究与特技</strong></a></div>
+<p><a href="training.zh.html?quick=1">赛前一周试玩</a></p>
+</section></main>
+<script src="bundle-import.js"></script><script src="coach-strategy.js"></script><script src="auto-play.js"></script><script src="offline.js"></script></body></html>

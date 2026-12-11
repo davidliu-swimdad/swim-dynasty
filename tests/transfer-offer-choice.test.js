@@ -30,11 +30,11 @@ test('role compares the best eligible event and ignores future marks and flying 
  assert.equal(transferOpportunity([],{marks:{unknown:1}},date),.5);
 });
 
-test('three stable priorities survive candidate, fixed enrolment and transfer identities',()=>{
+test('four stable priorities survive candidate, fixed enrolment and transfer identities',()=>{
  const D=context.Dynasty, prefs=D.swimmerPreferences('swimcloud-123');
  for(const person of [{id:'fixed-swimcloud-123'},{id:'recruit-swimcloud-123'},{id:'internal',personId:'swimcloud-123'}])
   assert.deepEqual(D.swimmerPreferences(person),prefs);
- assert.equal(prefs.academics+prefs.swimming+prefs.aid,100);
+ assert.equal(prefs.academics+prefs.swimming+prefs.aid+prefs.region,100);
  assert(Math.min(prefs.academics,prefs.swimming,prefs.aid)>=10);
  assert(prefs.trainingShare>.5&&prefs.trainingShare<.9);
 });
@@ -64,11 +64,11 @@ test('a stronger training environment can outweigh a smaller projected lineup ro
  assert.equal(D.rankTransferOffers(world,key,[['strong',full(.2)],['thin',full(1)]])[0].team,'strong');
 });
 
-test('academic profiles preserve individual fit at a stable identity',()=>{
- const D=context.Dynasty,person={id:'swimcloud-1240142'};
+test('simulated academic fit follows the same rule for each school and identity',()=>{
+ const D=context.Dynasty,person={id:'candidate-12'};
  const schools=['stanford','virginia','tennessee'];
  const scores=schools.map(school=>D.academicFit(person,school));
- assert(scores[0]>scores[2]);
+ assert(scores.every(score=>score>=.35&&score<=.65));
  assert.deepEqual(schools.map(school=>D.academicFit({id:'recruit-'+person.id},school)),scores);
  assert.notEqual(D.academicFit('another-person','stanford'),scores[0]);
 });
@@ -82,4 +82,12 @@ test('season-specific training benchmarks distinguish equivalent and sluggish mi
  const mixed=D.developmentEvidence(weeks(.000020,.000080),date);
  assert(mixed>0);
  assert.equal(mixed,D.developmentEvidence(weeks(.000020,.000080).map(h=>({date:'2029-06-25',delta:.000080})),date));
+});
+
+test('regional fit favors the home state and treats an unknown home as neutral',()=>{
+ const D=context.Dynasty,person={locationState:'CA'};
+ assert(D.regionalFit(person,'cal')>D.regionalFit(person,'virginia'));
+ assert.equal(D.regionalFit(person,'cal'),D.regionalFit(person,'stanford',null));
+ assert.equal(D.regionalFit({},'cal'),D.regionalFit({},'virginia'));
+ assert.equal(D.regionalFit({locationState:'Australia'},'cal'),0);
 });
