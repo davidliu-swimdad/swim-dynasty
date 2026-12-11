@@ -522,7 +522,7 @@ function showLiveAI(){
  const people=Object.fromEntries(ai.people.map(p=>[p.id,p.name])),top=ai.people.filter(p=>p.ranking2028>=1&&p.ranking2028<=25),results={inside:0,outside:0,undecided:0};
  for(const p of top){const d=ai.decisions[p.id];results[d==='outside'?'outside':d?'inside':'undecided']++}
  const summary=T('前 25 名：16 校 ','Top 25: modeled schools ')+results.inside+T(' · 其他学校 ',' · other schools ')+results.outside+T(' · 未决定 ',' · undecided ')+results.undecided;
- const rows=ai.log.slice(-10).reverse().map(x=>{const target=x.team==='outside'?T('其他学校（模拟）','Other school (simulated)'):(ai.teams[x.team]?.name||x.team),aid=Number.isFinite(x.percent)?' · '+x.percent+'%':'';return '<p>'+esc(x.date)+' · '+esc(people[x.person]||x.person)+' · '+esc(target)+esc(aid+(x.bonus?' + '+money(x.bonus):''))+'</p>'}).join('');
+ const rows=ai.log.slice(-10).reverse().map(x=>{const target=x.team==='outside'?T('其他学校（模拟）','Other school (simulated)'):(ai.teams[x.team]?.name||x.team),aid=Number.isFinite(x.percent)?' · '+x.percent+'%':'';return '<p>'+esc(x.date)+' · '+esc(people[x.person]||x.person)+' · '+esc(target)+esc(aid+(x.bonus?' · '+T('一次性补贴 ','One-time allowance ')+money(x.bonus):''))+'</p>'}).join('');
  aiLive.innerHTML='<p>'+T('对手 AI 已启用；最近决定','Opponent AI enabled; recent decisions')+'</p><p>'+esc(summary)+'</p>'+rows;
 }
 const renderWithLive=render;render=()=>{renderWithLive();showLiveAI()};showLiveAI();
