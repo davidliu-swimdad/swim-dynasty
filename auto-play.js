@@ -3,9 +3,15 @@ const en=document.documentElement.lang==='en';
 const tr=(zh,english)=>en?english:zh;
 document.documentElement.lang=en?'en':'zh-CN';
 const el=id=>document.getElementById(id);
+const watchPicker=el('watch-school'),weekPicker=el('watch-week'),watchControls=el('watch-controls');
+const takeoverButton=el('takeover'),resumeLink=el('manual-resume');
+let runInput,watchRows=[],settledWeek=0;
 const copyButton=el('copy-debug'),copyStatus=el('copy-status');
 const status=el('status'), runButton=el('run'), schoolPicker=el('school'),strategyPicker=el('strategy');
 for(const [id,value] of Object.entries({
+ 'watch-label':tr('观战学校','Watch school'),'week-label':tr('已结算周','Completed week'),
+ takeover:tr('从本周另开微操档','Start manual save from this week'),
+ 'manual-resume':tr('打开微操存档','Open manual save'),
  'school-label':tr('学校','School'),'strategy-label':tr('招募','Recruiting'),'training-label':tr('训练','Training'),
  'management-label':tr('管理与教练团队','Management and staff'),'research-label':tr('研究','Research'),
  run:tr('开始自动试玩','Start autoplay'),'copy-debug':tr('收集调试信息','Copy diagnostic report')
@@ -31,14 +37,36 @@ async function loadBundle(){
  try{
   bundle=await BundleImport.loadComplete();
   schoolPicker.replaceChildren(...bundle.recruiting.schools.map(s=>new Option(s.name,s.id)));
+  watchPicker.replaceChildren(...bundle.recruiting.schools.map(s=>new Option(s.name,s.id)));
   selectDefaults();
   for(const control of controls)control.disabled=false;
   status.textContent='';
+  const career=readCareer();
+  if(career){
+   schoolPicker.value=career.team;
+   el('career-status').textContent=careerText(career.departure);
+   runButton.textContent=tr('继续观战','Continue as spectator');
+  }
  }catch(error){
   status.textContent=tr('离线包载入失败。','Could not load the offline bundle.')+' '+error.message;
  }
 }
 loadBundle();
+function readCareer(){
+ try{
+  const world=JSON.parse(localStorage.getItem('swim-dynasty-unified-v1')||'null');
+  const team=world?.activeSchool;
+  const departure=team&&SchoolOffice.departure(team,world.date);
+  return departure?{team,departure}:null;
+ }catch{return null}
+}
+function careerText(departure){
+ const reason={performance:tr('绩效解雇','Performance dismissal'),misconduct:tr('违规开除','Misconduct dismissal'),
+  nonrenewal:tr('到期不续约','Contract not renewed')}[departure.reason]??departure.reason;
+ return tr('原执教生涯结束','Original tenure ended')+' · '+departure.date+' · '+reason+
+  ' · '+tr('合同补偿 ','Severance ')+dollars(departure.settlement)+
+  (departure.review?.rank?(' · '+tr('最后评审名次 ','Last reviewed rank ')+departure.review.rank):'');
+}
 function text(tag,value){
  const node=document.createElement(tag);
  node.textContent=value;
@@ -78,13 +106,26 @@ function eventRow(event,focus){
     [name,title==='associate'?tr('副主教练','Associate head coach'):tr('助教','Assistant coach'),
      ({training:tr('训练','Training'),recruiting:tr('招募','Recruiting'),balanced:tr('均衡','Balanced')})[assignment]])));
   break;
+ case 'school-progress':
+  summary=teamName(event.team)+' · '+tr(event.year+' 届进度',event.year+' recruiting progress');
+  details=table([tr('访校','Visits'),tr('报价','Offers'),tr('承诺','Commits'),tr('当年预算余额','Annual budget room')],[[event.visits,event.offers,event.recruits,dollars(event.room)]]);
+  if(event.names.length){const body=document.createElement('div');body.append(details,text('p',event.names.join(' · ')));details=body}
+  break;
  case 'agreement':{
-  summary=tr('校方谈判 · 接受首价','School agreement · Opening offer accepted');
+  summary=event.carried?tr('继承原校方协议','Existing school agreement'):tr('校方谈判 · 接受首价','School agreement · Opening offer accepted');
   const terms=value=>value?[dollars(value.salary),dollars(value.budget),value.rank,value.commitments,value.continuity+'%']:['—','—','—','—','—'];
   details=table([tr('方案','Terms'),tr('工资','Salary'),tr('球队预算','Team budget'),tr('名次目标','Rank target'),
    tr('招募目标','Recruiting target'),tr('阵容延续','Roster continuity')],
    [[tr('上份协议','Previous agreement'),...terms(event.prior)],[tr('校方首价','School opening offer'),...terms(event.schoolOffer)],
     [tr('签署方案','Signed agreement'),...terms(event.contract)]]);
+  if(event.rankBasis?.positions.length){
+   const body=document.createElement('div');
+   body.append(details,text('p',tr('往届 NCAA 名次 ','Recent NCAA finishes ')+
+    event.rankBasis.positions.map(row=>(row.year+1)+' #'+row.rank).join(' · ')+
+    tr(' · 预计名次 ',' · Expected finish ')+event.rankBasis.expected+
+    (event.rankBasis.rosterLoss?tr(' · 阵容损失例外',' · Roster-loss adjustment'):'')));
+   details=body;
+  }
   break;
  }
  case 'practice':
@@ -145,8 +186,9 @@ function eventRow(event,focus){
   summary=event.league+' · '+tr('第 '+(index+1)+' 名','Place '+(index+1))+' · '+event.standings[index].points+tr(' 分',' points');
   details=document.createElement('div');
   details.append(table([tr('名次','Place'),tr('队伍','Team'),tr('积分','Points')],event.standings.map((row,i)=>[i+1,row.team,row.points])));
-  if(event.highlights.length)details.append(text('h3',tr('本队前八名项目','Team top-eight finishes')),
-   table([tr('项目','Event'),tr('运动员','Swimmer'),tr('名次','Place'),tr('积分','Points')],event.highlights.map(row=>[row.event,row.name,row.place,row.points])));
+  const highlights=event.highlights.filter(row=>row.team===focus);
+  if(highlights.length)details.append(text('h3',tr('本队前八名项目','Team top-eight finishes')),
+   table([tr('项目','Event'),tr('运动员','Swimmer'),tr('名次','Place'),tr('积分','Points')],highlights.map(row=>[row.event,row.name,row.place,row.points])));
   break;
  }
  case 'transfer':
@@ -184,16 +226,81 @@ copyButton.onclick=async()=>{
   field.select();
  }
 };
-runButton.onclick=()=>{
+const timeline=el('timeline');
+function visibleFor(event,view){
+ if(event.kind==='school-progress'||event.kind==='portal')return event.team===view;
+ if(event.kind==='transfer')return event.from===view||event.to===view;
+ if(event.teams)return event.teams.includes(view);
+ return view===runInput?.focus;
+}
+function appendEvent(event){
+ const view=watchPicker.value;
+ if(!visibleFor(event,view))return;
+ const row=eventRow(event,view);
+ if(!row)return;
+ const later=Array.from(timeline.children).find(element=>element.dataset.date>event.date);
+ timeline.insertBefore(row,later??null);
+}
+watchPicker.onchange=()=>{
+ timeline.replaceChildren();
+ for(const event of watchRows)appendEvent(event);
+};
+function showWeeks(count,completedDate){
+ if(!completedDate||count<=settledWeek)return;
+ const start=Date.parse(completedDate)-count*7*86400000;
+ for(let week=settledWeek+1;week<=count;week++){
+  const date=new Date(start+week*7*86400000).toISOString().slice(0,10);
+  weekPicker.add(new Option(date,String(week)));
+ }
+ settledWeek=count;
+ takeoverButton.disabled=false;
+}
+takeoverButton.onclick=()=>{
+ if(!runInput||!weekPicker.value)return;
+ takeoverButton.disabled=true;
+ const takeover=watchPicker.value,targetWeek=Number(weekPicker.value);
+ const worker=new Worker('auto-play-worker.js');
+ resumeLink.hidden=true;
+ copyStatus.hidden=false;
+ copyStatus.textContent=tr('正在生成微操分档…','Building manual branch…');
+ const finish=error=>{
+  worker.terminate();takeoverButton.disabled=false;
+  if(error)copyStatus.textContent=error.message??error;
+ };
+ worker.onmessage=async({data})=>{
+  if(data.type==='error'){finish(data.message);return}
+  if(data.type!=='fork')return;
+  try{
+   await SaveManager.activateBranch(data.result);
+   copyStatus.textContent=tr('微操档已启用，原观战仍可继续。','Manual branch is active. The original timeline is still available.');
+   resumeLink.href=en?'training.en.html':'training.zh.html';
+   resumeLink.target='_blank';
+   resumeLink.rel='noopener';
+   resumeLink.hidden=false;
+   finish();
+  }catch(error){finish(error)}
+ };
+ worker.onerror=event=>finish(event.message);
+ worker.postMessage({...runInput,targetWeek,takeover});
+};
+runButton.onclick=async()=>{
  if(!bundle)return;
  const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
- const focus=schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
+ const career=readCareer();
+ const focus=career?.team??schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
  report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,status:'running',weeks:0,events:[],recruiting:[]};
  copyButton.disabled=false;
  copyStatus.hidden=true;
  copyStatus.replaceChildren();
  for(const control of controls)control.disabled=true;
- const timeline=el('timeline');
+ let origin;
+ try{if(career)origin=await SaveManager.capture()}
+ catch(error){status.textContent=error.message;for(const control of controls)control.disabled=false;return}
+ runInput={bundle,focus,strategy,seed,origin};
+ watchPicker.value=schoolPicker.value;
+ watchControls.hidden=false;
+ weekPicker.replaceChildren();
+ settledWeek=0;takeoverButton.disabled=true;resumeLink.hidden=true;watchRows=[];
  timeline.replaceChildren();
  status.textContent=tr('开始推进赛历…','Advancing the calendar…');
  const worker=new Worker('auto-play-worker.js');
@@ -206,15 +313,13 @@ runButton.onclick=()=>{
    if(data.date){report.date=data.date;status.textContent=tr('已推进 ','Advanced ')+data.date}
    report.weeks=data.count??report.weeks;
    report.recruiting.push(...(data.diagnostics||[]));
+   showWeeks(data.count,data.date);
    for(const event of data.events||[]){
     const {highlights,...entry}=event;
-    report.events.push(entry);
-    const row=eventRow(event,focus);
-    if(row){
-     const later=Array.from(timeline.children).find(element=>element.dataset.date>event.date);
-     timeline.insertBefore(row,later??null);
-    }
+    if(visibleFor(event,focus))report.events.push(entry);
+    watchRows.push(event);appendEvent(event);
    }
+   for(const event of data.watch||[]){watchRows.push(event);appendEvent(event);}
    return;
   }
   unlock();
@@ -227,5 +332,5 @@ runButton.onclick=()=>{
   timeline.append(debug);
  };
  worker.onerror=error=>{unlock();report.status='failed';report.error=error.message;status.textContent=error.message||tr('试玩失败','Autoplay failed')};
- worker.postMessage({bundle,focus,strategy,seed});
+ worker.postMessage(runInput);
 };

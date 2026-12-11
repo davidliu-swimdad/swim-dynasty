@@ -15,3 +15,5 @@
 .timeline summary{cursor:pointer}
 .timeline table{border-collapse:collapse;text-align:left}
 .timeline td,.timeline th{padding:5px 10px;border-bottom:1px solid #eee}
+.auto-controls[hidden]{display:none}
+#watch-controls{margin:16px 0}

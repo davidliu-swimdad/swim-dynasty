@@ -11,5 +11,16 @@ window.SaveManager=(()=>{
  function validate(a){if(!a||a.format!==format||a.version!==version||!a.local||typeof a.local!=='object'||Array.isArray(a.local)||!a.records||typeof a.records!=='object'||Array.isArray(a.records))throw Error('Invalid or unsupported save file');for(const [k,v] of Object.entries(a.local)){if(!k.startsWith(prefix)||typeof v!=='string')throw Error('Invalid save entry')}for(const k of Object.keys(a.records))if(!dbs.some(s=>s.keys.includes(k)))throw Error('Invalid data entry');if(!a.local['swim-dynasty-unified-v1'])throw Error('Missing shared calendar');if(a.training!==undefined&&(!a.training||typeof a.training!=='object'||Array.isArray(a.training)||Object.keys(a.training).some(k=>!k.startsWith('swim-dynasty-training-p0-v1'))))throw Error('Invalid training saves');let w=JSON.parse(a.local['swim-dynasty-unified-v1']);if(w.version!==1||!/^\d{4}-\d{2}-\d{2}$/.test(w.date)||!w.schools||typeof w.schools!=='object')throw Error('Invalid shared calendar');return a}
  async function apply(a){for(const key of await keys(dbs[0]))if(typeof key==='string'&&key.startsWith('swim-dynasty-training-p0-v1'))await write(dbs[0],key,null);for(const [key,value] of Object.entries(a.training||{}))await write(dbs[0],key,value);for(const spec of dbs)for(const key of spec.keys)await write(spec,key,a.records[key]??null);const remove=[];for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i);if(k.startsWith(prefix))remove.push(k)}for(const k of remove)localStorage.removeItem(k);for(const [k,v] of Object.entries(a.local))localStorage.setItem(k,v);sessionStorage.removeItem('swim-dynasty-pack-catalog')}
  async function restore(a){validate(a);const backup=await capture();try{await apply(a)}catch(e){try{await apply(backup)}catch(rollback){throw Error('Restore failed and rollback failed: '+rollback.message)}throw e}}
- return {capture,restore,validate};
+ const branchPrefix='swim-dynasty-before-takeover-v1:';
+ async function activateBranch(archive){
+  validate(archive);
+  const backup=await capture();
+  if(backup.local['swim-dynasty-unified-v1'])await write(dbs[0],branchPrefix+backup.exportedAt,backup);
+  await restore(archive);
+ }
+ async function previousBranches(){
+  return (await keys(dbs[0])).filter(key=>typeof key==='string'&&key.startsWith(branchPrefix)).sort().reverse();
+ }
+ async function previousBranch(key){if(!key?.startsWith(branchPrefix))throw Error('Invalid branch key');return read(dbs[0],key)}
+ return {capture,restore,validate,activateBranch,previousBranches,previousBranch};
 })();
