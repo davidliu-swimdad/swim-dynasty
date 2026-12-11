@@ -1,5 +1,7 @@
 # Recruiting preview
 
+In **Candidates**, search by name or event. For example, `200 Back` or `200码仰泳` finds candidates with a known mark in that event as of the in-game date. Clear the search to show all candidates again.
+
 Each swimmer has one simulated priority: race opportunities, aid and academic stability, or training development. Discussing her projected role costs one coaching hour and shows her race outlook without promising a lineup spot. Proposing a voluntary departure costs two hours and no money. Swimmers may refuse, particularly when they value stability or have a good role. Asking a second time costs five coach credibility points and does not generate a new random draw. A missed major-meet lineup promise costs seven coach credibility points as well as the swimmer's existing loyalty penalty.
 
 An agreement to seek a transfer is private until summer portal processing. The original roster spot and aid stay reserved until the destination is settled. Same-school annual aid renewals retain their previous award floor. A lower offer is possible during the open portal, and the receiving team honors the accepted amount for the full first season.
