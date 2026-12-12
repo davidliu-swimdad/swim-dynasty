@@ -233,9 +233,11 @@ window.Dynasty=(()=>{
    throw err;
   }
  }
- function adjustLoyalty(x,team,id,delta){
+ function recordRelationshipEffect(x,team,id,delta){
   const athlete=x.schools[team]?.athletes?.[id];
   const recruit=Object.values(x.commitments?.[team]||{}).find(p=>String(p.id)===String(id));
+  // A shared experience changes two independent records. Neither score reads the other.
+  if(delta)updateAffinity(affinityRecord(x,recruit??athlete??{id},team),delta);
   const before=recruit?.loyalty??athlete?.loyalty??100;
   const after=delta>0?Math.max(before,Math.min(95,before+delta)):Math.max(0,before+delta);
   if(athlete)athlete.loyalty=after;
@@ -265,14 +267,14 @@ window.Dynasty=(()=>{
    if(!CoachEnergy.spend(date,hours,{group:action==='team',split:false,kind:'research',keep:rest(date)?0:CoachEnergy.trainingHours}))throw Error('Insufficient hours');
    if(cost&&!CoachFinance.spend(team,date,category,cost,CoachEnergy.assistantCount(),finance.aid,finance.reserved,finance.extra))throw Error('Insufficient budget');
    if(talk){
-    gain=adjustLoyalty(x,team,id,[2,1,0,0][record.talks]);
+    gain=recordRelationshipEffect(x,team,id,[2,1,0,0][record.talks]);
     record.talks++;record.week=week;
     if(action==='promise')record.promise={date,status:'pending',coach:rootHead(team,date)};
    }else if(action==='support'){
-    record.support=date;gain=adjustLoyalty(x,team,id,4);
+    record.support=date;gain=recordRelationshipEffect(x,team,id,4);
    }else{
     term.teamEvents[semester]=date;
-    for(const a of current){gain+=adjustLoyalty(x,team,a.id,2);a.teamMoraleOn=date}
+    for(const a of current){gain+=recordRelationshipEffect(x,team,a.id,2);a.teamMoraleOn=date}
    }
    if(cost)adjustRecruitLedger(x,team,y=>y===year,cost);
    save(x);
@@ -305,7 +307,7 @@ window.Dynasty=(()=>{
    const promise=x.schools[team]?.relationships?.[seasonOf(date)]?.people?.[id]?.promise;
    if(promise?.status==='pending'&&promise.date<date){
     promise.status=selected.has(id)?'kept':'broken';
-    const gain=adjustLoyalty(x,team,id,selected.has(id)?5:-7);
+    const gain=recordRelationshipEffect(x,team,id,selected.has(id)?5:-7);
     if(window.PlaytestFocus===team)window.PlaytestTrace?.({kind:'promise-result',date,meet:kind,
      name:recruit?.name??athlete?.name??id,promisedOn:promise.date,status:promise.status,gain});
     if(promise.status==='broken')creditIncident(x,team,id,date,'broken-lineup-promise',promise.coach??rootHead(team,promise.date));
@@ -689,8 +691,7 @@ window.Dynasty=(()=>{
     throw Error('Insufficient coaching hours');
    const saved=(x.schools[team].transferPlans??={});
    (saved[outgoing]??={})[slot]=key;
-   const contacts=(x.transferContacts??={})[key]??={};
-   contacts[team]={date,count:Math.min(3,(contacts[team]?.count||0)+1)};
+   recordTransferCall(x,key,team,x.transferPortal[key],date);
    save(x);
   }catch(error){
    if(before===null)gameStorage.removeItem(hoursKey);else gameStorage.setItem(hoursKey,before);
@@ -744,10 +745,10 @@ window.Dynasty=(()=>{
   const p=Object.values(x.commitments?.[from]||{}).find(p=>p.id===athleteId);
   if(x.activeSchool!==team||x.date!==date||from===team||!p||!recruitEligible(p,date)||year>=p.entryYear+4)throw Error('Contact unavailable');
   const key=from+':'+athleteId+':'+year, contacts=(x.transferContacts??={})[key]??={};
-  const previous=contacts[team], count=previous?.count||0;
-  if(count>=3||previous?.date===date)throw Error('Contact limit');
+  const previous=contacts[team];
+  if(previous?.date===date)throw Error('Contact limit');
   if(!CoachEnergy.spend(date,2,{split:false,keep:rest(date)?0:CoachEnergy.trainingHours,kind:'research'}))throw Error('Insufficient coaching hours');
-  contacts[team]={date,count:count+1};
+  recordTransferCall(x,key,team,p,date);
   save(x);
  }
  const transferEvents=new Set(['50 Free','100 Free','200 Free','500 Free','1650 Free','100 Back','200 Back','100 Breast','200 Breast','100 Fly','200 Fly','200 IM','400 IM']);
@@ -768,6 +769,22 @@ window.Dynasty=(()=>{
  function transferOpportunity(roster,swimmer,date,depth=transferDepth(roster,swimmer,date)){
   return depth.length?([1,.9,.8,.65,.45,.45][depth[0].rank-1]??.2):.5;
  }
+ function transferAffinity(x,key,team,person=x.transferPortal?.[key]){
+  const contact=x.transferContacts?.[key]?.[team];
+  const id=person?.personId??person?.athleteId??person?.id??key;
+  const value=recruitAffinity(x,{personId:id},team);
+  // Older saves counted private calls without recording them in the relationship.
+  return Math.min(100,value+4*(contact?.recorded?0:Math.min(3,contact?.count||0)));
+ }
+ function recordTransferCall(x,key,team,p,date){
+  const contacts=(x.transferContacts??={})[key]??={};
+  const count=contacts[team]?.count||0;
+  const before=transferAffinity(x,key,team,p);
+  const record=affinityRecord(x,{personId:p.personId??p.athleteId??p.id},team);
+  record.score=before;
+  updateAffinity(record,4*Math.exp(-count/3));
+  contacts[team]={date,count:count+1,recorded:true};
+ }
  function rankTransferOffers(x,key,offers,date=x.date||start){
   const portal=x.transferPortal?.[key],seed=x.retentionSeed??1,person=portal?.personId||key;
   const weights=swimmerPreferences(person);
@@ -777,15 +794,15 @@ window.Dynasty=(()=>{
    const opportunity=offer.opportunity??.5;
    const preference=(roll('transfer-preference|'+person+'|'+team)-.5)*1200;
    const variation=(roll('transfer-variation|'+key+'|'+team)-.5)*800;
-   const contact=Math.min(3,x.transferContacts?.[key]?.[team]?.count||0)*200;
+   const affinity=transferAffinity(x,key,team);
    const history=team===portal?.from?x.schools?.[team]?.athletes?.[portal.athleteId]?.history:null;
    const development=Math.max(0,expectedDevelopment(x,team,date)-35*(developmentEvidence(history,date)??0));
    const swimming=weights.trainingShare*development+(1-weights.trainingShare)*opportunity;
    const academics=academicFit(person,team)+(team===portal?.from ? .15 : 0);
    const region=regionalFit(transferSource(x,portal||{}),team,x.recruitAI?.teams?.[team]?.cost?.state);
    const score=9000*weights.region/100*region+28000*weights.swimming/100*swimming+9000*weights.academics/100*academics
-    -outOfPocket*(.55+1.35*weights.aid/100)+preference+variation+contact;
-   return {team,offer,score};
+    -outOfPocket*(.55+1.35*weights.aid/100)+preference+variation+(affinity-50)*50;
+   return {team,offer,score,affinity};
   }).sort((a,b)=>b.score-a.score||a.team.localeCompare(b.team));
  }
  function transferDue(portal,date){
@@ -1281,5 +1298,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPreferences,recruitAffinity,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,requestTransferWait,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {swimmerPreferences,transferAffinity,recruitAffinity,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,requestTransferWait,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

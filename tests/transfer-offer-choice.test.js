@@ -95,3 +95,20 @@ test('regional fit favors the home state and treats an unknown home as neutral',
  assert.equal(D.regionalFit({},'cal'),D.regionalFit({},'virginia'));
  assert.equal(D.regionalFit({locationState:'Australia'},'cal'),0);
 });
+
+test('the original school keeps its affinity and loyalty cannot rank portal bids',()=>{
+ const p={personId:'p',from:'home',loyalty:100};
+ const world={transferPortal:{k:p},recruitAffinity:{p:{home:{score:80},away:{score:50}}}};
+ const offers=['home','away'].map(team=>[team,{amount:60000,fullCost:60000,opportunity:1}]);
+ const score=()=>rankTransferOffers(world,'k',offers).find(o=>o.team==='home').score;
+ const saved=score();
+ p.loyalty=0;
+ assert.equal(score(),saved);
+ world.recruitAffinity.p.home.score=50;
+ assert(Math.abs(saved-score()-1500)<1e-6);
+ const tie={...world,transferPortal:{k:{personId:'p'}},recruitAffinity:{p:{}}};
+ const rank=()=>rankTransferOffers(tie,'k',offers)[0].team;
+ const loser=rank()==='home'?'away':'home';
+ tie.recruitAffinity.p[loser]={score:100};
+ assert.equal(rank(),loser);
+});

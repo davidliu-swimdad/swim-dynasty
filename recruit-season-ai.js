@@ -196,6 +196,9 @@ function planGroupWeekends(world,ai,date){
   }
  }
 }
+function visitTrace(ai,p,date,stage,school){
+ if(root.PlaytestTrace&&grade(p)<=25)root.PlaytestTrace({kind:'visit-audit',year:ai.entryYear,date,id:p.id,name:p.name,rank:grade(p),stage,school});
+}
 function groupInvitations(world,ai,date){
  const teams=Object.values(ai.teams).filter(t=>t.id!==ai.player&&t.groupDates?.includes(date)&&t.remaining26>=VISIT_COST&&canHost(t,date));
  const invitations=new Map();
@@ -204,10 +207,16 @@ function groupInvitations(world,ai,date){
   const visits=ai.contacts[p.id]||[],manual=world.recruitVisits?.[p.id]||[];
   if(ai.decisions[p.id]||!p.marks.length||visits.length+manual.length>=5||
      manual.some(v=>v.date===date)||!availableWeekend(ai,p,date))continue;
-  const choices=teams.filter(t=>(t.calls[p.id]||0)>=2&&!visits.some(v=>v.school===t.id)&&groupFit(world,t,p,date)&&
-   acceptsVisit(world,ai.outsideSeed,t.id,p,date)).map(t=>({id:t.id,score:offerPreference(world,p,t,date,0,.5)+outsideRoll(ai.outsideSeed,p.id+'|group|'+t.id,date)*.225}))
+  const choices=teams.filter(t=>(t.calls[p.id]||0)>=2&&!visits.some(v=>v.school===t.id)&&groupFit(world,t,p,date)).filter(t=>{
+   const willing=acceptsVisit(world,ai.outsideSeed,t.id,p,date);
+   visitTrace(ai,p,date,willing?'group-willing':'group-declined',t.id);
+   return willing;
+  }).map(t=>({id:t.id,score:offerPreference(world,p,t,date,0,.5)+outsideRoll(ai.outsideSeed,p.id+'|group|'+t.id,date)*.225}))
    .sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
-  if(choices.length)invitations.set(p.id,choices[0].id);
+  if(choices.length){
+   invitations.set(p.id,choices[0].id);
+   visitTrace(ai,p,date,'group-selected',choices[0].id);
+  }
  }
  return invitations;
 }
@@ -216,22 +225,23 @@ function tryDecision(x,ai,id,date,playerState){
  const player=playerState?.people?.[ai.player]?.[id];const playerOffer=player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date);
  const offers=Object.values(ai.teams).flatMap(t=>t.offers.filter(o=>o.person===id&&o.status==='pending'&&(!o.date||o.date<=date)));if(!offers.length&&!playerOffer)return null;
  const visits=[...(ai.contacts[id]||[]),...(x.recruitVisits?.[id]||[])].filter(v=>v.date<=date);
- if(visits.some(v=>v.date===date))return null;
+ const wait=reason=>{visitTrace(ai,prospect,date,reason);return null};
+ if(visits.some(v=>v.date===date))return wait('visit-day');
  const deadlineDue=playerOffer&&player.deadline&&Date.parse(player.deadline)-Date.parse(date)<7*86400000;
  if(!deadlineDue&&visits.length<5&&Object.keys(ai.teams).length===16){
   const unfinishedGroup=Object.values(ai.teams).some(t=>t.id!==ai.player&&t.remaining26>=VISIT_COST&&(t.calls[id]||0)>=2&&!visits.some(v=>v.school===t.id)&&
    groupFit(x,t,prospect,date)&&groupVisitDates(ai,t).some(day=>day>=date&&canHost(t,day)&&
     (!t.groupDates||availableWeekend(ai,prospect,day))&&!(x.recruitVisits?.[id]||[]).some(v=>v.date===day)));
-  if(unfinishedGroup)return null;
+  if(unfinishedGroup)return wait('future-group');
  }
  const pendingVisits=Object.values(ai.teams).filter(t=>t.id!==ai.player&&t.remaining26>=VISIT_COST&&t.capacity>=29&&(t.calls[id]||0)>=2&&!visits.some(v=>v.school===t.id)&&fit(t,prospect)>0).length;
  const full=offers.some(o=>o.percent===100)||(playerOffer&&player.percent===100);
- const eligible=deadlineDue||visits.length>=2||date>=seasonDate(ai,'11-21')||(full&&next(ai)<(grade(prospect)<=25?.04:.1));if(!eligible)return null;
+ const eligible=deadlineDue||visits.length>=2||date>=seasonDate(ai,'11-21')||(full&&next(ai)<(grade(prospect)<=25?.04:.1));if(!eligible)return wait('too-early');
  if(!deadlineDue&&grade(prospect)<=10&&visits.length<3&&date<seasonDate(ai,'11-01')){
   const ranks=offers.map(o=>schoolRank[Object.values(ai.teams).find(t=>t.offers.includes(o))?.name]||30);if(playerOffer)ranks.push(schoolRank[ai.teams[ai.player]?.name]||30);
-  if(indicativeTopFull(ai,prospect,visits).some(t=>(schoolRank[t.name]||30)<Math.min(...ranks))&&next(ai)<.98)return null;
+  if(indicativeTopFull(ai,prospect,visits).some(t=>(schoolRank[t.name]||30)<Math.min(...ranks))&&next(ai)<.98)return wait('stronger-signal');
  }
- if(!deadlineDue&&date<seasonDate(ai,'11-21')&&visits.length<5&&pendingVisits>0&&next(ai)<(grade(prospect)<=25?.95:grade(prospect)<=50?.85:.65))return null;
+ if(!deadlineDue&&date<seasonDate(ai,'11-21')&&visits.length<5&&pendingVisits>0&&next(ai)<(grade(prospect)<=25?.95:grade(prospect)<=50?.85:.65))return wait('possible-visit');
  opponentBonuses(ai,id,date,playerState);
  finish(x,ai,id,date,playerState);return ai.decisions[id]||null;
 }
@@ -374,7 +384,8 @@ function step(x,date,playerState){
   if(broadGroup){
    workWeek(t,visitDate).visits=1;
    t.remaining26-=VISIT_COST;
-   visitedThisWeek.add(p.id);
+   visitTrace(ai,p,visitDate,group?'group-completed':'targeted-completed',t.id);
+  visitedThisWeek.add(p.id);
    (ai.contacts[p.id]??=[]).push({school:t.id,date:visitDate});
    t.visits.push({person:p.id,callsBeforeVisit:t.calls[p.id],date:visitDate,cost:VISIT_COST,session:'group',deferred:want});
    if(audit)audit.visits++;
@@ -390,6 +401,7 @@ function step(x,date,playerState){
   if(audit){audit.visits++;if(offered)audit.offers++;else audit.backups++}
   workWeek(t,visitDate).visits=1;
   t.remaining26-=VISIT_COST;
+  visitTrace(ai,p,visitDate,group?'group-completed':'targeted-completed',t.id);
   visitedThisWeek.add(p.id);
   (ai.contacts[p.id]??=[]).push({school:t.id,date:visitDate});
   sessionSize++;

@@ -19,6 +19,8 @@ assert.equal(E.remaining(date),hours-1,'failed charge restores time');
 D.relationshipAction(team,'p',date,'support',f);
 D.relationshipAction(team,'',date,'team',f);
 assert.equal(loyalty(),90);assert.equal(budget(date),before-17500);assert.equal(E.remaining(date),hours-11);
+assert.equal(D.transferAffinity(D.state(),"portal",team,person),58);
+assert.equal(D.transferAffinity(D.state(),"portal","michigan",person),50);
 assert.throws(()=>D.relationshipAction(team,'p',date,'support',f));
 assert.throws(()=>D.relationshipAction(team,'',date,'team',f));
 D.syncDate('2029-03-12');

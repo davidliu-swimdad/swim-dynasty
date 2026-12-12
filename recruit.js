@@ -438,6 +438,7 @@ function renderTransfers(world,year,team){
   row.innerHTML=esc(p.name)+' · '+esc(from)+' · '+(p.to?esc([destination,p.arrivalOn].filter(Boolean).join(' · ')):
    p.closed?T('窗口已关闭','Window closed'):p.offers[team]?.accepted===false?T('本校报价已落选，预算已释放','Our offer was declined and funds released'):
     p.offers[team]?T('本校报价待比较','Our offer is pending'):waiting?T('递补暂不能报价','Replacement offer on hold'):T('等待转学','Seeking a transfer'));
+  row.append(document.createTextNode(' · '+T('对本校好感度 ','Affinity for us ')+Dynasty.transferAffinity(world,key,team)));
   if(p.playerReplacement?.date===state.date&&p.playerReplacement.team===team&&!p.closed&&plans.some(plan=>Object.values(plan.choices).includes(key))){
    const deadline=document.createElement('small');
    deadline.textContent=' · '+T('去向将在本周报价机会结束后结算','Decision follows this week’s offer opportunity');
@@ -495,10 +496,10 @@ function renderTransferContacts(world,year,team){
   T('每次 2 小时，只影响下个休赛期的挂牌意愿。进入门户后各校都可报价。','Each contact takes two hours and affects interest in entering next offseason’s portal. All schools may bid once the swimmer enters.')+'</p>';
  for(const {from,p} of candidates){
   const row=document.createElement('p'), count=world.transferContacts?.[from+':'+p.id+':'+(year+1)]?.[team]?.count||0;
-  row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+count+'/3 ';
+  row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+count+T(' 次 · 对本校好感度 ',' calls · affinity for us ')+Dynasty.transferAffinity(world,from+':'+p.id+':'+(year+1),team,p)+' ';
   const button=document.createElement('button');
   button.textContent=T('私下联系（2 小时）','Contact privately (2 hours)');
-  button.disabled=count>=3;
+  button.disabled=world.transferContacts?.[from+':'+p.id+':'+(year+1)]?.[team]?.date===state.date;
   button.onclick=()=>{
    if(!currentTab())return;
    try{Dynasty.contactTransfer(from,p.id,team,state.date);render();el('roster').querySelector('[data-transfer-contacts]')?.setAttribute('open','');fail('已记录本校私下接触。','Private contact recorded.')}
