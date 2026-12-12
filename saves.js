@@ -2,7 +2,21 @@
 const english=new URLSearchParams(location.search).get('lang')==='en',T=(zh,en)=>english?en:zh,el=id=>document.getElementById(id);
 document.documentElement.lang=english?'en':'zh-CN';el('home').href=english?'en.html':'index.html';el('home').textContent=T('主菜单','Main menu');el('title').textContent=T('统一存档','Game saves');el('description').textContent=T('导出包含赛历、训练、招募、工资、工时以及已导入球队和招募数据。导入会替换当前浏览器中的游戏进度。','Export the calendar, training, recruiting, payroll, coaching hours and imported school and recruiting data together. Import replaces the current game in this browser.');el('export').textContent=T('导出当前存档','Export game');el('import-label').prepend(document.createTextNode(T('导入存档 ','Import game ')));
 el('export').onclick=async()=>{try{const archive=await SaveManager.capture();SaveManager.validate(archive);const blob=new Blob([JSON.stringify(archive)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='swim-dynasty-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent=T('存档已生成。','Save generated.')}catch(e){el('status').textContent=T('导出失败：','Export failed: ')+e.message}};
-el('import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100*1024*1024)throw Error('File is too large');const archive=SaveManager.validate(JSON.parse(await f.text()));if(!confirm(T('导入将替换这个浏览器的当前游戏进度。继续吗？','Import will replace the current game in this browser. Continue?')))return;await SaveManager.restore(archive);el('status').textContent=T('存档已恢复，可以从主菜单继续。','Save restored. Continue from the main menu.')}catch(err){el('status').textContent=T('导入失败：','Import failed: ')+err.message}finally{e.target.value=''}};
+el('import').onchange=async e=>{
+ const file=e.target.files[0],status=el('status');if(!file)return;
+ try{
+  if(file.size>100*1024*1024){status.textContent=T('存档超过 100 MB，无法导入。','This save is over 100 MB and cannot be imported.');return;}
+  let archive;
+  try{archive=SaveManager.validate(JSON.parse(await file.text()));}
+  catch{status.textContent=T('无法读取存档。请选择从「统一存档」导出的 JSON 文件。','Cannot read this save. Choose a JSON file exported from Game saves.');return;}
+  if(!confirm(T('导入将替换这个浏览器的当前游戏进度。继续吗？','Import will replace the current game in this browser. Continue?'))){
+   status.textContent=T('已取消导入，当前进度未更改。','Import canceled. Current progress is unchanged.');return;
+  }
+  await SaveManager.restore(archive);
+  status.textContent=T('存档已恢复，可以从主菜单继续。','Save restored. Continue from the main menu.');
+ }catch(err){status.textContent=T('恢复存档失败：','Restore failed: ')+err.message;}
+ finally{e.target.value='';}
+};
 
 SaveManager.previousBranches().then(keys=>{
  if(!keys.length)return;
