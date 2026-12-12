@@ -475,6 +475,7 @@ function renderTransfers(world,year,team){
 function transferCallControls(row,world,key,from,id,team){
   const button=document.createElement('button');
   const topic=document.createElement('select');
+  topic.setAttribute('aria-label',T('转会联系话题','Transfer call topic'));
   for(const [value,zh,en] of [['training','训练发展','Training'],['lineup','出场机会','Lineup'],['academics','学业','Academics'],['aid','奖学金','Scholarship']]){
    const option=document.createElement('option');option.value=value;option.textContent=T(zh,en);topic.append(option);
   }
