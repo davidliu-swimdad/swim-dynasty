@@ -53,17 +53,39 @@
  panel.id='research';
  el('content').after(panel);
  const labels=[T('出发','Start'),T('转身','Turn'),T('海豚腿','Dolphin kick'),T('自由泳','Freestyle'),T('仰泳','Backstroke'),T('蛙泳','Breaststroke'),T('蝶泳','Butterfly'),T('接力交接','Relay exchange')];
- function drawSkills(){
+ function drawSkills(selection=null,restoreFocus=false){
   const w=Dynasty.state(), S=window.DynastySkills, staff=Dynasty.skillStaff(team,date);
   const athletes=Object.values(w.schools[team]?.athletes||{});
   const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
-  panel.innerHTML='<h2>'+T('研究与特技','Research and skills')+'</h2><form id="skill-plan"><label>'+T('教练','Coach')+' <select name="coach">'+staff.map(c=>option(c.worker,c.name+' · '+T('研究','Research')+' '+S.ability(w.research?.[S.identity(team,c)]).toFixed(1))).join('')+'</select></label> <label>'+T('领域','Domain')+' <select name="domain">'+S.domains.map((d,i)=>option(d,labels[i])).join('')+'</select></label> <label>'+T('总结工时','Review hours')+' <input name="hours" type="number" min="0" max="8" value="0" required></label> <label>'+T('专项培养','Skill practice')+' <select name="athlete">'+option('',T('不改变队员计划','Leave practice unchanged'))+athletes.map(a=>option(a.id,a.name)).join('')+'</select></label> <label><input type="checkbox" name="supervised"> '+T('主教练参与（1 小时）','Head coach participates (1 hour)')+'</label> <button>'+T('应用','Apply')+'</button></form><p>'+T('先安排培养并推进一周，再用工时总结该专项的训练记录。','Schedule practice and advance a week, then spend hours reviewing that specialty’s practice notes.')+'</p><ul>'+
+  panel.innerHTML='<h2>'+T('研究与特技','Research and skills')+'</h2><form id="skill-plan"><label>'+T('教练','Coach')+' <select name="coach">'+staff.map(c=>option(c.worker,c.name+' · '+T('研究','Research')+' '+S.ability(w.research?.[S.identity(team,c)]).toFixed(1))).join('')+'</select></label> <label>'+T('领域','Domain')+' <select name="domain">'+S.domains.map((d,i)=>option(d,labels[i])).join('')+'</select></label> <label>'+T('总结工时','Review hours')+' <input name="hours" type="number" min="0" max="8" value="0" required></label> <label>'+T('专项培养','Skill practice')+' <select name="athlete">'+option('',T('不改变队员计划','Leave practice unchanged'))+athletes.map(a=>option(a.id,a.name)).join('')+'</select></label> <label><input type="checkbox" name="supervised"> '+T('主教练参与（1 小时）','Head coach participates (1 hour)')+'</label> <button>'+T('应用','Apply')+'</button></form><p class="note" role="status"></p><p>'+T('先安排培养并推进一周，再用工时总结该专项的训练记录。','Schedule practice and advance a week, then spend hours reviewing that specialty’s practice notes.')+'</p><ul>'+
    S.domains.map((d,i)=>'<li>'+labels[i]+' · '+T('团队经验','Team knowledge')+' '+S.knowledge(w,staff.map(c=>S.identity(team,c)),d).toFixed(1)+' / 100 · '+T('可总结','Review available')+' '+(w.schools[team]?.researchNotes?.[d]||0)+' h</li>').join('')+'</ul>'+
    athletes.filter(a=>a.skills||a.skillFocus).map(a=>'<p>'+esc(a.name)+' · '+(a.skillFocus?labels[S.domains.indexOf(a.skillFocus)]+' · ':'')+Object.entries(a.skills||{}).map(([d,v])=>labels[S.domains.indexOf(d)]+' '+v.toFixed(1)).join(' / ')+'</p>').join('');
-  el('skill-plan').onsubmit=e=>{
+  const editor=el('skill-plan'), notice=()=>panel.querySelector('[role="status"]');
+  if(selection){
+   for(const key of ['coach','domain','athlete'])editor.elements[key].value=selection.get(key);
+   editor.elements.supervised.checked=selection.has('supervised');
+   if(restoreFocus)editor.querySelector('button').focus({preventScroll:true});
+  }
+  editor.onsubmit=e=>{
    e.preventDefault();
-   const form=new FormData(e.currentTarget);
-   try{assertCurrent();Dynasty.planSkills(team,date,form.get('coach'),form.get('domain'),Number(form.get('hours')),form.get('athlete'),form.has('supervised'));drawSkills();draw(T('研究与培养已保存。','Research and practice saved.'))}catch{el('status').textContent=T('无法保存计划。请检查赛历、工时及队员资格。','Unable to save the plan. Check the calendar, hours and swimmer eligibility.')}
+   const form=new FormData(editor),focused=editor.contains(document.activeElement);
+   try{
+    assertCurrent();
+    const hours=Number(form.get('hours'));
+    Dynasty.planSkills(team,date,form.get('coach'),form.get('domain'),hours,form.get('athlete'),form.has('supervised'));
+    drawSkills(form,focused);
+    notice().textContent=hours?T('已完成研究，已更新剩余记录。','Review recorded. Available notes have been updated.'):
+     T('已安排专项培养。推进一周后再查看训练记录。','Practice scheduled. Advance a week to collect notes.');
+    draw();
+   }catch(error){
+    const messages={
+     'Complete specialty practice before reviewing it':T('该专项的训练记录不足。先安排专项培养并推进一周，或减少总结工时。','Not enough notes for this specialty. Schedule practice first and advance a week, or reduce the review hours.'),
+     'Insufficient research hours':T('该教练在保留训练工时后无法完成总结。请减少工时或换一位教练。','This coach cannot review that long after reserving training time. Reduce the hours or choose another coach.'),
+     'Insufficient supervision hours':T('主教练没有额外 1 小时协作。可取消主教练参与再试。','The head coach has no hour available to collaborate. Try again without head coach participation.'),
+     'Invalid skill plan':T('请选择合格队员安排专项，或填写 1–8 小时进行总结。','Choose an eligible swimmer for practice, or enter 1–8 hours for a review.')
+    };
+    notice().textContent=messages[error.message]??T('无法保存计划。请刷新并确认执教学校和日期。','Unable to save the plan. Refresh and check the active school and date.');
+   }
   };
  }
  if(team==='demo')Dynasty.register(demo);

@@ -20,7 +20,7 @@ Virginia, Michigan and Minnesota each ran for 72 weeks using the offline rosters
 
 Starting from zero without a roster bonus, 8, 16, 32 and 96 review hours yielded 4.79, 9.19, 17.01 and 39.83 specialty proficiency points. Returns diminish by the hour, so splitting sessions does not improve the reward.
 
-The first version is available on the Coaching Staff page and feeds the weekly calendar and 2029 NCAA simulated timing. Each specialty actually practiced earns four hours of reviewable notes per training week, capped at 16 hours. Additional swimmers do not duplicate notes. Coaches spend 1–8 hours per review and use the same number of hours of notes to earn research experience. The head coach may spend another hour collaborating and gain 15% of the experience. Weekly practice adds two fatigue points and reduces general training progress that week by 5%.
+The first version is available on the Coaching Staff page and feeds the weekly calendar and 2029 NCAA simulated timing. Each specialty actually practiced earns four hours of reviewable notes per training week, capped at 16 hours. Additional swimmers do not duplicate notes. The research panel shows remaining notes by specialty. Practice alone uses 0 review hours; for a review, use no more hours than the available notes. Coaches spend 1–8 hours per review and use the same number of hours of notes to earn research experience. The head coach may spend another hour collaborating and gain 15% of the experience. Weekly practice adds two fatigue points and reduces general training progress that week by 5%.
 
 ## Coach research and shared experience
 
