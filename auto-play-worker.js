@@ -328,7 +328,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
   }
  }
  self.PlaytestFocus=focus;
- self.PlaytestTrace=event=>{if(event.kind==='recruit-week')diagnostics.push(event);else if(!['commit-affinity','flip-offer','flip'].includes(event.kind))output.push(event)};
+ self.PlaytestTrace=event=>{if(event.kind==='recruit-week'||(event.team===focus&&['flip-offer','flip'].includes(event.kind)))diagnostics.push(event);else if(!['commit-affinity','flip-offer','flip'].includes(event.kind))output.push(event)};
  const recruits=new Set();
  let count=0,sent=0,debugSent=0,watchSent=0;
  function flush(date,type='events'){
