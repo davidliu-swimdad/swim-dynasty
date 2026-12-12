@@ -48,8 +48,10 @@ function start(bundle,focus,strategy,seed,origin){
  }
  world.recruitAI.player='demo';
  const year=CoachFinance.period(initial);
+ const projection=SchoolEvidence.projection(data.schools,world,state,initial,focus,null,{season:year});
  for(const item of data.schools){
-  const office=SchoolOffice.initialize(item.id,initial,SchoolOffice.metrics(item,world,state,initial));
+  const index=projection?.standings.findIndex(row=>row.id===item.id)??-1;
+  const office=SchoolOffice.initialize(item.id,initial,SchoolOffice.metrics(item,world,state,initial),index>=0?index+1:undefined);
   if(office.status==='negotiating')SchoolOffice.accept(item.id,initial);
  }
  const opening=SchoolOffice.get(focus,year);
@@ -126,33 +128,55 @@ function meet(world,date,focus,kind,group){
   teams:teams.map(team=>team.id),standings:result.standings,highlights:Object.entries(result.events).flatMap(([event,rows])=>
    rows.filter(row=>row.place<=8).map(row=>({event,team:row.teamId,name:row.name,place:row.place,points:row.points})))};
 }
-function pursueFlip(focus,date,offers){
+function pursueFlip(focus,date,plans,output,diagnostics=[]){
  if(date.slice(5)<'01-04'||date.slice(5)>'02-21')return;
- const world=Dynasty.state(),year=Number(date.slice(0,4));
+ const world=Dynasty.state(),year=Number(date.slice(0,4)),entryYear=year+1;
  const ledger=world.recruitAI.teams[focus];
- const room=Math.max(0,Math.min(...[1,2,3,4].map(offset=>ledger.years[year+offset]??0)));
- if(room<=0)return;
- let target=offers[year];
- if(target?.done)return;
- if(!target){
-  const choices=Object.entries(world.commitments||{}).filter(([team])=>team!==focus).flatMap(([from,people])=>
-   Object.values(people).filter(p=>p.entryYear===year+1&&!Dynasty.flipLocked(p,date))
-    .map(p=>({p,from,index:world.recruitAI.archive?.find(a=>a.entryYear===p.entryYear)?.teams?.[focus]?.visits.findIndex(v=>v.person===p.personId)??-1})));
-  const choice=choices.filter(c=>c.index>=0).sort((a,b)=>a.index-b.index)[0];
-  if(!choice)return;
-  target=offers[year]={from:choice.from,id:choice.p.personId,contacted:false,done:false};
- }
- const p=world.commitments?.[target.from]?.[target.id];
- if(!p||Dynasty.flipLocked(p,date)){target.done=true;return}
- const c=ledger.cost,cost=(p.locationState===c.state?c.resident:c.nonresident)||70000;
- if(room<cost)return;
+ const room=Math.max(0,Math.min(...[0,1,2,3].map(offset=>ledger.years[entryYear+offset]??0)));
+ const season=world.recruitAI.entryYear===entryYear?world.recruitAI:
+  world.recruitAI.archive?.find(cohort=>cohort.entryYear===entryYear);
+ if(!season)return;
+ const plan=plans[year]??={tried:new Set(),target:null};
+ const visits=season.teams?.[focus]?.visits??[];
+ const gaps=Dynasty.futureDepth(world,focus,date,entryYear,state.members[focus]).gaps;
+ const prices=ledger.cost;
+ const costOf=p=>(p.locationState&&p.locationState===prices.state?prices.resident:prices.nonresident)||70000;
+ const candidates=Object.entries(world.commitments||{}).filter(([team])=>team!==focus).flatMap(([from,people])=>
+  Object.values(people).filter(p=>p.entryYear===entryYear&&!Dynasty.flipLocked(p,date)).map(p=>{
+   const matches=Object.entries(gaps).flatMap(([event,thresholds])=>{
+    const quality=(p.marks||[]).filter(m=>m.event===event&&m.date&&m.date<=date&&!m.flag&&
+     (!m.relay||m.relayLeadOff)&&(!m.course||m.course==='SCY')&&Number.isFinite(m.seconds)&&m.seconds>0)
+     .flatMap(m=>thresholds.filter(threshold=>m.seconds<=threshold*1.05).map(threshold=>1-m.seconds/threshold));
+    return quality.length?[{event,margin:Math.max(...quality)}]:[];
+   });
+   return {p,from,needs:matches.map(m=>m.event),margin:matches.reduce((sum,m)=>sum+m.margin,0),cost:costOf(p)};
+  }));
+ const ordered=candidates.filter(c=>c.needs.length&&c.cost<=room&&!c.p.preSigning?.offers?.[focus]&&!plan.tried.has(c.p.personId))
+  .sort((a,b)=>b.needs.length-a.needs.length||b.margin-a.margin||a.cost-b.cost||a.p.personId.localeCompare(b.p.personId));
+ diagnostics.push({kind:'flip-queue',date,year:entryYear,room,
+  candidates:candidates.map(c=>({id:c.p.personId,needs:c.needs,cost:c.cost,rank:ordered.indexOf(c)+1,
+   tried:plan.tried.has(c.p.personId)}))});
  select(focus);
  try{
-  Dynasty.preSignAction(target.from,target.id,focus,date,target.contacted?'flip':'contact',{aid:cost,cost,room});
-  if(target.contacted)target.done=true;
-  target.contacted=true;
+  const canAct=()=>!CoachEnergy.hours||CoachEnergy.hours(date).some(c=>c.remaining>=(Dynasty.rest(date)?0:CoachEnergy.trainingHours)+2);
+  if(plan.target){
+   const target=ordered.find(c=>c.p.personId===plan.target);
+   if(target&&!canAct())return;
+   plan.tried.add(plan.target);
+   plan.target=null;
+   if(target){
+    Dynasty.preSignAction(target.from,target.p.personId,focus,date,'flip',
+     {aid:target.cost,cost:target.cost,room});
+   }
+  }
+  const next=ordered.find(c=>!plan.tried.has(c.p.personId));
+  if(!next||date.slice(5)>'02-14'||!canAct())return;
+  Dynasty.preSignAction(next.from,next.p.personId,focus,date,'contact',{topic:Dynasty.suggestedRecruitTopic?.(world,next.p,focus),aid:next.cost,cost:next.cost,room,visited:visits.some(v=>v.person===next.p.personId),needs:next.needs});
+  plan.target=next.p.personId;
+
  }finally{select('demo')}
 }
+
 function recruitingTop25(season){
  return (season.people||data.people).filter(p=>Number(p.ranking2028)>0&&Number(p.ranking2028)<=25)
   .sort((a,b)=>a.ranking2028-b.ranking2028).map(p=>{
@@ -174,7 +198,7 @@ function addRecruitEvents(output,season,focus,seen,finished){
   const person=(season.people||data.people).find(p=>p.id===offer.person);
   const offers=Object.entries(season.teams).flatMap(([schoolId,t])=>t.offers.filter(o=>o.person===offer.person)
    .map(o=>({schoolId,visit:t.visits.find(v=>v.person===offer.person)?.date,...o})));
-  output.push({kind:'recruit',date:offer.date,year:season.entryYear,name:person?.name??offer.person,offers});
+  output.push({kind:'recruit',gain:Dynasty.state().recruitAffinity?.[offer.person]?.[focus]?.commitmentGain,date:offer.date,year:season.entryYear,name:person?.name??offer.person,offers});
  }
  const summary=season.entryYear+':summary';
  if(finished&&season.entryYear<=2030&&!seen.has(summary)){
@@ -260,22 +284,31 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
 
  const researchTotals={};
  const output=[{kind:'opening',date:initial,strategy,budget:opening.contract?.budget??opening.school.budget},
-  {kind:'agreement',date:initial,schoolOffer:opening.school,contract:opening.contract,carried:!!origin},
-  {kind:'staff',date:initial,reason:'opening',assignments:applyStaff(focus,initial,active)}],seenPortals=new Set(),settled=new Set(),signed=new Set(),flipPlans={};
+  {kind:'agreement',date:initial,rankBasis:opening.rankBasis,schoolOffer:opening.school,contract:opening.contract,carried:!!origin},
+  {kind:'staff',date:initial,reason:'opening',assignments:applyStaff(focus,initial,active)}],seenPortals=new Set(),settled=new Set(),flipPlans={};
  for(const [id,plan] of Object.entries(openingWorld.autoCoachStrategies))if(id!==focus){
   const office=SchoolOffice.get(id,CoachFinance.period(initial));
-  output.push({kind:'agreement',team:id,date:initial,schoolOffer:office.school,contract:office.contract,carried:!!origin});
+  output.push({kind:'agreement',team:id,date:initial,rankBasis:office.rankBasis,schoolOffer:office.school,contract:office.contract,carried:!!origin});
   output.push({kind:'staff',team:id,date:initial,reason:'opening',assignments:applyStaff(id,initial,plan)});
  }
  const focusSchool=data.schools.find(item=>item.id===focus);
  const diagnostics=[],offerStates=new Map();
  const frames=[];
+ const callSummaries=new Set();
  const watchCount=new Map(),trainingBlocks=new Map();
  function watch(world,initialize=false){
   const season=world.recruitAI;
   const names=new Map(season.people.map(person=>[person.id,person.name]));
   for(const [id,team] of Object.entries(season.teams)){
    const key=id+':'+season.entryYear;
+   const closing=(season.entryYear-2)+'-12-07';
+   if(world.date>=closing&&!callSummaries.has(key)){
+    callSummaries.add(key);
+    const rows=Object.entries(team.calls||{}).filter(([,count])=>count>0).map(([person,count])=>({
+     name:names.get(person)??person,count,visit:team.visits.find(v=>v.person===person)?.date,prior:team.visits.find(v=>v.person===person)?.callsBeforeVisit,affinity:world.recruitAffinity?.[person]?.[id]?.score??50
+    })).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+    if(rows.length)frames.push({kind:'call-summary',team:id,date:closing,year:season.entryYear,rows});
+   }
    const previous=watchCount.get(key)??{visits:0,commits:0};
    watchCount.set(key,{visits:team.visits.length,commits:team.commits.length});
    if(initialize)continue;
@@ -289,13 +322,13 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
    if(id!==focus)for(const commit of team.commits.slice(previous.commits)){
     const competitors=Object.entries(season.teams).flatMap(([schoolId,rival])=>rival.offers.filter(offer=>offer.person===commit.person)
      .map(offer=>({schoolId,visit:rival.visits.find(v=>v.person===commit.person)?.date,...offer})));
-    frames.push({kind:'recruit',team:id,date:commit.date,year:season.entryYear,
+    frames.push({kind:'recruit',gain:world.recruitAffinity?.[commit.person]?.[id]?.commitmentGain,team:id,date:commit.date,year:season.entryYear,
      name:names.get(commit.person)??commit.person,offers:competitors});
    }
   }
  }
  self.PlaytestFocus=focus;
- self.PlaytestTrace=event=>{if(event.kind==='recruit-week')diagnostics.push(event);else output.push(event)};
+ self.PlaytestTrace=event=>{if(event.kind==='recruit-week')diagnostics.push(event);else if(!['commit-affinity','flip-offer','flip'].includes(event.kind))output.push(event)};
  const recruits=new Set();
  let count=0,sent=0,debugSent=0,watchSent=0;
  function flush(date,type='events'){
@@ -365,7 +398,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
    }
   }
   manageRoster(focus,date,active,output);
-  if(active.management==='reinforce')pursueFlip(focus,date,flipPlans);
+  if(active.management==='reinforce')pursueFlip(focus,date,flipPlans,output,diagnostics);
   for(const [key,portal] of Object.entries(world.transferPortal||{})){
    if(!seenPortals.has(key)&&!(portal.fifthYear&&portal.closed&&portal.to===portal.from)){
     seenPortals.add(key);output.push({kind:'portal',team:portal.from,date:portal.openedOn,name:portal.name,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus});
@@ -375,10 +408,6 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
    if(portal.from===focus&&portal.to===focus&&portal.fifthYear&&
     output.some(entry=>entry.kind==='fifth'&&entry.id===portal.athleteId&&entry.status==='accepted'))continue;
    output.push({kind:'transfer',date,name:portal.name,from:portal.from,to:portal.to,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus,openedOn:portal.openedOn,offers:structuredClone(portal.offers),arrival:portal.arrivalOn,fifth:!!portal.fifthYear});
-  }
-  for(const p of Object.values(world.commitments?.[focus]||{})){
-   if(!p.signedOn||signed.has(p.id))continue;
-   signed.add(p.id);output.push({kind:'signed',date:p.signedOn,name:p.name,aid:p.aid,arrival:p.entryDate});
   }
   const season=world.recruitAI;
   for(const prior of season.archive||[])addRecruitEvents(output,prior,focus,recruits,true);

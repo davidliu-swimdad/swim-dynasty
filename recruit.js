@@ -83,7 +83,30 @@ function offerDeadline(value,date,current){
  next.setUTCDate(next.getUTCDate()+days);
  return next.toISOString().slice(0,10);
 }
-function show(id){el('detail-status').textContent='';let p=person(id),x=ps(id),c=cost(p);el('detail').dataset.id=id;el('detail').innerHTML=`<h2>${esc(p.name)}${rankBadge(p)}</h2><p>${T('匹配缺口','Matched needs')}: ${esc(fit(p).join(', ')||T('暂无','None'))}</p><p>${T('通话','Calls')}: <span id="call-count">${x.calls}</span> · ${T('全奖成本','Full annual cost')}: ${money(c)}</p><div class="row"><button data-action="call">${T('联系（1 小时）','Call (1 hour)')}</button><input type="date" id="visit-date" aria-describedby="visit-instructions" min="${visitStart}" max="${visitEnd}" aria-label="${T('选择访校日期','Choose visit date')}" value="${esc(x.visit&&x.visit>=state.date?x.visit:nextVisitDate(state.date))}"><button data-action="visit">${T('安排访校（$1,500，每位教练 8 小时）','Schedule visit ($1,500, 8 hours per coach)')}</button></div><p id="visit-instructions" class="note">${T('先联系两次，再选 9 月至 11 月尚未过去的周六。差旅费按人计，每位候选人 $1,500；同一周末接待多人，每位教练也只计 8 小时。','Call twice before choosing a Saturday from September through November that has not passed. Travel costs $1,500 per recruit; hosting takes 8 hours per coach for the whole weekend, even with multiple recruits.')}</p><p>${T('访校日期','Visit')}: ${esc(x.visit||T('尚未安排','Not scheduled'))}</p><label>${T('俱乐部（数据缺失时可填写）','Club (optional when missing)')} <input id="trust-club" value="${esc(x.club||p.club||p.clubName||'')}"></label><div class="row"><label>${T('奖学金比例','Scholarship %')} <input id="fraction" type="number" min="0" max="100" value="${x.percent??100}" style="width:75px"></label><label>${T('截止时间','Deadline')} <select id="deadline">${x.offered&&x.deadline?`<option value="keep">${T('保留截止日期','Keep deadline')} · ${esc(x.deadline)}</option>`:''}<option value="0">${T('不设','None')}</option><option value="14">${T('两周','Two weeks')}</option><option value="28">${T('四周','Four weeks')}</option></select></label><button data-action="offer">${T('提出报价','Make offer')}</button><label>${T('一次性补贴美元','One-time allowance USD')} <input id="offer-bonus" type="number" min="500" max="10000" step="500" value="${(x.offered&&x.bonus)||2000}"></label><button data-action="bonus">${T('调研并追加（3 小时）','Research and add (3 hours)')}</button>${x.offered&&x.bonus?`<span>${T('已有补贴','Allowance offered')} ${money(x.bonus)}</span>`:''}<button data-action="decide">${T('请求决定','Request decision')}</button><button data-action="buffer">${T('向校方申请缓冲','Request school funding')}</button>${x.committed?`<button data-action="revoke">${T('撤销承诺（影响信用）','Revoke commitment (damages trust)')}</button>`:''}</div><p class="note">${T('报价、留队意愿和结果均为游戏模拟。','Offers, retention and outcomes are simulated.')}</p>`;el('dialog').showModal()}
+const callTopics={training:['训练与特技','Training and specialties'],academics:['学业与专业','Academics and majors'],
+ lineup:['出场与排阵','Lineup opportunities'],aid:['奖学金与自付','Scholarship and net cost']};
+const callReactions={engaged:['主动追问细节','Asked for specifics'],curious:['愿意了解','Open to hearing more'],
+ reserved:['回应简短','Gave a brief response'],familiar:['仍有兴趣，想听新信息','Still interested, wants new information']};
+function callTopicSelect(p,team,world){
+ const select=document.createElement('select');
+ select.setAttribute('aria-label',T('电话话题','Call topic'));
+ for(const [topic,label] of Object.entries(callTopics))select.add(new Option(T(...label),topic));
+ select.value=Dynasty.suggestedRecruitTopic(world,p,team);
+ return select;
+}
+function callNotes(world,p,team){
+ const notes=Object.entries(Dynasty.recruitConversation(world,p,team));
+ const reactions=notes.map(([topic,note])=>T(...callTopics[topic])+' · '+T(...callReactions[note.reaction]));
+ const interests=notes.filter(([,note])=>note.signal==='strong').map(([topic])=>T(...callTopics[topic]));
+ const enough=notes.reduce((count,[,note])=>count+note.count,0)>=2;
+ if(enough&&interests.length)reactions.push(T('目前较关心：','Appears to care most about: ')+interests.join('、'));
+ return reactions.join('；');
+}
+function callFeedback(result){
+ return T(...callTopics[result.topic])+' · '+T(...callReactions[result.reaction])+' · '+
+  T('对本校好感度 ','Affinity for our school ')+result.affinityBefore+' → '+result.affinityAfter;
+}
+function show(id){el('detail-status').textContent='';let p=person(id),x=ps(id),c=cost(p);el('detail').dataset.id=id;el('detail').innerHTML=`<h2>${esc(p.name)}${rankBadge(p)}</h2><p>${T('匹配缺口','Matched needs')}: ${esc(fit(p).join(', ')||T('暂无','None'))}</p><p>${T('通话','Calls')}: <span id="call-count">${x.calls}</span> · ${T('全奖成本','Full annual cost')}: ${money(c)}</p><div class="row"><button data-action="call">${T('联系（1 小时）','Call (1 hour)')}</button><input type="date" id="visit-date" aria-describedby="visit-instructions" min="${visitStart}" max="${visitEnd}" aria-label="${T('选择访校日期','Choose visit date')}" value="${esc(x.visit&&x.visit>=state.date?x.visit:nextVisitDate(state.date))}"><button data-action="visit">${T('安排访校（$1,500，每位教练 8 小时）','Schedule visit ($1,500, 8 hours per coach)')}</button></div><p id="visit-instructions" class="note">${T('先联系两次，再选 9 月至 11 月尚未过去的周六。差旅费按人计，每位候选人 $1,500；同一周末接待多人，每位教练也只计 8 小时。','Call twice before choosing a Saturday from September through November that has not passed. Travel costs $1,500 per recruit; hosting takes 8 hours per coach for the whole weekend, even with multiple recruits.')}</p><p>${T('访校日期','Visit')}: ${esc(x.visit||T('尚未安排','Not scheduled'))}</p><label>${T('俱乐部（数据缺失时可填写）','Club (optional when missing)')} <input id="trust-club" value="${esc(x.club||p.club||p.clubName||'')}"></label><div class="row"><label>${T('奖学金比例','Scholarship %')} <input id="fraction" type="number" min="0" max="100" value="${x.percent??100}" style="width:75px"></label><label>${T('截止时间','Deadline')} <select id="deadline">${x.offered&&x.deadline?`<option value="keep">${T('保留截止日期','Keep deadline')} · ${esc(x.deadline)}</option>`:''}<option value="0">${T('不设','None')}</option><option value="14">${T('两周','Two weeks')}</option><option value="28">${T('四周','Four weeks')}</option></select></label><button data-action="offer">${T('提出报价','Make offer')}</button><label>${T('一次性补贴美元','One-time allowance USD')} <input id="offer-bonus" type="number" min="500" max="10000" step="500" value="${(x.offered&&x.bonus)||2000}"></label><button data-action="bonus">${T('调研并追加（3 小时）','Research and add (3 hours)')}</button>${x.offered&&x.bonus?`<span>${T('已有补贴','Allowance offered')} ${money(x.bonus)}</span>`:''}<button data-action="decide">${T('请求决定','Request decision')}</button><button data-action="buffer">${T('向校方申请缓冲','Request school funding')}</button>${x.committed?`<button data-action="revoke">${T('撤销承诺（影响信用）','Revoke commitment (damages trust)')}</button>`:''}</div><p class="note">${T('报价、留队意愿和结果均为游戏模拟。','Offers, retention and outcomes are simulated.')}</p>`;const world=Dynasty.state(),topic=callTopicSelect(p,state.school,world);topic.id='candidate-call-topic';const call=el('detail').querySelector('[data-action=call]');call.before(topic);const notes=document.createElement('p');notes.id='candidate-call-notes';notes.textContent=T('对本校好感度 ','Affinity for our school ')+Dynasty.recruitAffinity(world,p,state.school)+' · '+callNotes(world,p,state.school);call.parentElement.before(notes);el('dialog').showModal()}
 function renderTodos(resolved){
  const tasks=RecruitTodos.build(data.people,state.people[state.school],resolved,state.date);
  el('todo-title').textContent=T('本周待办','This week');
@@ -255,16 +278,22 @@ function renderPreSigning(world,team){
  section.innerHTML='<summary>'+T('签约前承诺','Pre-signing commitments')+'</summary>';
  for(const {from,id,p} of entries){
   const row=document.createElement('p'), own=from===team;
-  row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+Dynasty.signingDate(p)+' ';
+  row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+Dynasty.signingDate(p)+' · '+T('对本校好感度 ','Affinity for our school ')+Dynasty.recruitAffinity(world,p,team)+' ';
+  const topic=callTopicSelect(p,team,world);
+  row.append(topic);
+  const notes=callNotes(world,p,team);
+  if(notes)row.append(document.createTextNode(' · '+notes+' '));
   const actions=own?[['contact','联系','Contact'],['sign','按原约签','Honor terms'],['condition','设成绩条件','Set time condition'],['gap','提议延后一年','Propose gap year']]:
    [['contact','私下联系','Contact privately'],['flip','争取改承诺','Make flip offer']];
   for(const [action,zh,en] of actions){
    const button=document.createElement('button');
-   button.textContent=T(zh,en);
+   const pending=action==='flip'&&p.preSigning?.offers?.[team];
+   button.textContent=pending?T('改承诺报价待签约','Flip offer pending'):T(zh,en);
+   button.disabled=!!pending;
    button.onclick=()=>{
     if(!currentTab())return;
     try{
-     const opts={};
+     const opts=action==='contact'?{topic:topic.value}:{};
      if(action==='flip'){
       opts.cost=cost(person(id)||p);
       const entered=prompt(T('年度奖学金（美元）','Annual scholarship in USD'),opts.cost);
@@ -281,8 +310,9 @@ function renderPreSigning(world,team){
      }
      const result=Dynasty.preSignAction(from,id,team,state.date,action,opts);
      render();el('roster').querySelector('[data-pre-signing]')?.setAttribute('open','');
-     fail(({flipped:'已确认改承诺',declined:'队员未接受',gap:'同意推迟一年'})[result]||'已记录',
-          ({flipped:'Commitment changed',declined:'Swimmer declined',gap:'Accepted a one-year deferral'})[result]||'Recorded');
+     if(action==='contact'){const message=callFeedback(result);fail(message,message);return}
+     fail(({pending:'报价已送出，将于正式签约前统一决定',declined:'队员未接受',gap:'同意推迟一年'})[result]||'已记录',
+          ({pending:'Offer submitted for the signing decision',declined:'Swimmer declined',gap:'Accepted a one-year deferral'})[result]||'Recorded');
     }catch{fail('未能执行，请检查签约日、工时、预算和接触次数。','Check signing date, coaching hours, budget and prior contacts.')}
    };
    row.append(button);
@@ -452,7 +482,7 @@ el('detail').onclick=e=>{let action=e.target.dataset.action;if(!action||!current
   if(x.committed||decision===state.school){fail('该候选人已承诺本校。','This candidate already committed to your school.');return}
  }
  if(action==='revoke'){if(!confirm(T('撤销已作出的承诺会伤害球队、教练及相关俱乐部的信用。继续？','Revoking a commitment damages school, coach and associated club trust. Continue?')))return;try{Dynasty.revokeCommitment(state.school,p.id,state.date,x.club||null);x.committed=false;x.offered=false;x.interest='unsure';delete x.deadline;note('撤销对 '+p.name+' 的承诺；信用事件已记录。','Revoked the commitment to '+p.name+'; trust incident recorded.')}catch(err){fail('无法撤销：'+err.message,'Unable to revoke: '+err.message);return}}
- if(action==='call'){if(CoachEnergy.remaining(state.date)<1){fail('本周体力不足。','Insufficient energy.');return}if(!CoachEnergy.spend(state.date,1,{keep:Dynasty.rest(state.date)?0:CoachEnergy.trainingHours})){fail('需为本周训练留出工时。','Leave enough hours for this week’s training.');return}x.calls++;let quality=RecruitSeasonAI.contactQuality(Dynasty.state(),state.school,state.date,p,window.AssistantTeam?.recruitingFactor(state.school,state.date,CoachEnergy.lastWorker?.())??1,x.club||undefined);x.recruitingQuality=((x.recruitingQuality??1)*(x.calls-1)+quality)/x.calls;if(!x.offered)x.interest=Math.random()<Math.min(.9,.7*quality)?'interested':'unsure';note('与 '+p.name+' 通话。','Called '+p.name+'.')}
+ if(action==='call'){if(CoachEnergy.remaining(state.date)<1){fail('本周体力不足。','Insufficient energy.');return}if(!CoachEnergy.spend(state.date,1,{keep:Dynasty.rest(state.date)?0:CoachEnergy.trainingHours})){fail('需为本周训练留出工时。','Leave enough hours for this week’s training.');return}x.calls++;let quality=RecruitSeasonAI.contactQuality(Dynasty.state(),state.school,state.date,p,window.AssistantTeam?.recruitingFactor(state.school,state.date,CoachEnergy.lastWorker?.())??1,x.club||undefined);const result=Dynasty.recordManualAffinityCall(p,state.school,state.date,el('candidate-call-topic').value,quality);x.recruitingQuality=((x.recruitingQuality??1)*(x.calls-1)+quality)/x.calls;if(!x.offered)x.interest=Math.random()<Math.min(.9,.7*quality)?'interested':'unsure';const feedback=callFeedback(result);el('candidate-call-notes').textContent=feedback+' · '+callNotes(Dynasty.state(),p,state.school);note(p.name+' · '+feedback,p.name+' · '+feedback)}
  if(action==='buffer'){state.buffers??={};if(CoachEnergy.remaining(state.date)<2){fail('本周体力不足。','Insufficient energy.');return}if(buffer()>=20000){fail('已达到本阶段缓冲上限。','This phase’s funding buffer is exhausted.');return}if(!CoachEnergy.spend(state.date,2,{keep:Dynasty.rest(state.date)?0:CoachEnergy.trainingHours,headOnly:true,kind:null})){fail('没有任何一位教练能在预留训练后腾出两小时。','No coach has two free hours after reserving training.');return}let rank={'Virginia':1,'Stanford':2,'Texas':3,'California':4,'Tennessee':5,'Michigan':6,'Indiana':7,'Louisville':8,'NC State':9,'Florida':10,'Alabama':11,'Ohio St':12,'Wisconsin':13,'Southern California':14,'Georgia':15,'Minnesota':16}[school().name]||16;let ok=Math.random()<(.35+(16-rank)*.025);if(ok){const value=state.buffers[state.school],world=Dynasty.state(),entry=world.recruitAI?.entryYear||world.recruitSolo?.entryYear||2028;if(typeof value==='number')state.buffers[state.school]={2028:value};state.buffers[state.school]??={};state.buffers[state.school][entry]=Math.min(20000,buffer(entry)+5000)}note(ok?'校方同意增加 $5,000 预算。':'校方未批准追加预算。',ok?'The school approved $5,000 in additional funding.':'The school declined additional funding.')}
  if(action==='visit'){
   const date=el('visit-date').value,d=new Date(date+'T12:00:00Z');

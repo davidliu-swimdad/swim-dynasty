@@ -104,6 +104,10 @@ function table(headers,rows){
  for(const row of rows){const line=body.insertRow();for(const value of row)line.append(text('td',value??'—'))}
  return node;
 }
+const callTopics={training:['训练与特技','Training and specialties'],academics:['学业与专业','Academics and majors'],
+ lineup:['出场与排阵','Lineup opportunities'],aid:['奖学金与自付','Scholarship and net cost']};
+const callReactions={engaged:['主动追问细节','Asked for specifics'],curious:['愿意了解','Open to hearing more'],
+ reserved:['回应简短','Gave a brief response'],familiar:['仍有兴趣，想听新信息','Still interested, wants new information']};
 function eventRow(event,focus){
  let summary='',details;
  switch(event.kind){
@@ -140,7 +144,7 @@ function eventRow(event,focus){
   summary=event.carried?tr('继承原校方协议','Existing school agreement'):tr('校方谈判 · 接受首价','School agreement · Opening offer accepted');
   const terms=value=>value?[dollars(value.salary),dollars(value.budget),value.rank,value.commitments,value.continuity+'%']:['—','—','—','—','—'];
   details=table([tr('方案','Terms'),tr('工资','Salary'),tr('球队预算','Team budget'),tr('名次目标','Rank target'),
-   tr('招募目标','Recruiting target'),tr('阵容延续','Roster continuity')],
+   tr('前100或补缺人数','Top 100 or gap fills'),tr('阵容延续','Roster continuity')],
    [[tr('上份协议','Previous agreement'),...terms(event.prior)],[tr('校方首价','School opening offer'),...terms(event.schoolOffer)],
     [tr('签署方案','Signed agreement'),...terms(event.contract)]]);
   if(event.rankBasis?.source==='roster-projection'){
@@ -199,10 +203,35 @@ function eventRow(event,focus){
   summary=tr('研究工时小结','Research hours summary');
   details=table([tr('专项','Specialty'),tr('工时','Hours')],Object.entries(event.hours));
   break;
+ case 'signing-summary':{
+  const missed=event.actual<event.target;
+  summary=event.year+tr(' 届签约小结 · ',' signing recap · ')+event.rows.length+tr(' 人签约 · 达标人数 ',' signed · qualifying ')+event.actual+'/'+event.target+
+   (missed?tr(' · 校方要求说明',' · Department requests explanation'):tr(' · 达标',' · Target met'));
+  details=document.createElement('div');
+  details.append(text('p',tr('按本届招募启动时的合同复核。全国前 100 或直接填补离队缺口，每人只计一次。','Opening contract for this class. Top 100 or a direct replacement, counted once.')),
+   table([tr('签约队员','Signed recruit'),tr('届内排名','Class rank'),tr('填补项目','Gaps filled'),tr('计入目标','Counts')],
+    event.rows.map(row=>[row.name,row.rank,row.events.join('、')||'—',row.qualified?tr('是','Yes'):tr('否','No')])));
+  if(missed)details.append(text('p',tr('校方要求解释签约缺口并提交补强计划。','The department requests an explanation and a replacement plan.')));
+  break;
+ }
+ case 'call-summary':{
+  const hours=event.rows.reduce((sum,row)=>sum+row.count,0);
+  summary=event.year+tr(' 届秋招电话汇总 · ',' recruiting calls · ')+event.rows.length+tr(' 人 · ',' recruits · ')+hours+tr(' 小时',' hours');
+  details=document.createElement('div');
+  details.append(text('p',tr('6 月 15 日起至秋招结束，每通 1 小时。好感度含口头承诺加成。','Since June 15, one hour per call. Affinity includes verbal commitments.')),
+   table([tr('候选人','Recruit'),tr('电话次数','Calls'),tr('工时','Hours'),tr('访校日','Visit'),tr('访校前通话','Pre-visit calls'),tr('秋招结束对本校好感度','Fall affinity')],
+    event.rows.map(row=>[row.name,row.count,row.count,row.visit,row.prior,row.affinity])));
+  break;
+ }
  case 'recruit':
   summary=tr(event.year+' 届承诺 · ',event.year+' commitment · ')+event.name;
   details=table([tr('学校','School'),tr('报价','Offer'),tr('学校年度支出','Annual school cost'),tr('队员年净自付','Annual net out-of-pocket')],
    event.offers.map(o=>[teamName(o.schoolId),recruitingOffer(o),dollars(o.amount),dollars(o.cost-o.amount)]));
+  if(event.gain){
+   const body=document.createElement('div');
+   body.append(text('p',tr('口头承诺 · 对本校好感度 ','Verbal commitment · affinity ')+event.gain.before+' → '+event.gain.after),details);
+   details=body;
+  }
   break;
  case 'recruit-summary':
   summary=tr(event.year+' 届招募小结',event.year+' recruiting summary');
@@ -228,13 +257,19 @@ function eventRow(event,focus){
    }
   }
   break;
- case 'flip':
-  summary=event.name+' · '+tr(event.accepted?'改承诺成功':'改承诺未成',event.accepted?'Commitment flipped':'Flip declined');
-  details=table([tr('原校','From'),tr('新校','To'),tr('原年奖额','Prior annual aid'),tr('新年奖额','New annual aid'),
-   tr('接受概率','Acceptance odds'),tr('固定随机值','Seeded roll')],
-   [[teamName(event.from),teamName(event.team),dollars(event.priorAid),dollars(event.aid),
-    (event.chance*100).toFixed(2)+'%',(event.roll*100).toFixed(2)+'%']]);
+ case 'flip-contact': {
+  const own=event.from===event.team;
+  summary=(own?tr('维护 ','Maintain commitment: '):tr('从 ','Contact from ')+teamName(event.from)+tr(' 挖角 ',' for a flip: '))+event.name;
+  const affinity=event.affinityBefore+' → '+event.affinityAfter;
+  const contacts=event.contactBefore+' → '+event.contactAfter;
+  const topic=event.topic?tr(...callTopics[event.topic]):'—';
+  const reaction=event.reaction?tr(...callReactions[event.reaction]):'—';
+  if(event.topic)summary+=' · '+topic;
+  summary+=' · '+tr('对本校好感度 ','Affinity for our school ')+affinity;
+  details=table([tr('工时','Hours'),tr('话题','Topic'),tr('队员反应','Recruit response'),tr('本校联系次数','Our contacts'),tr('匹配缺口','Matching needs')],
+   [[event.hours,topic,reaction,contacts,event.needs?.join('、')||'—']]);
   break;
+ }
  case 'ncaa':case 'conference':{
   const index=event.standings.findIndex(row=>row.id===focus);
   summary=event.league+' · '+tr('第 '+(index+1)+' 名','Place '+(index+1))+' · '+event.standings[index].points+tr(' 分',' points');
@@ -271,7 +306,18 @@ function eventRow(event,focus){
    Object.entries(event.offers).map(([id,o])=>[teamName(id),scholarshipOffer(o.amount-(o.annualBonus??0),o.fullCost,o.annualBonus),dollars(o.amount),dollars(o.fullCost-o.amount)])));
   break;
  case 'portal':summary=event.name+tr(' 进入门户',' entered the portal');details=text('p',priorScholarship(event));break;
- case 'signed':summary=event.name+tr(' 正式签约',' signed');details=text('p',tr('预计入队 ','Arrival ')+event.arrival+' · '+dollars(event.aid));break;
+ case 'signed':{
+  summary=event.name+tr(' · 正式签约 ',' · Signed with ')+teamName(event.final.school);
+  const terms=(label,offer)=>[label,teamName(offer.school),scholarshipOffer(offer.aid-(offer.bonus||0)/4,
+   offer.cost,offer.bonus,undefined,tr('一次性补贴','one-time bonus')),dollars(offer.cost-offer.aid)];
+  const rows=[terms(tr('原承诺','Original'),event.original)];
+  if(event.own)rows.push(terms(tr('本校报价未获接受','Our offer declined'),event.own));
+  rows.push(terms(tr('最终签约','Signed'),event.final));
+  details=document.createElement('div');
+  details.append(table([tr('阶段','Stage'),tr('学校','School'),tr('报价','Offer'),tr('年净自付','Annual net cost')],rows),
+   text('p',tr('预计入队 ','Arrival ')+event.arrival));
+  break;
+ }
  case 'review':{
   summary=tr('年度评审 · 下季预算 ','Annual review · Next season budget ')+dollars(event.budget);
   details=document.createElement('div');
@@ -281,7 +327,7 @@ function eventRow(event,focus){
     tr('相对基准 ','Change from baseline ')+(delta>0?'+':'')+dollars(delta)));
   }
   const labels={rank:tr('NCAA 名次','NCAA place'),relay:tr('接力延续率','Relay continuity'),
-   trust:tr('教练信用','Coach credibility'),commitments:tr('招募承诺人数','Recruiting commitments'),
+   trust:tr('教练信用','Coach credibility'),commitments:tr('符合目标的承诺人数','Recruiting commitments'),
    continuity:tr('阵容缺口填补率','Roster continuity')};
   details.append(table([tr('项目','Metric'),tr('实际','Actual'),tr('目标','Target'),tr('结果','Result')],
    (event.review.components||[]).map(x=>{
@@ -335,7 +381,8 @@ copyButton.onclick=async()=>{
 };
 const timeline=el('timeline');
 function visibleFor(event,view){
- if(event.team&&event.kind!=='flip')return event.team===view;
+ if(event.kind==='flip')return event.team===view||(event.accepted&&event.from===view);
+ if(event.team)return event.team===view;
  if(event.kind==='transfer')return event.from===view||event.to===view;
  if(event.teams)return event.teams.includes(view);
  return view===runInput?.focus;

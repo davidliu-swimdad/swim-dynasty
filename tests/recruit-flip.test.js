@@ -7,7 +7,7 @@ c.window=c;vm.createContext(c);
 for(const f of ['coach-finance','dynasty-state'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),c);
 const D=c.Dynasty;
 function start(seed,activeSchool='virginia'){
- const date='2027-11-08', p={id:'p',name:'Prospect',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-10-01',aid:20000,fullCost:70000};
+ const date='2027-11-23', p={id:'p',name:'Prospect',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-10-01',aid:20000,fullCost:70000};
  store.set(D.key,JSON.stringify({version:1,date,activeSchool,retentionSeed:seed,schools:{},commitments:{virginia:{p}}}));
  return date;
 }
@@ -16,30 +16,67 @@ let wins=0;
 for(const seed of [11,37,101,65537,98765,...Array.from({length:24},(_,i)=>i+1)]){
  const d=start(seed);
  D.preSignAction('virginia','p','virginia',d,'contact');
- assert.equal(D.state().commitments.virginia.p.preSigning.loyalty,69);
+ const original=D.state().commitments.virginia.p;
+ const affinity=D.recruitAffinity(D.state(),original,'virginia');
+ assert(affinity>58&&affinity<64);
+ assert.equal(D.recruitAffinity(D.state(),original,'michigan'),50);
+ assert.equal(original.preSigning.loyalty,undefined);
  D.selectSchool('michigan');
  D.preSignAction('virginia','p','michigan',d,'contact');
- D.syncDate('2027-11-14');
- const outcome=D.preSignAction('virginia','p','michigan','2027-11-14','flip',{aid:70000,cost:70000,room:70000});
+ assert.equal(D.recruitAffinity(D.state(),original,'virginia'),affinity);
+ assert(D.recruitAffinity(D.state(),original,'michigan')>50);
+ D.syncDate('2027-11-29');
+ const outcome=D.preSignAction('virginia','p','michigan','2027-11-29','flip',{aid:70000,cost:70000,room:70000});
+ assert.equal(outcome,'pending');
+ assert.equal(D.state().commitments.virginia.p.aid,20000);
+ assert.equal(c.CoachFinance.scholarshipReserve('michigan',2028,{},D.state()),70000);
+ assert(D.advance().ok);
  const w=D.state();
- if(outcome==='flipped'){
+ if(w.commitments.michigan?.p){
+  assert.equal(w.commitments.michigan.p.signedOn,'2027-11-30');
+  assert(D.flipLocked(w.commitments.michigan.p,'2027-11-30'));
+  assert.equal(w.commitments.michigan.p.loyalty,undefined);
   wins++;
   assert(!w.commitments.virginia.p);
   assert.equal(c.CoachFinance.scholarshipReserve('michigan',2028,{},w),70000);
   assert.equal(c.CoachFinance.scholarshipReserve('virginia',2028,{people:{virginia:{p:{committed:true,cost:70000,percent:100}}}},w),0);
- }else assert.equal(w.commitments.virginia.p.aid,20000);
+ }else {
+  assert.equal(w.commitments.virginia.p.aid,20000);
+  assert.equal(c.CoachFinance.scholarshipReserve('michigan',2028,{},w),0);
+ }
 }
 assert(wins>0&&wins<29);
+const relationshipWorld={}, candidate={id:'independent',name:'Independent'};
+const first=D.recordRecruitAffinityCall(relationshipWorld,candidate,'virginia',1);
+const second=D.recordRecruitAffinityCall(relationshipWorld,candidate,'virginia',1);
+assert(second.affinityAfter-second.affinityBefore<first.affinityAfter-first.affinityBefore);
+assert.equal(D.recruitAffinity(relationshipWorld,candidate,'michigan'),50);
+D.addCommitmentAffinity(relationshipWorld,candidate,'virginia');
+D.addCommitmentAffinity(relationshipWorld,candidate,'virginia');
+assert.equal(D.recruitAffinity(relationshipWorld,candidate,'virginia'),second.affinityAfter+8);
+const topicDate=start(11);
+const initialCandidate=D.state().commitments.virginia.p;
+assert.throws(()=>D.preSignAction('virginia','p','virginia',topicDate,'contact',{topic:'invalid'}));
+const training=D.preSignAction('virginia','p','virginia',topicDate,'contact',{topic:'training'});
+assert.equal(training.topic,'training');
+assert(training.affinityAfter>training.affinityBefore);
+assert.equal(D.recruitConversation(D.state(),initialCandidate,'virginia').training.count,1);
+assert.equal(Object.keys(D.recruitConversation(D.state(),initialCandidate,'michigan')).length,0);
+D.syncDate('2027-11-29');
+const academics=D.preSignAction('virginia','p','virginia','2027-11-29','contact',{topic:'academics'});
+assert.equal(academics.affinityBefore,training.affinityAfter);
+assert.equal(D.recruitConversation(D.state(),initialCandidate,'virginia').academics.count,1);
+assert(!('academicsWeight' in academics));
 let date=start(11);
-D.preSignAction('virginia','p','virginia',date,'condition',{event:'100 Free',seconds:42,deadline:'2027-11-15'});
+D.preSignAction('virginia','p','virginia',date,'condition',{event:'100 Free',seconds:42,deadline:'2027-11-30'});
 assert.equal(D.state().schoolTrust.length,1);
 assert(D.advance().ok);
 assert(!D.state().commitments.virginia.p);
 date=start(11);
 D.preSignAction('virginia','p','virginia',date,'sign');
 assert(D.advance().ok);
-assert.equal(D.state().commitments.virginia.p.signedOn,'2027-11-15');
-assert.throws(()=>D.preSignAction('virginia','p','virginia','2027-11-15','contact'));
+assert.equal(D.state().commitments.virginia.p.signedOn,'2027-11-30');
+assert.throws(()=>D.preSignAction('virginia','p','virginia','2027-11-30','contact'));
 let gaps=0;
 for(let seed=1;seed<=30;seed++){
  const date=start(seed);

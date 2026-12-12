@@ -65,8 +65,8 @@ window.Dynasty=(()=>{
  function hash(id){let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
  function step(a,date,isRest,quality=1){if(a.history.some(r=>r.date===date))return;let n=hash(a.id+'|'+date);if(isRest){a.fatigue=Math.max(0,Math.round(a.fatigue*.5));a.history.push({date,rest:true,delta:0,fatigue:a.fatigue});return}let response=.00011+(hash(a.id)%120)/1000000;let variation=(n%101-50)/1000000;let delta=Math.max(.00002,response+variation)*(1-Math.min(a.fatigue,80)/160)*trainingSeasonScale(date)*quality;a.fatigue=Math.min(80,Math.max(0,a.fatigue+3+(n%5)-2));a.history.push({date,rest:false,delta,fatigue:a.fatigue})}
  function register(pack){if(!pack||!(schoolIds.includes(pack.id)||pack.id==='demo')||!Array.isArray(pack.roster))return;let x=load(),team=x.schools[pack.id]??={trained:[],rested:[]};team.athletes??={};if(pack.id==='demo'&&!team.calendar)team.calendar=[...(x.schools.virginia?.calendar||[])];team.baselineVersion=1;if(!team.bundleTransferFunding&&window.CoachFinance){team.baselineAwards=CoachFinance.rosterAid({...pack,history:pack.history||pack.results});for(const p of pack.commitments||[])if(p.entryYear===2027){const amount=CoachFinance.fixedRecruitAid(p);team.baselineAwards['fixed-'+(p.athleteId||p.name)]={amount,legacyAmount:amount}}}team.fixedRecruits=(pack.commitments||[]).filter(p=>p.entryYear===2027).map(p=>({id:'fixed-'+(p.athleteId||p.name),name:p.name,locationState:p.locationState,entryDate:'2027-09-01',marks:(p.openingEvidence?.marks||[]).filter(m=>m.date&&m.date<=start&&(!m.relay||m.relayLeadOff)&&!m.flag&&(!m.course||m.course==='SCY'))}));const baseline={};for(const m of pack.history||pack.results||[]){if(!m.id||!m.event||!m.date||m.date>start||m.flag||(m.relay&&!m.relayLeadOff)||(m.course&&m.course!=='SCY')||!Number.isFinite(m.seconds)||m.seconds<=0)continue;const key=m.id+'|'+m.event;if(!baseline[key]||baseline[key].seconds>m.seconds)baseline[key]=m}const byPerson={};for(const m of Object.values(baseline))(byPerson[m.id]??=[]).push({event:m.event,date:m.date,seconds:m.seconds,course:'SCY',relay:!!m.relay,relayLeadOff:!!m.relayLeadOff});for(const p of pack.roster){if(p.discipline!=='swimming'||!p.id)continue;let a=team.athletes[p.id]??={id:p.id,name:p.name,fatigue:10+hash(p.id)%11,history:[]};a.openingYear=p.year||a.openingYear;a.locationState=p.locationState??a.locationState;if(byPerson[p.id]?.length)a.marks=byPerson[p.id];let dates=team.calendar||[...(team.trained||[]).map(date=>({date,rest:false})),...(team.rested||[]).map(date=>({date,rest:true}))].sort((a,b)=>a.date.localeCompare(b.date));for(const d of dates)if(eligible(a,d.date,null))step(a,d.date,d.rest)}save(x)}
- function commit(team,person,terms,date){if(!team||!person?.id||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Invalid commitment');let x=load(),id=String(person.id);if(Object.entries(x.commitments||{}).some(([s,v])=>s!==team&&v[id]))throw Error('Candidate already committed');x.commitments??={};x.commitments[team]??={};const marks=(person.marks||[]).filter(m=>m.date&&m.date<=date&&(!m.relay||m.relayLeadOff)&&!m.flag&&(!m.course||m.course==='SCY')&&Number.isFinite(m.seconds)&&m.seconds>0).map(m=>({event:m.event,date:m.date,seconds:m.seconds,course:'SCY',kind:m.kind,sourceEvent:m.sourceEvent,sourceCourse:m.sourceCourse,sourceSeconds:m.sourceSeconds,conversionFactor:m.conversionFactor,conversionMethod:m.conversionMethod,conversionSource:m.conversionSource,url:m.url,dateEvidence:m.dateEvidence,crosscheckUrl:m.crosscheckUrl,relay:!!m.relay,relayLeadOff:!!m.relayLeadOff,leadOffEvidence:m.leadOffEvidence}));x.commitments[team][id]={id:'recruit-'+id,personId:id,name:person.name,profile:person.profile,datahubProfile:person.datahubProfile,locationState:person.locationState,entryYear:person.entryYear||2028,entryDate:(person.entryYear||2028)+'-09-01',committedOn:date,fullCost:terms.cost||undefined,aid:(terms.cost||0)*(terms.percent||0)/100,marks};if(x.recruitAI&&window.RecruitSeasonAI)window.RecruitSeasonAI.playerCommitted(x,id);save(x)}
- function revokeCommitment(team,id,date,club){let x=load(),p=x.commitments?.[team]?.[id];if(!p||date!==x.date||flipLocked(p,date))throw Error('Commitment cannot be revoked');x.revokedCommitments??={};x.revokedCommitments[team]??=[];x.revokedCommitments[team].push({...p,revokedOn:date});delete x.commitments[team][id];if(x.recruitAI?.decisions)delete x.recruitAI.decisions[id];if(x.recruitSolo?.decisions)delete x.recruitSolo.decisions[id];x.schoolTrust??=[];x.schoolTrust.push({team,date,kind:'revoked',personId:String(id),name:p.name,club:club||null,coach:rootHead(team,date)});save(x);return p}
+ function commit(team,person,terms,date){if(!team||!person?.id||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Invalid commitment');let x=load(),id=String(person.id);if(Object.entries(x.commitments||{}).some(([s,v])=>s!==team&&v[id]))throw Error('Candidate already committed');x.commitments??={};x.commitments[team]??={};const marks=(person.marks||[]).filter(m=>m.date&&m.date<=date&&(!m.relay||m.relayLeadOff)&&!m.flag&&(!m.course||m.course==='SCY')&&Number.isFinite(m.seconds)&&m.seconds>0).map(m=>({event:m.event,date:m.date,seconds:m.seconds,course:'SCY',kind:m.kind,sourceEvent:m.sourceEvent,sourceCourse:m.sourceCourse,sourceSeconds:m.sourceSeconds,conversionFactor:m.conversionFactor,conversionMethod:m.conversionMethod,conversionSource:m.conversionSource,url:m.url,dateEvidence:m.dateEvidence,crosscheckUrl:m.crosscheckUrl,relay:!!m.relay,relayLeadOff:!!m.relayLeadOff,leadOffEvidence:m.leadOffEvidence}));x.commitments[team][id]={id:'recruit-'+id,personId:id,ranking2028:person.ranking2028,name:person.name,profile:person.profile,datahubProfile:person.datahubProfile,locationState:person.locationState,entryYear:person.entryYear||2028,entryDate:(person.entryYear||2028)+'-09-01',committedOn:date,fullCost:terms.cost||undefined,aid:(terms.cost||0)*(terms.percent||0)/100,marks};addCommitmentAffinity(x,x.commitments[team][id],team);if(x.recruitAI&&window.RecruitSeasonAI)window.RecruitSeasonAI.playerCommitted(x,id);save(x)}
+ function revokeCommitment(team,id,date,club){let x=load(),p=x.commitments?.[team]?.[id];if(!p||date!==x.date||flipLocked(p,date))throw Error('Commitment cannot be revoked');releaseFlipOffers(x,p);x.revokedCommitments??={};x.revokedCommitments[team]??=[];x.revokedCommitments[team].push({...p,revokedOn:date});delete x.commitments[team][id];if(x.recruitAI?.decisions)delete x.recruitAI.decisions[id];if(x.recruitSolo?.decisions)delete x.recruitSolo.decisions[id];x.schoolTrust??=[];x.schoolTrust.push({team,date,kind:'revoked',personId:String(id),name:p.name,club:club||null,coach:rootHead(team,date)});save(x);return p}
  function rootHead(team,date){return window.SchoolOffice?.headAt(team,date)?.id||'player'}
  function recordRecruitVisit(person,date,school){let x=load();x.recruitVisits??={};let v=x.recruitVisits[person]??=[];x.recruitVisits[person]=v.filter(a=>a.school!==school);x.recruitVisits[person].push({school,date});save(x)}
  // Keep completed visit hours as history. Release visits that won't happen.
@@ -314,45 +314,130 @@ window.Dynasty=(()=>{
   settled[key]={date};
   save(x);
  }
- function signingDate(p){return p.signingOn||(p.entryYear-1)+'-11-15'}
+ function signingDate(p){return (p.entryYear-1)+'-11-30'}
  function flipLocked(p,date){return p.entryYear===2027||!!p.signedOn||date>=signingDate(p)}
+ function affinityRecord(x,p,team){
+  const id=String(p.personId??p.id);
+  return (((x.recruitAffinity??={})[id]??={})[team]??={score:50,calls:0});
+ }
+ function recruitAffinity(x,p,team){
+  return x.recruitAffinity?.[String(p.personId??p.id)]?.[team]?.score??50;
+ }
+ function updateAffinity(record,change){
+  record.score=Math.round(Math.max(0,Math.min(100,record.score+change))*10)/10;
+ }
+ function recordRecruitAffinityCall(x,p,team,quality=1){
+  const record=affinityRecord(x,p,team);
+  const before=record.score;
+  updateAffinity(record,4*Math.max(.35,Math.min(1.5,quality))*Math.exp(-record.calls/3));
+  record.calls++;
+  return {affinityBefore:before,affinityAfter:record.score};
+ }
+ const recruitTopics=['training','academics','lineup','aid'];
+ function recruitConversation(x,p,team){
+  return Object.fromEntries(Object.entries(x.recruitAffinity?.[String(p.personId??p.id)]?.[team]?.topics||{})
+   .map(([topic,{count,reaction,signal}])=>[topic,{count,reaction,signal}]));
+ }
+ function suggestedRecruitTopic(x,p,team){
+  const notes=recruitConversation(x,p,team);
+  const strong=recruitTopics.find(topic=>notes[topic]?.signal==='strong'&&notes[topic].count===1);
+  return strong??recruitTopics.find(topic=>!notes[topic])??
+   [...recruitTopics].sort((a,b)=>notes[a].count-notes[b].count)[0];
+ }
+ function talkRecruitTopic(x,p,team,date,topic,quality){
+  const w=swimmerPreferences(p),fit=flipFit(x,p,team,date);
+  const priority={academics:w.academics,training:w.swimming*w.trainingShare,aid:w.aid,lineup:w.swimming*(1-w.trainingShare)};
+  const salience=priority[topic]/Math.max(...Object.values(priority));
+  const offer=p.preSigning?.offers?.[team];
+  const substance={academics:academicFit(p,team),training:Math.min(1,expectedDevelopment(x,team,date)+.2*fit.specialty),
+   lineup:fit.opportunity,aid:offer?.cost>0?.5+.5*offer.aid/offer.cost:.5}[topic];
+  const record=affinityRecord(x,p,team),notes=record.topics??={};
+  const prior=notes[topic]?.count??0;
+  const signal=salience>=.75?'strong':salience>=.45?'moderate':'low';
+  const reaction=prior>0&&signal!=='low'?'familiar':signal==='strong'?'engaged':signal==='moderate'?'curious':'reserved';
+  notes[topic]={count:prior+1,reaction,signal};
+  const effectiveness=(.55+.75*salience)*(.8+.3*substance)*Math.exp(-prior/3);
+  return {topic,reaction,...recordRecruitAffinityCall(x,p,team,quality*effectiveness)};
+ }
+ function recordManualAffinityCall(p,team,date,topic,quality){
+  if(!recruitTopics.includes(topic))throw Error('Choose a recruiting topic');
+  const x=load(),result=talkRecruitTopic(x,p,team,date,topic,quality);
+  save(x);
+  return result;
+ }
+ function addCommitmentAffinity(x,p,team){
+  const record=affinityRecord(x,p,team);
+  if(record.committed)return;
+  const before=record.score;
+  updateAffinity(record,8);
+  record.committed=true;
+  record.commitmentGain={before,after:record.score};
+  window.PlaytestTrace?.({kind:'commit-affinity',date:p.committedOn,team,id:p.personId??p.id,name:p.name,
+   affinityBefore:before,affinityAfter:record.score});
+ }
+ function flipFit(x,p,team,date){
+  const arrival=p.entryDate??p.entryYear+'-09-01', school=x.schools?.[team];
+  const roster=[...new Map([...Object.values(school?.athletes||{}),...(school?.fixedRecruits||[]),
+   ...Object.values(x.commitments?.[team]||{})].map(swimmer=>[swimmer.id,swimmer])).values()]
+   .filter(swimmer=>swimmer.id!==p.id&&eligible(swimmer,arrival,null));
+  const marks={};
+  for(const mark of p.marks||[])if(transferMark(mark,date))
+   marks[mark.event]=Math.min(marks[mark.event]??Infinity,mark.seconds);
+  const ranked=Object.entries(marks).map(([event,time])=>({
+   event,rank:1+roster.filter(swimmer=>swimmer.marks?.some(m=>m.event===event&&transferMark(m,date)&&m.seconds<time)).length
+  })).sort((a,b)=>a.rank-b.rank||a.event.localeCompare(b.event)).slice(0,3);
+  const opportunity=ranked.length?ranked.reduce((sum,{rank})=>sum+Math.max(.1,1-(rank-1)/7),0)/ranked.length:.5;
+  const S=window.DynastySkills, staff=S&&skillStaff(team,date).map(coach=>S.identity(team,coach));
+  const strokes=[...new Set(ranked.map(({event})=>event.split(' ')[1]).filter(domain=>S?.domains.includes(domain)))];
+  const specialty=strokes.length?strokes.reduce((sum,stroke)=>sum+S.knowledge(x,staff,stroke),0)/(100*strokes.length):0;
+  return {opportunity,specialty};
+ }
  function flipPreference(x,p,team,date,cost,aid){
-  const w=swimmerPreferences(p);
-  return .17*(.55+1.35*w.aid/100)*(aid-cost)/70000+
+  const w=swimmerPreferences(p), fit=flipFit(x,p,team,date);
+  const development=Math.min(1,expectedDevelopment(x,team,date)+.12*fit.specialty);
+  const swimming=w.trainingShare*development+(1-w.trainingShare)*fit.opportunity;
+  const net=aid-cost;
+  return .17*(.55+1.35*w.aid/100)*(net>0?net*.25:net)/70000+
    .22*w.academics/100*academicFit(p,team)+
-   .36*w.swimming/100*expectedDevelopment(x,team,date)+
+   .36*w.swimming/100*swimming+
    .30*w.region/100*regionalFit(p,team);
+ }
+ function releaseFlipOffers(x,p){
+  if(!p.preSigning?.offers)return;
+  for(const [school,offer] of Object.entries(p.preSigning.offers))
+   adjustRecruitLedger(x,school,y=>y>=p.entryYear&&y<p.entryYear+4,-offer.aid);
+  delete p.preSigning.offers;
  }
  function preSignAction(from,id,team,date,action,options={}){
   const x=load(), p=x.commitments?.[from]?.[id];
   if(!p||x.date!==date||(x.activeSchool||'demo')!==team||flipLocked(p,date))throw Error('Signing is locked');
   const own=from===team, year=p.entryYear;
   if((own&&!['contact','sign','condition','gap'].includes(action))||(!own&&!['contact','flip'].includes(action)))throw Error('Invalid action');
-  const state=p.preSigning??={loyalty:65,contacts:{}};
+  if(action==='contact'&&options.topic!==undefined&&!recruitTopics.includes(options.topic))throw Error('Choose a recruiting topic');
+  const state=p.preSigning??={contacts:{}};
+  state.contacts??={};
   const contact=state.contacts[team]??={count:0};
   const week=CoachEnergy.week(date);
   if(action==='contact'||action==='flip'){
    if(contact.week===week||contact.count>=6)throw Error('Contact limit');
-   if(action==='flip'&&(!contact.count||!Number.isFinite(options.aid)||options.aid<0||options.aid>options.cost||
+   if(action==='flip'&&(state.offers?.[team]||!contact.count||!Number.isFinite(options.aid)||options.aid<0||options.aid>options.cost||
       !Number.isFinite(options.cost)||!Number.isFinite(options.room)||options.aid>options.room))throw Error('Invalid flip offer');
    if(!CoachEnergy.spend(date,2,{keep:rest(date)?0:CoachEnergy.trainingHours,split:false,kind:'research'}))throw Error('Insufficient hours');
    contact.week=week;contact.count++;
-   if(own)state.loyalty=Math.min(95,state.loyalty+Math.max(1,5-contact.count));
-   if(action==='flip'){
-    const roll=hash((x.retentionSeed??x.recruitAI?.outsideSeed??1)+'|flip|'+id+'|'+team+'|'+week)/4294967296;
-    const preference=flipPreference(x,p,team,date,options.cost,options.aid)-
-     flipPreference(x,p,from,date,p.fullCost||70000,p.aid||0);
-    const chance=Math.max(.02,Math.min(.70,.25+(65-state.loyalty)*.009+preference+.02*contact.count));
-    window.PlaytestTrace?.({kind:'flip',date,from,team,id,name:p.name,chance,roll,loyalty:state.loyalty,contacts:contact.count,aid:options.aid,priorAid:p.aid,accepted:roll<chance});
-    if(roll<chance){
-     adjustRecruitLedger(x,from,y=>y>=year&&y<year+4,-(p.aid||0));
-     adjustRecruitLedger(x,team,y=>y>=year&&y<year+4,options.aid);
-     delete x.commitments[from][id];
-     (x.commitments[team]??={})[id]={...p,aid:options.aid,fullCost:options.cost,bonus:0,committedOn:date,
-      preSigning:{loyalty:65,contacts:{}},flippedFrom:from};
-     for(const ai of [x.recruitAI,x.recruitSolo])if(ai?.decisions&&Object.hasOwn(ai.decisions,id))ai.decisions[id]=team;
-     save(x);return 'flipped';
-    }
+   addCommitmentAffinity(x,p,from);
+   if(action==='contact'){
+    const fit=flipFit(x,p,team,date), w=swimmerPreferences(p);
+    const quality=.8+w.swimming/100*((1-w.trainingShare)*fit.opportunity+w.trainingShare*fit.specialty);
+    const affinity=options.topic?talkRecruitTopic(x,p,team,date,options.topic,1):recordRecruitAffinityCall(x,p,team,quality);
+    window.PlaytestTrace?.({kind:'flip-contact',date,team,from,id,name:p.name,hours:2,
+     visited:options.visited,needs:options.needs,contactBefore:contact.count-1,contactAfter:contact.count,
+     ...affinity});
+    save(x);return affinity;
+   }else{
+    (state.offers??={})[team]={aid:options.aid,cost:options.cost,date,week,contacts:contact.count};
+    adjustRecruitLedger(x,team,y=>y>=year&&y<year+4,options.aid);
+    window.PlaytestTrace?.({kind:'flip-offer',date,team,from,id,name:p.name,hours:2,aid:options.aid,cost:options.cost,affinity:recruitAffinity(x,p,team)});
+    save(x);return 'pending';
    }
   }else if(action==='sign'){
    state.confirmOriginal=true; delete state.condition;
@@ -360,13 +445,15 @@ window.Dynasty=(()=>{
    if(state.condition||!(options.event||'').trim()||!Number.isFinite(options.seconds)||options.seconds<=0||
       !(date<options.deadline&&options.deadline<=signingDate(p)))throw Error('Invalid condition');
    state.condition={event:options.event,seconds:options.seconds,deadline:options.deadline};
-   state.loyalty=Math.max(0,state.loyalty-15);
+   addCommitmentAffinity(x,p,from);
+   updateAffinity(affinityRecord(x,p,from),-15);
    (x.schoolTrust??=[]).push({team,date,kind:'revoked',personId:id,coach:rootHead(team,date)});
   }else{
    if(state.gapAsked)throw Error('Gap already proposed');
    if(!Number.isFinite(options.room)||options.room<(p.aid||0))throw Error('Deferred award exceeds budget');
    state.gapAsked=true;
    if(hash((x.retentionSeed??1)+'|gap|'+id+'|'+team)%100>=40){save(x);return 'declined'}
+   releaseFlipOffers(x,p);
    adjustRecruitLedger(x,team,y=>y===year,-(p.aid||0));
    adjustRecruitLedger(x,team,y=>y===year+4,p.aid||0);
    p.entryYear++;p.entryDate=p.entryYear+'-09-01';delete p.signingOn;delete state.condition;
@@ -375,17 +462,59 @@ window.Dynasty=(()=>{
   save(x);return action==='flip'?'declined':action;
  }
  function settleSigning(x,date){
-  for(const [team,people] of Object.entries(x.commitments||{}))for(const [id,p] of Object.entries(people)){
-   if(p.signedOn||p.entryYear===2027||p.transferFrom||date<signingDate(p))continue;
-   const rule=p.preSigning?.condition;
+  const due=Object.entries(x.commitments||{}).flatMap(([team,people])=>
+   Object.entries(people).filter(([,p])=>!p.signedOn&&p.entryYear!==2027&&!p.transferFrom&&date>=signingDate(p))
+    .map(([id,p])=>({team,people,id,p})));
+  const decisions=due.map(({team,people,id,p})=>{
+   const rule=p.preSigning?.condition, year=p.entryYear, signing=signingDate(p);
    const marks=[...(p.marks||[]),...(x.recruitAI?.people?.find(a=>a.id===id)?.marks||[])];
-   if(rule&&!marks.some(m=>m.event===rule.event&&m.date<=rule.deadline&&m.seconds<=rule.seconds&&!m.flag&&(!m.relay||m.relayLeadOff))){
+   const canStay=!rule||marks.some(m=>m.event===rule.event&&m.date<=rule.deadline&&m.seconds<=rule.seconds&&!m.flag&&(!m.relay||m.relayLeadOff));
+   addCommitmentAffinity(x,p,team);
+   const originalAffinity=recruitAffinity(x,p,team);
+   const pending=Object.entries(p.preSigning?.offers||{});
+   const original=pending.length?flipPreference(x,p,team,signing,p.fullCost||70000,p.aid||0):0;
+   const offers=pending.map(([school,o])=>{
+    const affinity=recruitAffinity(x,p,school);
+    const preference=flipPreference(x,p,school,signing,o.cost,o.aid)+.004*(affinity-originalAffinity);
+    const chance=Math.max(.02,Math.min(.70,.25+preference-original));
+    const roll=hash((x.retentionSeed??x.recruitAI?.outsideSeed??1)+'|flip|'+id+'|'+school+'|'+o.week)/4294967296;
+    return {...o,school,affinity,preference,chance,roll};
+   }).sort((a,b)=>b.preference-a.preference||a.roll-b.roll||a.school.localeCompare(b.school));
+   const winner=offers.find(o=>!canStay||o.roll<o.chance);
+   return {team,people,id,p,year,signing,canStay,offers,winner};
+  });
+  for(const {team,people,id,p,year,signing,canStay,offers,winner} of decisions){
+   const charged=y=>y>=year&&y<year+4;
+   for(const o of offers){
+    if(o!==winner)adjustRecruitLedger(x,o.school,charged,-o.aid);
+    window.PlaytestTrace?.({kind:'flip',date:signing,from:team,team:o.school,id,name:p.name,
+     chance:o.chance,roll:o.roll,aid:o.aid,cost:o.cost,affinity:o.affinity,priorAid:p.aid,accepted:o===winner});
+   }
+   if(winner||canStay){
+    const destination=winner?.school??team;
+    const original={school:team,aid:p.aid,cost:p.fullCost,bonus:p.bonus||0};
+    const final=winner?{school:destination,aid:winner.aid,cost:winner.cost}:original;
+    for(const viewer of new Set([team,...offers.map(o=>o.school)])){
+     const own=offers.find(o=>o.school===viewer);
+     window.PlaytestTrace?.({kind:'signed',team:viewer,date:signing,name:p.name,id,arrival:p.entryDate,
+      original,final,own:own&&viewer!==destination?{school:viewer,aid:own.aid,cost:own.cost}:null});
+    }
+   }
+   if(p.preSigning)delete p.preSigning.offers;
+   if(winner){
+    adjustRecruitLedger(x,team,charged,-(p.aid||0));
+    delete people[id];
+    (x.commitments[winner.school]??={})[id]={...p,aid:winner.aid,fullCost:winner.cost,bonus:0,
+     committedOn:signing,signedOn:signing,preSigning:{contacts:{}},flippedFrom:team};
+    for(const ai of [x.recruitAI,x.recruitSolo])if(ai?.decisions&&Object.hasOwn(ai.decisions,id))ai.decisions[id]=winner.school;
+   }else if(canStay)p.signedOn=signing;
+   else{
     (x.revokedCommitments??={})[team]??=[];
     x.revokedCommitments[team].push({...p,revokedOn:date});
     delete people[id];
-    adjustRecruitLedger(x,team,y=>y>=p.entryYear&&y<p.entryYear+4,-(p.aid||0));
+    adjustRecruitLedger(x,team,charged,-(p.aid||0));
     for(const ai of [x.recruitAI,x.recruitSolo])if(ai?.decisions)delete ai.decisions[id];
-   }else p.signedOn=signingDate(p);
+   }
   }
  }
  function recruitEligible(p,date){
@@ -984,7 +1113,7 @@ window.Dynasty=(()=>{
   return Object.entries(x.commitments||{}).some(([team,people])=>team!==v.school&&people[id])
    ||(decision&&decision!=='committed'&&decision!==v.school);
  },recruitState);
- d.setUTCDate(d.getUTCDate()+1);x.date=d.toISOString().slice(0,10);considerMidseasonTransfers(x,date,x.date);settleSigning(x,x.date);openSummerPortal(x,x.date);settleRetention(x,x.date,recruitState?.members);settleTransfers(x,x.date);bidTransfers(x,x.date);if(x.recruitAI)startNextRecruitClass(x,x.date,recruitState);save(x);window.SchoolOffice?.advanceMarket?.(x.date,x);if(x.activeSchool)window.SchoolOffice?.onWeek(x.activeSchool,x.date,x);if(x.recruitAI)window.AssistantTeam?.syncFromAI(x.recruitAI);if(recruitState)gameStorage.setItem('swim-dynasty-recruit-v2',JSON.stringify(recruitState));return {ok:true,previous:date,date:x.date,rest:off}}catch(err){for(let i=0;i<rollbackKeys.length;i++){if(before[i]===null)gameStorage.removeItem?.(rollbackKeys[i]);else gameStorage.setItem(rollbackKeys[i],before[i])}throw err}}
+ d.setUTCDate(d.getUTCDate()+1);x.date=d.toISOString().slice(0,10);considerMidseasonTransfers(x,date,x.date);settleSigning(x,x.date);window.SchoolOffice?.checkSignings?.(x,x.date);openSummerPortal(x,x.date);settleRetention(x,x.date,recruitState?.members);settleTransfers(x,x.date);bidTransfers(x,x.date);if(x.recruitAI)startNextRecruitClass(x,x.date,recruitState);save(x);window.SchoolOffice?.advanceMarket?.(x.date,x);if(x.activeSchool)window.SchoolOffice?.onWeek(x.activeSchool,x.date,x);if(x.recruitAI)window.AssistantTeam?.syncFromAI(x.recruitAI);if(recruitState)gameStorage.setItem('swim-dynasty-recruit-v2',JSON.stringify(recruitState));return {ok:true,previous:date,date:x.date,rest:off}}catch(err){for(let i=0;i<rollbackKeys.length;i++){if(before[i]===null)gameStorage.removeItem?.(rollbackKeys[i]);else gameStorage.setItem(rollbackKeys[i],before[i])}throw err}}
  function summerWeeks(id,before){let team=load().schools[id];return (team?.trained||[]).filter(d=>!before||d<before).length}
  function factor(id,before){return Math.max(.97,1-.0002*summerWeeks(id,before))}
  function athleteFactor(id,athlete,before){let a=load().schools[id]?.athletes?.[athlete];if(!a)return 1;return Math.max(.97,1-a.history.filter(h=>!before||h.date<before).reduce((sum,h)=>sum+h.delta,0))}
@@ -1151,5 +1280,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPreferences,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,requestTransferWait,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {swimmerPreferences,recruitAffinity,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,requestTransferWait,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

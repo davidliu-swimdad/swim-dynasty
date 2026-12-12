@@ -50,6 +50,8 @@ window.CoachFinance=(()=>{
    (!p.departedOn||year<period(p.departedOn));
   let total=0;
   for(const p of Object.values(signed))if(enrolled(p))total+=annualRecruitAid(p,year);
+  for(const people of Object.values(world?.commitments||{}))
+   for(const p of Object.values(people))if(!p.signedOn&&enrolled(p))total+=p.preSigning?.offers?.[id]?.aid??0;
   for(const athlete of Object.values(world?.schools?.[id]?.athletes||{}))
    if(athlete.fifthYearAward?.year===year&&!athlete.departedOn)total+=athlete.fifthYearAward.amount;
   const cohort=world?.recruitAI;
