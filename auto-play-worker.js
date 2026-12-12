@@ -177,6 +177,36 @@ function pursueFlip(focus,date,plans,output,diagnostics=[]){
  }finally{select('demo')}
 }
 
+// Portal recruitment is a relationship action before it becomes a scholarship
+// action.  The coach spends time on the strongest eligible replacements first,
+// while the portal remains open to every school.
+function cultivateTransferTargets(focus,date,output){
+ const md=date.slice(5);
+ if(md<'06-15'||md>'08-24')return;
+ const world=Dynasty.state(), year=CoachFinance.period(date);
+ const candidates=[];
+ for(const [key,portal] of Object.entries(world.transferPortal||{})){
+  if(portal.closed||portal.to||portal.from===focus||CoachFinance.period(portal.openedOn)!==year)continue;
+  const source=Dynasty.transferSource?.(world,portal)||portal.source;
+  const depth=source?Dynasty.transferOpportunity?.(Object.values(world.schools?.[focus]?.athletes||{}),source,date):0;
+  const need=Object.values(Dynasty.futureDepth(world,focus,date,source?.entryYear||year,state.members[focus]).gaps||{}).flat().length;
+  candidates.push({key,portal,score:need*3+depth*4-(portal.priorAward||0)/100000});
+ }
+ candidates.sort((a,b)=>b.score-a.score||a.key.localeCompare(b.key));
+ select(focus);
+ try{
+  for(const {key,portal} of candidates){
+   const hours=CoachEnergy.hours(date);
+   if(!hours?.some(c=>c.remaining>=(Dynasty.rest(date)?0:CoachEnergy.trainingHours)+2))break;
+   if(world.transferContacts?.[key]?.[focus]?.date===date)continue;
+   try{
+    Dynasty.contactTransfer(portal.from,portal.athleteId,focus,date);
+    output.push({kind:'transfer-affinity',date,name:portal.name,from:portal.from,to:focus,hours:2,affinity:Dynasty.transferAffinity(world,key,focus,portal)});
+   }catch(error){if(error.message!=='Contact unavailable'&&error.message!=='Contact limit'&&error.message!=='Insufficient coaching hours')throw error}
+  }
+ }finally{select('demo')}
+}
+
 function recruitingTop25(season){
  return (season.people||data.people).filter(p=>Number(p.ranking2028)>0&&Number(p.ranking2028)<=25)
   .sort((a,b)=>a.ranking2028-b.ranking2028).map(p=>{
@@ -399,6 +429,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
   }
   manageRoster(focus,date,active,output);
   if(active.management==='reinforce')pursueFlip(focus,date,flipPlans,output,diagnostics);
+  if(active.management!=='idle')cultivateTransferTargets(focus,date,output);
   for(const [key,portal] of Object.entries(world.transferPortal||{})){
    if(!seenPortals.has(key)&&!(portal.fifthYear&&portal.closed&&portal.to===portal.from)){
     seenPortals.add(key);output.push({kind:'portal',team:portal.from,date:portal.openedOn,name:portal.name,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus});

@@ -189,6 +189,9 @@ function planGroupWeekends(world,ai,date){
   if(!pairs.length)continue;
   const pair=pairs[0];
   t.groupDates=pair.dates;
+  // Hold enough cash for the second group weekend and a small targeted-visit
+  // reserve. The reserve is bookkeeping only until a later visit is booked.
+  t.visitPlan={groupDates:pair.dates,groupBudget:2*VISIT_COST,targetedReserve:2*VISIT_COST};
   for(const p of pair.candidates){
    const choices=pair.dates.filter(d=>availability.get(d).includes(p));
    const slot=choices.find(d=>!taken.has(p.id+'|'+d))||choices[0];
@@ -373,11 +376,17 @@ function step(x,date,playerState){
  }
  let sessionSize=0;
  let candidates=ai.people.filter(p=>p.marks.length&&!ai.decisions[p.id]&&(t.calls[p.id]||0)>=2&&!visitedThisWeek.has(p.id)&&!(x.recruitVisits?.[p.id]||[]).some(v=>v.date===visitDate)&&(ai.contacts[p.id]||[]).length+(x.recruitVisits?.[p.id]||[]).length<5&&!(ai.contacts[p.id]||[]).some(v=>v.school===t.id));if(audit)audit.reachable=candidates.length;
- candidates=candidates.filter(p=>broadGroup?invited.get(p.id)===t.id:reservations(t,p,true).length>0||(grade(p)<=100&&needsInsurance(t))).map(p=>({p,score:reservations(t,p,true).length*1.5+(301-grade(p))/80+(grade(p)<=25?3:grade(p)<=50?1.5:0)+next(ai)*2})).sort((a,b)=>b.score-a.score);
+ const reserve=t.visitPlan?.targetedReserve||0;
+ candidates=candidates.filter(p=>broadGroup?invited.get(p.id)===t.id:
+   (t.remaining26<=reserve ? t.visits.some(v=>v.person===p.id) : true) &&
+   (reservations(t,p,true).length>0||(grade(p)<=100&&needsInsurance(t)))).map(p=>({p,score:(t.remaining26<=reserve&&t.visits.some(v=>v.person===p.id)?5:0)+reservations(t,p,true).length*1.5+(301-grade(p))/80+(grade(p)<=25?3:grade(p)<=50?1.5:0)+next(ai)*2})).sort((a,b)=>b.score-a.score);
  if(audit)audit.matched=candidates.length;
  for(const {p} of candidates){
   if(!group&&sessionSize>=3)break;
   if(t.remaining26<VISIT_COST){block('visit budget exhausted');break}
+  if(broadGroup&&t.visitPlan?.groupDates?.[0]===visitDate&&t.remaining26<VISIT_COST+(t.visitPlan.targetedReserve||0)){
+   block('reserved for second group and targeted visits');break;
+  }
   if(!canHost(t,visitDate)){block('insufficient hosting hours');break}
   if(!acceptsVisit(x,ai.outsideSeed,t.id,p,visitDate)){block('visitor declined');continue}
   const rank=grade(p),want=rank<=25?1:rank<=50?.75:rank<=100?.5:rank<=200?.25:(next(ai)<.5?.25:0);
