@@ -287,9 +287,15 @@ function renderPreSigning(world,team){
    [['contact','私下联系','Contact privately'],['flip','争取改承诺','Make flip offer']];
   for(const [action,zh,en] of actions){
    const button=document.createElement('button');
-   const pending=action==='flip'&&p.preSigning?.offers?.[team];
-   button.textContent=pending?T('改承诺报价待签约','Flip offer pending'):T(zh,en);
-   button.disabled=!!pending;
+   const pending=action==='flip'&&p.preSigning?.offers?.[team], contact=p.preSigning?.contacts?.[team];
+   const needsContact=action==='flip'&&!contact?.count;
+   const week=CoachEnergy.week(state.date);
+   const contactedThisWeek=action==='flip'&&(contact?.week===week||
+     world.recruitAffinity?.[String(p.personId??p.id)]?.[team]?.lastCallWeek===week);
+   button.textContent=pending?T('改承诺报价待签约','Flip offer pending'):
+     needsContact?T('先私下联系','Contact privately first'):
+     contactedThisWeek?T('下周可报价','Offer available next week'):T(zh,en);
+   button.disabled=!!(pending||needsContact||contactedThisWeek);
    button.onclick=()=>{
     if(!currentTab())return;
     try{
