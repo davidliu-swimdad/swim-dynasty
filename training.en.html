@@ -17,7 +17,7 @@
 <nav id="views" class="row" aria-label="Pool page"><button data-view="squads">Groups</button><button data-view="training">Pool training</button><button data-view="dryland">Dryland training</button><button data-view="weekly">Weekly report</button><button data-view="meet">Meet</button><button data-view="packs">Packs</button></nav>
 <section class="panel" id="squads"><h2>Group assignment</h2><div id="groupControls"></div><div id="board"></div><div id="profile"></div></section>
 <section class="panel" id="training"><h2>Training plan</h2><div id="planList"></div></section>
-<section class="panel" id="dryland" hidden><h2>Dryland trainingPlan</h2><div id="drylandPlan"></div></section>
+<section class="panel" id="dryland" hidden><h2>Dryland training plan</h2><div id="drylandPlan"></div></section>
 <section class="panel" id="weekly"><h2>Weekly times</h2><div id="eventTabs" class="row" aria-label="MeetEvent"></div><div id="result"></div><details><summary>Training changes</summary><div id="report"></div></details></section>
 <section class="panel" id="meet" hidden><h2>Offline meets</h2><div id="ncaaSaved"></div><div id="meetPicker"></div><div id="meetBody"></div><details><summary>Import more meets</summary><label>Meet ZIP<input type="file" id="meetFile" accept=".zip,application/zip"></label></details></section>
 <section class="panel" id="packs" hidden><h2>Offline packs</h2><p class="muted">The start date sets which times are available. Import school packs to run the cross-season finals projection. </p><label>Select pack folder<input type="file" id="packFolder" webkitdirectory multiple></label><label>Import complete offline bundle<input type="file" id="completeBundle" accept=".zip,application/zip"></label><p id="bundleStatus" role="status" aria-live="polite"></p><div id="packList"></div></section>
@@ -61,10 +61,10 @@ const drills={
  interval:{stat:'endurance',gain:0.9,load:1.08}
 };
 const dryDrills={
- weight:{label:'Strength · Weight',stat:'speed',gain:0.9,load:7},
- cardio:{label:'Aerobic · Cardio',stat:'endurance',gain:0.85,load:6},
- mobility:{label:'Mobility · Mobility',stat:'technique',gain:0.45,load:1},
- recovery:{label:'DrylandRecovery',gain:0,load:-4}
+ weight:{label:'Strength',stat:'speed',gain:0.9,load:7},
+ cardio:{label:'Aerobic training',stat:'endurance',gain:0.85,load:6},
+ mobility:{label:'Mobility',stat:'technique',gain:0.45,load:1},
+ recovery:{label:'Recovery',gain:0,load:-4}
 };
 const dryGainScale=0.5;
 function drylandEffect(athlete,plan){
@@ -566,9 +566,9 @@ function renderDryland(){
  const t=training(),g=t.groups[selectedGroup],plan=g.dryland??={};
  const n=roster.filter(p=>t.assignment[p.id]===selectedGroup).length;
  el('drylandPlan').innerHTML='<div class="row">'+t.groups.map((group,i)=>'<button data-dry-group="'+i+'" aria-pressed="'+(selectedGroup===i)+'">'+groupName(group,i)+'</button>').join('')+'</div>'
-  +'<p>'+n+'  swimmers · Uses the pool groups. Dryland has a separate budget and its fatigue is calculated together with pool work. </p><p id="dryCapacity"></p>'
+  +'<p>'+n+'  swimmers · Uses the pool groups. Each group can allocate up to 100% of its dryland capacity, separately from pool training. Unused capacity is fine. Fatigue from both plans is combined.</p><p id="dryCapacity"></p>'
   +'<div class="plan-table">'+table(['Workout','Share of dryland capacity','Allocation'],Object.entries(dryDrills).map(([key,drill])=>[
-   drill.label,'<input type="range" min="0" max="100" value="'+(plan[key]||0)+'" data-dry="'+key+'" aria-label="'+drill.label+'Capacity">',
+   drill.label,'<input type="range" min="0" max="100" value="'+(plan[key]||0)+'" data-dry="'+key+'" aria-label="'+drill.label+' allocation">',
    '<output data-dry-value="'+key+'">'+(plan[key]||0)+'%</output>'
   ]))+'</div><p class="muted">Strength develops speed, aerobic work develops endurance, and mobility develops technique. Recovery reduces fatigue. Dryland does not directly improve season form. </p>';
  showDryCapacity(plan);

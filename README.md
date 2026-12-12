@@ -18,6 +18,8 @@ Open [English](http://127.0.0.1:8000/en.html) or [中文](http://127.0.0.1:8000/
 
 The initial manual save starts with a fictional team. To manage a real school in manual mode, download `swim-dynasty-complete.zip` from the [latest release](https://github.com/davidliu-swimdad/swim-dynasty/releases/latest), open **Manual coaching → Training → Packs**, then choose **Import complete offline bundle**. Select the ZIP itself; the game verifies it and imports all 16 schools and the recruiting data. Choose a school's **Start this season** button and start on June 15, 2026. You can also select the repository's `packs/` folder to load the fictional demo.
 
+**Pool and dryland plans:** Both use the same groups but have separate 100% capacity limits per group. You can leave some capacity unused. The weekly report shows net dryland fatigue separately from the overall change.
+
 **Schedule vs. playable meets:** The complete bundle supplies school calendars and recruiting data. To set a lineup and simulate a meet, the school also needs compatible meet data. To try a playable meet without a separate meet ZIP, keep or return to the built-in fictional team, open **Meets → Demo Invitational**, use **AI auto lineup**, and advance weeks until the meet can be settled. Demo Invitational reference times are fictional, not official meet results.
 
 **2029 NCAA projection:** After importing the complete bundle, open **Training and meets → Packs**, then scroll below the schools to the standalone projection. Use the four **View** buttons to reach 2029 standings. The projection covers 13 individual events and five relays among the 16 imported schools, without diving, qualification, or prelims. It does not advance the playable calendar or add a playable championship meet.

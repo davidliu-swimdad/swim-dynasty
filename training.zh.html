@@ -566,9 +566,9 @@ function renderDryland(){
  const t=training(),g=t.groups[selectedGroup],plan=g.dryland??={};
  const n=roster.filter(p=>t.assignment[p.id]===selectedGroup).length;
  el('drylandPlan').innerHTML='<div class="row">'+t.groups.map((group,i)=>'<button data-dry-group="'+i+'" aria-pressed="'+(selectedGroup===i)+'">'+groupName(group,i)+'</button>').join('')+'</div>'
-  +'<p>'+n+' 名队员 · 沿用泳池训练分组。陆上容量单独计算，疲劳与泳池训练一起结算。</p><p id="dryCapacity"></p>'
+  +'<p>'+n+' 名队员 · 沿用泳池训练分组。每组的陆上训练可分配至 100%，不占泳池训练容量。不必用满。两类训练的疲劳会一起结算。</p><p id="dryCapacity"></p>'
   +'<div class="plan-table">'+table(['训练内容','占陆上容量','分配'],Object.entries(dryDrills).map(([key,drill])=>[
-   drill.label,'<input type="range" min="0" max="100" value="'+(plan[key]||0)+'" data-dry="'+key+'" aria-label="'+drill.label+'容量">',
+   drill.label,'<input type="range" min="0" max="100" value="'+(plan[key]||0)+'" data-dry="'+key+'" aria-label="'+drill.label+'分配比例">',
    '<output data-dry-value="'+key+'">'+(plan[key]||0)+'%</output>'
   ]))+'</div><p class="muted">力量练速度，有氧练耐力，活动度练技术。恢复减少疲劳。陆上训练不直接提升赛季状态。</p>';
  showDryCapacity(plan);
