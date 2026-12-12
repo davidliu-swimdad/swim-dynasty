@@ -69,6 +69,7 @@ function lateGroupWorld(seed){
  w.recruitAI.contacts['late-group']=[{school:'texas',date:'2026-09-05'},{school:'michigan',date:'2026-09-12'}];
  w.recruitAI.teams.texas.offers=[{person:'late-group',date:'2026-09-05',cost:70000,amount:70000,percent:100,status:'pending',reserved:[{event:'100 Free',threshold:55}]}];
  w.recruitAI.teams.stanford.calls['late-group']=2;
+ w.recruitVisits={'late-group':[{school:'stanford',date:'2026-10-10'}]};
  return w;
 }
 for(const date of ['2026-10-05','2026-10-10']){

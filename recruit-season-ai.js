@@ -232,10 +232,9 @@ function tryDecision(x,ai,id,date,playerState){
  if(visits.some(v=>v.date===date))return wait('visit-day');
  const deadlineDue=playerOffer&&player.deadline&&Date.parse(player.deadline)-Date.parse(date)<7*86400000;
  if(!deadlineDue&&visits.length<5&&Object.keys(ai.teams).length===16){
-  const unfinishedGroup=Object.values(ai.teams).some(t=>t.id!==ai.player&&t.remaining26>=VISIT_COST&&(t.calls[id]||0)>=2&&!visits.some(v=>v.school===t.id)&&
-   groupFit(x,t,prospect,date)&&groupVisitDates(ai,t).some(day=>day>=date&&canHost(t,day)&&
-    (!t.groupDates||availableWeekend(ai,prospect,day))&&!(x.recruitVisits?.[id]||[]).some(v=>v.date===day)));
-  if(unfinishedGroup)return wait('future-group');
+  const acceptedFutureVisit=(x.recruitVisits?.[id]||[]).some(v=>v.date>=date&&v.date<=seasonDate(ai,'11-30')&&
+   v.date!==date&&Object.values(ai.teams).some(t=>t.id===v.school&&t.remaining26>=VISIT_COST));
+  if(acceptedFutureVisit)return wait('accepted-future-visit');
  }
  const pendingVisits=Object.values(ai.teams).filter(t=>t.id!==ai.player&&t.remaining26>=VISIT_COST&&t.capacity>=29&&(t.calls[id]||0)>=2&&!visits.some(v=>v.school===t.id)&&fit(t,prospect)>0).length;
  const full=offers.some(o=>o.percent===100)||(playerOffer&&player.percent===100);
