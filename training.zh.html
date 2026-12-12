@@ -521,7 +521,11 @@ function moveMember(id,dest){
 }
 el('board').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.member)moveMember(b.dataset.member,Number(b.dataset.dest));
+ if(b.dataset.member){
+  const id=b.dataset.member;
+  moveMember(id,Number(b.dataset.dest));
+  if(e.detail===0)el('board').querySelector('[data-person="'+CSS.escape(id)+'"]')?.focus();
+ }
  else if(b.dataset.person){activeAthlete=b.dataset.person;renderProfile()}
 };
 el('board').ondragstart=e=>{const card=e.target.closest('[data-card]');if(card)e.dataTransfer.setData('text/plain',card.dataset.card)};

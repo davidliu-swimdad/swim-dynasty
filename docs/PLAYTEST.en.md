@@ -132,3 +132,5 @@ The weekly playtest advanced 158 weeks in each of six runs. All 16 schools used 
 Spring recruiting counts reflect the cycle run during that school year. Only the 2028 incoming class from those cycles was eligible for the 2029 championship. Virginia won all three ranked-budget runs and one flat-budget run. The opening top four accounted for four of the final top-four places in every ranked-budget run and three in every control run. This shows a competitive advantage in this sample, while recruiting concentration declined by the third cycle. Keep the $75,000 spread provisional.
 
 The launch budget for Virginia was $2.063 million after negotiation in the ranked scenario and $2.025 million in the control. The first cycle produced 6.67 commitments per ranked run and zero in the control. The rollover now applies the correct year's operating balance, and a later signed budget updates the recruiting ledger once.
+
+In Groups, using Enter or Space on a group button moves the swimmer and puts keyboard focus on their name in the destination group. The new assignment stays after a reload.
