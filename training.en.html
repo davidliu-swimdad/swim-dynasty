@@ -416,7 +416,7 @@ function catchUpTraining(){
  while(dateFor(game.week)<target&&steps++<400){
   removeGraduated(dateFor(game.week));addEnrolledRecruits(dateFor(game.week));
   if(summerRest(dateFor(game.week))){for(const a of Object.values(game.athletes))a.current.fatigue=round(clamp(a.current.fatigue*0.55,0,100));game.report=null;game.week++;game.plans=[];continue}
-  if(!game.plans.length){const t=training();if(t.groups.every(g=>Object.values(g.load).every(n=>!n)))game.training=autoTraining(game);game.plans=groupPlans()}
+  if(!game.plans.length){const t=training();if(t.groups.every(g=>!groupTotal(g)&&!dryTotal(g.dryland||{})))game.training=autoTraining(game);game.plans=groupPlans()}
   const plan=game.training,taper=plan?.taperWeek===game.week;advance(game);
   if(taper){for(const g of plan.groups)g.load.recovery=0;delete plan.taperWeek}
   snapshotWeek();
