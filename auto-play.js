@@ -425,6 +425,7 @@ el('watch-open').onclick=()=>{
  const doc=tab.document;
  doc.title=teamName(view)+' · '+tr('观战日志','Spectator log');
  doc.documentElement.lang=document.documentElement.lang;
+ const viewport=doc.createElement('meta');viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';doc.head.append(viewport);
  const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('menu.css',location.href).href;doc.head.append(css);
  const main=doc.createElement('main'),log=doc.createElement('section');
  log.id='watch-log';log.className='timeline';
