@@ -218,7 +218,7 @@ The school retains its latest selection, showing terms and credit, ability, and 
 
 ### Signing decisions and private contacts
 
-As a coach at another school, use **Pre-signing commitments → Contact privately**, then wait until the next week to use **Make flip offer**. Each action takes two coaching hours; contacting and offering to the same recruit in the same week is not allowed. A pending offer is not an accepted commitment.
+As a coach at another school, use **Pre-signing commitments → Contact privately**, then wait until the next week to use **Make flip offer**. Each action takes two coaching hours; contacting and offering to the same recruit in the same week is not allowed. A pending offer is not an accepted commitment. Call feedback and the recruit’s reaction appear on that recruit’s row.
 
 Candidates may collect Flip offers before signing. Each offering school reserves its award, and the original school keeps its existing commitment in its budget until the candidate decides. On signing day the game settles Flip offers before locking signatures. The winning offer becomes the award, and losing reservations are released. A successful Flip is visible to both schools. Private outreach and unsuccessful offers appear only in the acting school's log. An original school's maintenance log shows its own loyalty change, while an outside school sees its own contact count.
 

@@ -278,6 +278,11 @@ function renderPreSigning(world,team){
  section.innerHTML='<summary>'+T('签约前承诺','Pre-signing commitments')+'</summary>';
  for(const {from,id,p} of entries){
   const row=document.createElement('p'), own=from===team;
+  row.dataset.preSigningRecruit=id;
+  const feedback=document.createElement('span');
+  feedback.className='note';
+  feedback.setAttribute('role','status');
+  feedback.style.display='block';
   row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+Dynasty.signingDate(p)+' · '+T('对本校好感度 ','Affinity for our school ')+Dynasty.recruitAffinity(world,p,team)+' ';
   const topic=callTopicSelect(p,team,world);
   row.append(topic);
@@ -296,6 +301,7 @@ function renderPreSigning(world,team){
      needsContact?T('先私下联系','Contact privately first'):
      contactedThisWeek?T('下周可报价','Offer available next week'):T(zh,en);
    button.disabled=!!(pending||needsContact||contactedThisWeek);
+   button.dataset.preSigningAction=action;
    button.onclick=()=>{
     if(!currentTab())return;
     try{
@@ -315,14 +321,26 @@ function renderPreSigning(world,team){
       opts.deadline=prompt(T('截止日期','Deadline'),Dynasty.signingDate(p));
      }
      const result=Dynasty.preSignAction(from,id,team,state.date,action,opts);
-     render();el('roster').querySelector('[data-pre-signing]')?.setAttribute('open','');
-     if(action==='contact'){const message=callFeedback(result);fail(message,message);return}
-     fail(({pending:'报价已送出，将于正式签约前统一决定',declined:'队员未接受',gap:'同意推迟一年'})[result]||'已记录',
-          ({pending:'Offer submitted for the signing decision',declined:'Swimmer declined',gap:'Accepted a one-year deferral'})[result]||'Recorded');
-    }catch{fail('未能执行，请检查签约日、工时、预算和接触次数。','Check signing date, coaching hours, budget and prior contacts.')}
+     render();
+     const updated=el('roster').querySelector('[data-pre-signing]');
+     if(!updated)return;
+     updated.open=true;
+     const updatedRow=[...updated.querySelectorAll('[data-pre-signing-recruit]')].find(item=>item.dataset.preSigningRecruit===id);
+     if(!updatedRow)return;
+     const actionButton=[...updatedRow.querySelectorAll('button:not(:disabled)')].find(item=>item.dataset.preSigningAction===action);
+     (actionButton??updatedRow.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+     updatedRow.querySelector('[role="status"]').textContent=action==='contact'?callFeedback(result):
+      ({pending:T('报价已送出，将于正式签约前统一决定','Offer submitted for the signing decision'),
+        declined:T('队员未接受','Swimmer declined'),gap:T('同意推迟一年','Accepted a one-year deferral')})[result]||T('已记录','Recorded');
+    }catch(error){
+     feedback.textContent=error.message==='Contact limit'?
+      T('本周已联系或报价，下周可再操作。','Already contacted or made an offer this week. Try again next week.'):
+      T('未能执行，请检查签约日、工时、预算和接触次数。','Check signing date, coaching hours, budget and prior contacts.');
+    }
    };
    row.append(button);
   }
+  row.append(feedback);
   section.append(row);
  }
  el('roster').append(section);
