@@ -271,6 +271,10 @@ function eventRow(event,focus){
    [[event.hours,topic,reaction,contacts,event.needs?.join('、')||'—']]);
   break;
  }
+ case 'transfer-affinity':
+  summary=tr('转会目标联系 · ','Transfer contact · ')+event.name+' · '+teamName(event.from)+tr(' → 本校',' → our school');
+  details=text('p',tr('工时 ','Hours ')+event.hours+' · '+tr('对本校好感度 ','Affinity for our school ')+event.affinity);
+  break;
  case 'ncaa':case 'conference':{
   const index=event.standings.findIndex(row=>row.id===focus);
   summary=event.league+' · '+tr('第 '+(index+1)+' 名','Place '+(index+1))+' · '+event.standings[index].points+tr(' 分',' points');

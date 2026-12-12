@@ -4,7 +4,11 @@ const store=new Map();
 const c={localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
  CoachEnergy:{week:d=>d,spend:()=>true,spendGroup:()=>true}};
 c.window=c;vm.createContext(c);
-for(const f of ['coach-finance','dynasty-state'])vm.runInContext(fs.readFileSync(f+'.js','utf8'),c);
+for(const f of ['coach-finance','dynasty-state']){
+ let source=fs.readFileSync(f+'.js','utf8');
+ if(f==='dynasty-state')source=source.replace('return {swimmerPreferences,','return {chooseFlipOffer,swimmerPreferences,');
+ vm.runInContext(source,c);
+}
 const D=c.Dynasty;
 function start(seed,activeSchool='virginia'){
  const date='2027-11-23', p={id:'p',name:'Prospect',entryYear:2028,entryDate:'2028-09-01',committedOn:'2026-10-01',aid:20000,fullCost:70000};
@@ -45,7 +49,13 @@ for(const seed of [11,37,101,65537,98765,...Array.from({length:24},(_,i)=>i+1)])
   assert.equal(c.CoachFinance.scholarshipReserve('michigan',2028,{},w),0);
  }
 }
-assert(wins>0&&wins<29);
+assert(wins===0||wins===29,'identical offers and preferences produce the same decision for every seed');
+const same={school:'a',detail:{total:1}},better={school:'b',detail:{total:1.1}},sameOther={school:'c',detail:{total:1}};
+assert.equal(D.chooseFlipOffer([same],{total:1},true),undefined,'a tie retains the original commitment');
+assert.equal(D.chooseFlipOffer([same],{total:1},false),same,'when the original school cannot sign, an offer can win even at equal value');
+assert.equal(D.chooseFlipOffer([same,better],{total:1},true),better,'the highest strictly better offer wins');
+assert.equal(D.chooseFlipOffer([sameOther,same],{total:2},false),same,'equal offers use stable school ordering');
+assert.equal(D.chooseFlipOffer([],{total:1},false),undefined,'no offer leaves no destination');
 const relationshipWorld={}, candidate={id:'independent',name:'Independent'};
 const first=D.recordRecruitAffinityCall(relationshipWorld,candidate,'virginia',1);
 const second=D.recordRecruitAffinityCall(relationshipWorld,candidate,'virginia',1);

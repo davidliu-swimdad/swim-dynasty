@@ -393,23 +393,29 @@ window.Dynasty=(()=>{
   const S=window.DynastySkills, staff=S&&skillStaff(team,date).map(coach=>S.identity(team,coach));
   const strokes=[...new Set(ranked.map(({event})=>event.split(' ')[1]).filter(domain=>S?.domains.includes(domain)))];
   const specialty=strokes.length?strokes.reduce((sum,stroke)=>sum+S.knowledge(x,staff,stroke),0)/(100*strokes.length):0;
-  return {opportunity,specialty};
+  return {opportunity,specialty,ranked};
  }
  function flipPreference(x,p,team,date,cost,aid){
   const w=swimmerPreferences(p), fit=flipFit(x,p,team,date);
   const development=Math.min(1,expectedDevelopment(x,team,date)+.12*fit.specialty);
   const swimming=w.trainingShare*development+(1-w.trainingShare)*fit.opportunity;
   const net=aid-cost;
-  return .17*(.55+1.35*w.aid/100)*(net>0?net*.25:net)/70000+
-   .22*w.academics/100*academicFit(p,team)+
-   .36*w.swimming/100*swimming+
-   .30*w.region/100*regionalFit(p,team);
+  const scores={aid:.17*(.55+1.35*w.aid/100)*(net>0?net*.25:net)/70000,
+   academics:.22*w.academics/100*academicFit(p,team),
+   development:.36*w.swimming/100*w.trainingShare*development,
+   opportunity:.36*w.swimming/100*(1-w.trainingShare)*fit.opportunity,
+   region:.30*w.region/100*regionalFit(p,team),affinity:.004*recruitAffinity(x,p,team)};
+  return {scores,ranked:fit.ranked,total:Object.values(scores).reduce((a,b)=>a+b,0),affinity:recruitAffinity(x,p,team)};
  }
  function releaseFlipOffers(x,p){
   if(!p.preSigning?.offers)return;
   for(const [school,offer] of Object.entries(p.preSigning.offers))
    adjustRecruitLedger(x,school,y=>y>=p.entryYear&&y<p.entryYear+4,-offer.aid);
   delete p.preSigning.offers;
+ }
+ function chooseFlipOffer(offers,original,canStay){
+  const sorted=[...offers].sort((a,b)=>b.detail.total-a.detail.total||a.school.localeCompare(b.school));
+  return sorted.find(o=>!canStay||o.detail.total>original.total);
  }
  function preSignAction(from,id,team,date,action,options={}){
   const x=load(), p=x.commitments?.[from]?.[id];
@@ -475,23 +481,21 @@ window.Dynasty=(()=>{
    addCommitmentAffinity(x,p,team);
    const originalAffinity=recruitAffinity(x,p,team);
    const pending=Object.entries(p.preSigning?.offers||{});
-   const original=pending.length?flipPreference(x,p,team,signing,p.fullCost||70000,p.aid||0):0;
+   const original=pending.length?flipPreference(x,p,team,signing,p.fullCost||70000,p.aid||0):null;
    const offers=pending.map(([school,o])=>{
     const affinity=recruitAffinity(x,p,school);
-    const preference=flipPreference(x,p,school,signing,o.cost,o.aid)+.004*(affinity-originalAffinity);
-    const chance=Math.max(.02,Math.min(.70,.25+preference-original));
-    const roll=hash((x.retentionSeed??x.recruitAI?.outsideSeed??1)+'|flip|'+id+'|'+school+'|'+o.week)/4294967296;
-    return {...o,school,affinity,preference,chance,roll};
-   }).sort((a,b)=>b.preference-a.preference||a.roll-b.roll||a.school.localeCompare(b.school));
-   const winner=offers.find(o=>!canStay||o.roll<o.chance);
-   return {team,people,id,p,year,signing,canStay,offers,winner};
+    const detail=flipPreference(x,p,school,signing,o.cost,o.aid);
+    return {...o,school,affinity,detail};
+   }).sort((a,b)=>b.detail.total-a.detail.total||a.school.localeCompare(b.school));
+   const winner=chooseFlipOffer(offers,original,canStay);
+   return {team,people,id,p,year,signing,canStay,offers,winner,originalDetail:original};
   });
-  for(const {team,people,id,p,year,signing,canStay,offers,winner} of decisions){
+  for(const {team,people,id,p,year,signing,canStay,offers,winner,originalDetail} of decisions){
    const charged=y=>y>=year&&y<year+4;
    for(const o of offers){
     if(o!==winner)adjustRecruitLedger(x,o.school,charged,-o.aid);
     window.PlaytestTrace?.({kind:'flip',date:signing,from:team,team:o.school,id,name:p.name,
-     chance:o.chance,roll:o.roll,aid:o.aid,cost:o.cost,affinity:o.affinity,priorAid:p.aid,accepted:o===winner});
+     originalDetail,detail:o.detail,aid:o.aid,cost:o.cost,affinity:o.affinity,priorAid:p.aid,accepted:o===winner});
    }
    if(winner||canStay){
     const destination=winner?.school??team;
@@ -500,7 +504,7 @@ window.Dynasty=(()=>{
     for(const viewer of new Set([team,...offers.map(o=>o.school)])){
      const own=offers.find(o=>o.school===viewer);
      window.PlaytestTrace?.({kind:'signed',team:viewer,date:signing,name:p.name,id,arrival:p.entryDate,
-      original,final,own:own&&viewer!==destination?{school:viewer,aid:own.aid,cost:own.cost}:null});
+      original,final,originalDetail,finalDetail:winner?.detail,own:own&&viewer!==destination?{school:viewer,aid:own.aid,cost:own.cost}:null});
     }
    }
    if(p.preSigning)delete p.preSigning.offers;

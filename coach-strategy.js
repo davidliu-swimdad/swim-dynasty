@@ -9,9 +9,13 @@
   if(roll%8===0)strategy.recruit='adaptive';
   return strategy;
  }
- function recommend(previous,contract,prior){
+ function recommend(previous,contract,prior,context){
   const next={...previous};
   if(!contract)return next;
+  if(context){
+   const {room=0,gaps=0,committed=0}=context;
+   next.management=room<50000?'economize':gaps>committed?'reinforce':'retain';
+  }
   if(prior&&contract.budget<prior.budget){
    next.management='economize';next.research='pause';
   }else if(prior&&contract.budget>prior.budget&&previous.management==='economize'){
