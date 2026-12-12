@@ -86,6 +86,9 @@ date=start(11);
 D.preSignAction('virginia','p','virginia',date,'sign');
 assert(D.advance().ok);
 assert.equal(D.state().commitments.virginia.p.signedOn,'2027-11-30');
+assert.equal(D.recruitAffinity(D.state(),{id:'p'},'virginia'),66);
+assert(D.advance().ok);
+assert.equal(D.recruitAffinity(D.state(),{id:'p'},'virginia'),66);
 assert.throws(()=>D.preSignAction('virginia','p','virginia','2027-11-30','contact'));
 let gaps=0;
 for(let seed=1;seed<=30;seed++){

@@ -197,15 +197,15 @@ function maintainCommitments(team,date){
 // while the portal remains open to every school.
 function cultivateTransferTargets(focus,date,output){
  const md=date.slice(5);
- if(md<'06-15'||md>'08-24')return;
+ if(md<'06-15'||md>='08-16')return;
  const world=Dynasty.state(), year=CoachFinance.period(date);
  const candidates=[];
  for(const [key,portal] of Object.entries(world.transferPortal||{})){
   if(portal.closed||portal.to||portal.from===focus||CoachFinance.period(portal.openedOn)!==year)continue;
-  const source=Dynasty.transferSource?.(world,portal)||portal.source;
-  const depth=source?Dynasty.transferOpportunity?.(Object.values(world.schools?.[focus]?.athletes||{}),source,date):0;
-  const need=Object.values(Dynasty.futureDepth(world,focus,date,source?.entryYear||year,state.members[focus]).gaps||{}).flat().length;
-  candidates.push({key,portal,score:need*3+depth*4-(portal.priorAward||0)/100000});
+  const offer=portal.offers?.[focus];
+  const prepared=Object.values(world.schools[focus]?.transferPlans||{}).some(plan=>Object.values(plan).includes(key));
+  if(!prepared&&(!offer||offer.accepted!==undefined))continue;
+  candidates.push({key,portal,score:offer?.impactScore??0});
  }
  candidates.sort((a,b)=>b.score-a.score||a.key.localeCompare(b.key));
  select(focus);
@@ -215,8 +215,9 @@ function cultivateTransferTargets(focus,date,output){
    if(!hours?.some(c=>c.remaining>=(Dynasty.rest(date)?0:CoachEnergy.trainingHours)+2))break;
    if(world.transferContacts?.[key]?.[focus]?.date===date)continue;
    try{
-    Dynasty.contactTransfer(portal.from,portal.athleteId,focus,date);
-    output.push({kind:'transfer-affinity',date,name:portal.name,from:portal.from,to:focus,hours:2,affinity:Dynasty.transferAffinity(world,key,focus,portal)});
+    const topic=Dynasty.suggestedRecruitTopic(world,portal,focus);
+    const result=Dynasty.contactTransfer(portal.from,portal.athleteId,focus,date,topic,key);
+    output.push({kind:'transfer-affinity',date,name:portal.name,from:portal.from,to:focus,hours:2,affinity:result.affinityAfter,...result});
    }catch(error){if(error.message!=='Contact unavailable'&&error.message!=='Contact limit'&&error.message!=='Insufficient coaching hours')throw error}
   }
  }finally{select('demo')}
@@ -468,7 +469,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
    settled.add(key);
    if(portal.from===focus&&portal.to===focus&&portal.fifthYear&&
     output.some(entry=>entry.kind==='fifth'&&entry.id===portal.athleteId&&entry.status==='accepted'))continue;
-   output.push({kind:'transfer',date,name:portal.name,from:portal.from,to:portal.to,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus,openedOn:portal.openedOn,offers:structuredClone(portal.offers),arrival:portal.arrivalOn,fifth:!!portal.fifthYear});
+   output.push({kind:'transfer',date:portal.decidedOn??date,name:portal.name,from:portal.from,to:portal.to,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus,openedOn:portal.openedOn,offers:structuredClone(portal.offers),arrival:portal.arrivalOn,fifth:!!portal.fifthYear});
   }
   const season=world.recruitAI;
   for(const prior of season.archive||[])addRecruitEvents(output,prior,focus,recruits,true);

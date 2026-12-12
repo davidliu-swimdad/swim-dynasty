@@ -273,7 +273,7 @@ function eventRow(event,focus){
  }
  case 'transfer-affinity':
   summary=tr('转会目标联系 · ','Transfer contact · ')+event.name+' · '+teamName(event.from)+tr(' → 本校',' → our school');
-  details=text('p',tr('工时 ','Hours ')+event.hours+' · '+tr('对本校好感度 ','Affinity for our school ')+event.affinity);
+  details=text('p',tr('工时 ','Hours ')+event.hours+' · '+(event.topic?tr(...callTopics[event.topic])+' · '+tr(...callReactions[event.reaction])+' · ':'')+tr('对本校好感度 ','Affinity for our school ')+(event.affinityBefore!=null?event.affinityBefore+' → ':'')+event.affinity);
   break;
  case 'ncaa':case 'conference':{
   const index=event.standings.findIndex(row=>row.id===focus);

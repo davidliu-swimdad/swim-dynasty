@@ -181,7 +181,9 @@ for(const id of Object.keys(bidders))assert.equal(bidCount(opening,id,true),3);
 assert(Object.values(opening.transferPortal).some(p=>Object.keys(p.offers).length===2));
 assert(D.advance().ok);assert(D.advance().ok);
 const continued=D.state();
-assert(Object.keys(bidders).some(id=>bidCount(continued,id,false)>3));
+for(const id of Object.keys(bidders))assert.equal(bidCount(continued,id,true),3);
+while(D.state().date<'2029-08-16')assert(D.advance().ok);
+for(const id of Object.keys(bidders))assert.equal(bidCount(D.state(),id,true),0);
 for(const id of Object.keys(bidders)){
  assert(bidCount(continued,id,true)<=3);
  const charges=Object.values(continued.transferPortal).reduce((sum,p)=>{

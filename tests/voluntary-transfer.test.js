@@ -115,7 +115,7 @@ test('a prepared backup can use the original award only after a confirmed depart
   assert.equal(pending.transferPortal[incoming].offers[team],undefined);
   assert.equal(pending.schools[team].athletes.p.departedOn,undefined);
   assert.equal(F.scholarshipReserve(team,2029,{},pending),40000);
-  assert(D.advance().ok);
+  while(D.state().date<'2029-08-16')assert(D.advance().ok);
   const decision=D.state();
   if(decision.transferPortal[outgoing].to!=='michigan'||!decision.transferPortal[incoming].offers[team])continue;
   assert.equal(decision.transferPortal[incoming].offers[team].amount,40000);
@@ -132,9 +132,8 @@ test('a prepared backup can use the original award only after a confirmed depart
  assert(witnessed);
 });
 
-test('a wait request holds no aid and can delay a comparison only once, even with another offer available',()=>{
- const seen=new Set();
- for(let seed=1;seed<=300&&seen.size<4;seed++){
+test('all open offers wait until August 16 without a paid request',()=>{
+  const seed=11;
   const {D,E,team,CoachFinance:F,localStorage}=setup(seed,true);
   D.syncDate('2029-07-16');
   const x=D.state(), key='outside-option',outgoing=team+':p:2029';
@@ -146,40 +145,30 @@ test('a wait request holds no aid and can delay a comparison only once, even wit
    offers:{michigan:{amount:70000,fullCost:70000,date:'2029-07-09',opportunity:1}}
   }};
   localStorage.setItem(D.key,JSON.stringify(x));
-  const before=E.remaining(x.date),willing=D.requestTransferWait(team,key,x.date);
-  assert.equal(E.remaining(x.date),before-1);
-  assert.throws(()=>D.requestTransferWait(team,key,x.date),/unavailable/);
+  assert.equal(D.requestTransferWait,undefined);
+  const before=E.remaining(x.date);
+  assert.throws(()=>D.contactTransfer('outside','incoming',team,x.date,'invalid',key));
+  assert.equal(E.remaining(x.date),before);
+  const call=D.contactTransfer('outside','incoming',team,x.date,'academics',key);
+  assert.equal(call.topic,'academics');
+  assert(call.affinityAfter>call.affinityBefore);
+  assert.throws(()=>D.contactTransfer('outside','incoming',team,x.date,'aid',key));
+  assert.equal(E.remaining(x.date),before-2);
   assert.equal(F.scholarshipReserve(team,2029,{},D.state()),40000);
   assert.equal(D.state().transferPortal[key].offers[team],undefined);
-  assert(D.advance().ok);
-  const initial=D.state().transferPortal[key];
-  if(initial.waitUntil){
-   assert.equal(willing,true);
-   assert.equal(initial.waitUntil,'2029-07-30');
-   assert.equal(initial.to,undefined);
-   const snapshot=D.state();
+  while(D.state().date<'2029-08-16'){
+   assert.equal(D.state().transferPortal[key].to,undefined);
+   assert.equal(D.state().transferPortal[key].offers.michigan.accepted,undefined);
    assert(D.advance().ok);
-   assert.equal(D.state().transferPortal[key].to,'michigan');
-   seen.add('waited');
-   snapshot.transferPortal[outgoing]={from:team,openedOn:'2029-07-16',entryYear:2028,
-    athleteId:'p',personId:'p',closed:true,to:'minnesota',offers:{}};
-   localStorage.setItem(D.key,JSON.stringify(snapshot));
-   D.offerTransfer(key,team,snapshot.date,70000,70000,70000);
-   assert(D.advance().ok);
-   const decided=D.state().transferPortal[key];
-   assert.equal(decided.waitUntil,'2029-07-30');
-   if(decided.to===team)seen.add('accepted a later offer');
-  }else if(initial.to==='michigan'){
-   seen.add(willing?'accepted immediately despite willingness':'declined');
   }
- }
- assert.deepEqual([...seen].sort(),['accepted a later offer','accepted immediately despite willingness','declined','waited']);
+  assert.equal(D.state().transferPortal[key].decidedOn,'2029-08-16');
+  assert.equal(D.state().transferPortal[key].to,'michigan');
 });
 
 for(const manual of [false,true])test('same-week comparison waits for a confirmed departure and '+(manual?'a player quote opportunity':'the prepared opponent quote'),()=>{
  const {D,team,CoachFinance:F,localStorage,window}=setup(11,true);
  const key='incoming',outgoing=team+':p:2029',closed='already-closed';
- D.syncDate('2029-07-23');
+ D.syncDate('2029-08-13');
  const x=D.state();
  x.schools[team].roleDiscussions={p:{2029:{answer:'accepted'}}};
  x.schools[team].transferPlans={[outgoing]:{primary:key,backup:closed}};
@@ -214,7 +203,10 @@ for(const manual of [false,true])test('same-week comparison waits for a confirme
  }
  const result=D.state();
  assert.equal(result.transferPortal[key].to,team);
- assert.equal(result.transferPortal[key].offers[team].date,'2029-07-30');
+ assert.equal(result.transferPortal[key].decidedOn,'2029-08-16');
+ const affinity=D.transferAffinity(result,key,team);
+ assert(affinity>=58);
+ assert.equal(result.transferPortal[key].offers[team].date,next.date);
  assert.equal(result.recruitAI.teams[team].remaining26,0);
  assert.equal(F.scholarshipReserve(team,2029,{},result),40000);
  while(D.state().date<'2029-09-10')assert(D.advance().ok);

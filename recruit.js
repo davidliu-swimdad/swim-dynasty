@@ -350,6 +350,7 @@ function renderTransfers(world,year,team){
  if(!entries.length)return;
  const section=document.createElement('section');
  section.innerHTML='<h3>'+T('转学名单','Transfer portal')+'</h3>';
+ section.append(document.createTextNode(T('8 月 16 日统一决定，9 月 1 日入队。','Decisions on August 16. Arrivals on September 1.')));
  const plans=Dynasty.transferReplacements(world,team,state.date);
  if(plans.length&&world.activeSchool===team){
   const panel=document.createElement('details');
@@ -388,27 +389,11 @@ function renderTransfers(world,year,team){
     if(chosen){
      const saved=document.createElement('p');
      saved.textContent=label+' · '+chosen.name+(chosen.to&&chosen.to!==team?' · '+T('已去别处','Chose another destination'):'');
-     const request=chosen.waitRequests?.[team];
-     if(request)saved.append(' · '+(request.willing?
-      T('愿意考虑多等一周','Open to waiting one week'):T('婉拒等待','Declined to wait')));
-     if(!request&&plan.status==='pending'&&!chosen.closed&&!chosen.to&&!chosen.offers[team]&&state.date<=year+'-08-24'){
-      const ask=document.createElement('button');
-      ask.textContent=T('询问能否多等一周（1 小时）','Ask to wait one week (1 hour)');
-      ask.onclick=()=>{
-       if(!currentTab())return;
-       try{
-        const willing=Dynasty.requestTransferWait(team,plan.choices[slot],state.date);
-        render();el('roster').querySelector('[data-replacement-plans]')?.setAttribute('open','');
-        if(willing)fail('队员愿意考虑等待，仍可接受别校报价。','The swimmer is open to waiting and can still accept another offer.');
-        else fail('队员婉拒等待。','The swimmer declined to wait.');
-       }catch{fail('当前无法询问，或工时不足。','The request is unavailable or coaching hours are insufficient.')}
-      };
-      saved.append(' ',ask);
-     }
+     if(!chosen.closed)saved.append(T(' · 8 月 16 日统一决定',' · Decision on August 16'));
      row.append(saved);
      if(!Dynasty.replaceableTransfer(world,team,plan.choices[slot]))continue;
     }
-    if(plan.status==='staying'||state.date>year+'-08-31')continue;
+    if(plan.status==='staying'||state.date>=year+'-08-16')continue;
     const choices=entries.filter(([key,p])=>!used.has(key)&&p.from!==team&&!p.closed&&!p.to&&!p.offers[team]&&
      !world.commitments?.[team]?.[p.personId]&&year<p.entryYear+(p.fifthYear?5:4));
     if(!choices.length)continue;
@@ -434,7 +419,7 @@ function renderTransfers(world,year,team){
   const from=data.schools.find(s=>s.id===p.from)?.name||p.from;
   const destination=p.to==='outside'?T('外校','Outside school'):data.schools.find(s=>s.id===p.to)?.name||p.to;
   const waiting=Dynasty.replacementStatus(world,team,key,year)==='waiting';
-  const canOffer=!waiting&&!p.to&&!p.closed&&!p.offers[team]&&state.date<=year+'-08-31';
+  const canOffer=!waiting&&!p.to&&!p.closed&&!p.offers[team]&&(state.date<year+'-08-16'||(p.playerReplacement?.date===state.date&&p.playerReplacement.team===team));
   row.innerHTML=esc(p.name)+' · '+esc(from)+' · '+(p.to?esc([destination,p.arrivalOn].filter(Boolean).join(' · ')):
    p.closed?T('窗口已关闭','Window closed'):p.offers[team]?.accepted===false?T('本校报价已落选，预算已释放','Our offer was declined and funds released'):
     p.offers[team]?T('本校报价待比较','Our offer is pending'):waiting?T('递补暂不能报价','Replacement offer on hold'):T('等待转学','Seeking a transfer'));
@@ -482,9 +467,32 @@ function renderTransfers(world,year,team){
     }
    };
   }
+  if(!p.closed&&!p.to&&state.date<year+'-08-16')transferCallControls(row,world,key,p.from,p.athleteId,team);
   section.append(row);
  }
  el('roster').append(section);
+}
+function transferCallControls(row,world,key,from,id,team){
+  const button=document.createElement('button');
+  const topic=document.createElement('select');
+  for(const [value,zh,en] of [['training','训练发展','Training'],['lineup','出场机会','Lineup'],['academics','学业','Academics'],['aid','奖学金','Scholarship']]){
+   const option=document.createElement('option');option.value=value;option.textContent=T(zh,en);topic.append(option);
+  }
+  const person=world.transferPortal?.[key]||Object.values(world.commitments?.[from]||{}).find(p=>p.id===id);
+  const calledThisWeek=world.recruitAffinity?.[person?.personId??id]?.[team]?.lastCallWeek===CoachEnergy.week(state.date);
+  button.textContent=calledThisWeek?T('本周已联系','Contacted this week'):T('私下联系（2 小时）','Contact privately (2 hours)');
+  button.disabled=calledThisWeek;
+  button.onclick=()=>{
+   if(!currentTab())return;
+   try{
+    const result=Dynasty.contactTransfer(from,id,team,state.date,topic.value,key);
+    render();
+    if(!key)el('roster').querySelector('[data-transfer-contacts]')?.setAttribute('open','');
+    fail(callFeedback(result),callFeedback(result));
+   }
+   catch{fail('本周已联系、候选人不可用或工时不足。','Already contacted this week, unavailable swimmer, or insufficient hours.')}
+  };
+  row.append(topic,button);
 }
 function renderTransferContacts(world,year,team){
  const candidates=Object.entries(world.commitments||{}).flatMap(([from,people])=>from===team?[]:
@@ -497,16 +505,8 @@ function renderTransferContacts(world,year,team){
  for(const {from,p} of candidates){
   const row=document.createElement('p'), count=world.transferContacts?.[from+':'+p.id+':'+(year+1)]?.[team]?.count||0;
   row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+count+T(' 次 · 对本校好感度 ',(count===1?' call':' calls')+' · affinity for us ')+Dynasty.transferAffinity(world,from+':'+p.id+':'+(year+1),team,p)+' ';
-  const button=document.createElement('button');
-  const calledThisWeek=world.transferContacts?.[from+':'+p.id+':'+(year+1)]?.[team]?.date===state.date;
-  button.textContent=calledThisWeek?T('本周已联系','Contacted this week'):T('私下联系（2 小时）','Contact privately (2 hours)');
-  button.disabled=calledThisWeek;
-  button.onclick=()=>{
-   if(!currentTab())return;
-   try{Dynasty.contactTransfer(from,p.id,team,state.date);render();el('roster').querySelector('[data-transfer-contacts]')?.setAttribute('open','');fail('已记录本校私下接触。','Private contact recorded.')}
-   catch{fail('本周已联系、候选人不可用或工时不足。','Already contacted this week, unavailable swimmer, or insufficient hours.')}
-  };
-  row.append(button);box.append(row);
+  transferCallControls(row,world,null,from,p.id,team);
+  box.append(row);
  }
  el('roster').append(box);
 }
