@@ -493,13 +493,14 @@ function renderTransferContacts(world,year,team){
  const box=document.createElement('details');
  box.dataset.transferContacts='';
  box.innerHTML='<summary>'+T('私下接触其他队队员','Private transfer contacts')+'</summary><p>'+
-  T('每次 2 小时，只影响下个休赛期的挂牌意愿。进入门户后各校都可报价。','Each contact takes two hours and affects interest in entering next offseason’s portal. All schools may bid once the swimmer enters.')+'</p>';
+  T('每次 2 小时，同一队员每周最多联系一次。联系会影响下个休赛期的挂牌意愿，也会提高对本校的好感度，后续加成递减。','Each call takes two hours. Call the same swimmer at most once a week. Calls affect willingness to enter next offseason’s portal and build affinity for your school, with diminishing returns.')+'</p>';
  for(const {from,p} of candidates){
   const row=document.createElement('p'), count=world.transferContacts?.[from+':'+p.id+':'+(year+1)]?.[team]?.count||0;
-  row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+count+T(' 次 · 对本校好感度 ',' calls · affinity for us ')+Dynasty.transferAffinity(world,from+':'+p.id+':'+(year+1),team,p)+' ';
+  row.textContent=p.name+' · '+(data.schools.find(s=>s.id===from)?.name||from)+' · '+count+T(' 次 · 对本校好感度 ',(count===1?' call':' calls')+' · affinity for us ')+Dynasty.transferAffinity(world,from+':'+p.id+':'+(year+1),team,p)+' ';
   const button=document.createElement('button');
-  button.textContent=T('私下联系（2 小时）','Contact privately (2 hours)');
-  button.disabled=world.transferContacts?.[from+':'+p.id+':'+(year+1)]?.[team]?.date===state.date;
+  const calledThisWeek=world.transferContacts?.[from+':'+p.id+':'+(year+1)]?.[team]?.date===state.date;
+  button.textContent=calledThisWeek?T('本周已联系','Contacted this week'):T('私下联系（2 小时）','Contact privately (2 hours)');
+  button.disabled=calledThisWeek;
   button.onclick=()=>{
    if(!currentTab())return;
    try{Dynasty.contactTransfer(from,p.id,team,state.date);render();el('roster').querySelector('[data-transfer-contacts]')?.setAttribute('open','');fail('已记录本校私下接触。','Private contact recorded.')}
