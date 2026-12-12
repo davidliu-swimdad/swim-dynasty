@@ -450,21 +450,35 @@ function renderTransfers(world,year,team){
    row.innerHTML+=' <label>'+T('年度奖学金','Annual scholarship')+
     ' <input data-transfer-aid type="number" min="0" max="'+full+'" value="'+Math.min(full,p.priorAward-protectedExtra)+'" step="0.01"></label>'+
     ' <label>'+T('年度额外补贴','Annual allowance')+' <input data-transfer-bonus type="number" min="'+protectedExtra+
-    '" max="10000" value="'+protectedExtra+'" step="0.01"></label> <button>'+T('报价','Offer')+'</button>';
+    '" max="10000" value="'+protectedExtra+'" step="0.01"></label> <button>'+T('报价','Offer')+'</button> <span class="note" role="status" data-transfer-feedback></span>';
+   const input=row.querySelector('[data-transfer-aid]'), bonus=row.querySelector('[data-transfer-bonus]'), feedback=row.querySelector('[data-transfer-feedback]');
    row.querySelector('button').onclick=()=>{
     if(!currentTab())return;
+    feedback.textContent='';
+    if(input.value===''){
+     feedback.textContent=T('请填写年度奖学金；没有奖学金时填 0。','Enter an annual scholarship. Enter 0 if offering none.');input.focus();return;
+    }
+    if(Number(input.value)<0||Number(input.value)>full){
+     feedback.textContent=T('年度奖学金必须介于 $0 与 '+money(full)+' 之间。','Annual scholarship must be between $0 and '+money(full)+'.');input.focus();return;
+    }
+    if(Number(bonus.value)<protectedExtra||Number(bonus.value)>10000){
+     feedback.textContent=T('年度额外补贴必须介于 '+money(protectedExtra)+' 与 $10,000 之间。','Annual allowance must be between '+money(protectedExtra)+' and $10,000.');bonus.focus();return;
+    }
     try{
      const room=Math.max(0,Math.min(...Array.from({length:p.entryYear+(p.fifthYear?5:4)-year},(_,i)=>budgetFor(year+i).remaining)))+
       (p.from===team&&!p.fifthYear?p.priorAward:0);
-     const input=row.querySelector('[data-transfer-aid]');
-     if(input.value==='')throw Error('Missing offer');
-     Dynasty.offerTransfer(key,team,state.date,Number(input.value),full,room,Number(row.querySelector('[data-transfer-bonus]').value));
+     Dynasty.offerTransfer(key,team,state.date,Number(input.value),full,room,Number(bonus.value));
      const resolved=Dynasty.state().transferPortal?.[key]?.to;
      render();
      if(resolved===team)fail('队员已接受报价。','The swimmer accepted the offer.');
      else if(resolved)fail('队员选择了其他去向。','The swimmer chose another destination.');
      else fail('已预留资助，队员会比较报价，最迟在窗口关闭时决定。','Aid reserved. The swimmer will compare offers by the window close.');
-    }catch{fail('报价不可用或预算不足。','Offer unavailable or insufficient budget.')}
+    }catch(error){
+     feedback.textContent={
+      'Transfer offer exceeds budget':T('奖学金加补贴须在每个剩余赛季的预算之内。','The scholarship and allowance must fit the budget in each remaining season.'),
+      'Protected aid cannot be reduced':T('不能降低本队队员受保护的资助。','The swimmer’s protected aid cannot be reduced.')
+     }[error.message]||T('当前无法报价。刷新后确认队员仍可接收报价。','This offer is unavailable. Refresh and confirm the swimmer is still eligible for an offer.');
+    }
    };
   }
   section.append(row);
