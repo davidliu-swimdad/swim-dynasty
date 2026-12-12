@@ -307,7 +307,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover}={}){
     const rows=Object.entries(team.calls||{}).filter(([,count])=>count>0).map(([person,count])=>({
      name:names.get(person)??person,count,visit:team.visits.find(v=>v.person===person)?.date,prior:team.visits.find(v=>v.person===person)?.callsBeforeVisit,affinity:world.recruitAffinity?.[person]?.[id]?.score??50
     })).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
-    if(rows.length)frames.push({kind:'call-summary',team:id,date:closing,year:season.entryYear,rows});
+    if(rows.length)frames.push({kind:'call-summary',plan:team.classPlan,team:id,date:closing,year:season.entryYear,rows});
    }
    const previous=watchCount.get(key)??{visits:0,commits:0};
    watchCount.set(key,{visits:team.visits.length,commits:team.commits.length});

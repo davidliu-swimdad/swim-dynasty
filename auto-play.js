@@ -218,6 +218,7 @@ function eventRow(event,focus){
   const hours=event.rows.reduce((sum,row)=>sum+row.count,0);
   summary=event.year+tr(' 届秋招电话汇总 · ',' recruiting calls · ')+event.rows.length+tr(' 人 · ',' recruits · ')+hours+tr(' 小时',' hours');
   details=document.createElement('div');
+  if(event.plan)details.append(text('p',tr('校方签约目标 / 教练计划（含缓冲）','Signing target / coach plan including buffer')+' '+event.plan.target+' / '+event.plan.desired));
   details.append(text('p',tr('6 月 15 日起至秋招结束，每通 1 小时。好感度含口头承诺加成。','Since June 15, one hour per call. Affinity includes verbal commitments.')),
    table([tr('候选人','Recruit'),tr('电话次数','Calls'),tr('工时','Hours'),tr('访校日','Visit'),tr('访校前通话','Pre-visit calls'),tr('秋招结束对本校好感度','Fall affinity')],
     event.rows.map(row=>[row.name,row.count,row.count,row.visit,row.prior,row.affinity])));
@@ -326,8 +327,9 @@ function eventRow(event,focus){
    details.append(text('p',tr('排名基准预算 ','Rank-based budget ')+dollars(event.baseBudget)+' · '+
     tr('相对基准 ','Change from baseline ')+(delta>0?'+':'')+dollars(delta)));
   }
+  if(event.review.signingPenalty)details.append(text('p',tr('签约未达标，评审预算单独扣减 ','Separate signing shortfall deduction ')+dollars(event.review.signingPenalty)));
   const labels={rank:tr('NCAA 名次','NCAA place'),relay:tr('接力延续率','Relay continuity'),
-   trust:tr('教练信用','Coach credibility'),commitments:tr('符合目标的承诺人数','Recruiting commitments'),
+   signing:tr('上届正式签约','Prior class signed'),trust:tr('教练信用','Coach credibility'),commitments:tr('符合目标的承诺人数','Recruiting commitments'),
    continuity:tr('阵容缺口填补率','Roster continuity')};
   details.append(table([tr('项目','Metric'),tr('实际','Actual'),tr('目标','Target'),tr('结果','Result')],
    (event.review.components||[]).map(x=>{

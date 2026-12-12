@@ -55,3 +55,7 @@ const assessment=o.classAssessment({commitments:{stanford:{
  c:{name:'Other class',ranking2028:1,entryYear:2027,committedOn:'2026-09-15'}
 }}},'stanford',2028,'2026-12-07');
 assert.deepEqual(Array.from(assessment,row=>row.qualified),[true,false]);
+
+const titleReview={components:[{name:'rank',actual:1,target:5,met:true}]};
+assert(o.budgetAdjustment(titleReview)>0);
+assert.equal(o.budgetAdjustment({...titleReview,signingPenalty:15000}),o.budgetAdjustment(titleReview)-15000);

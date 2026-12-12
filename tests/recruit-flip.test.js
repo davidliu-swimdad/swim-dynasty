@@ -99,3 +99,13 @@ const athletes=D.state().schools.virginia.athletes;
 assert.equal(athletes.lead.lineupLoyaltyCost,0);
 assert.equal(athletes.later.lineupLoyaltyCost,4);
 assert.equal(athletes.bench.lineupLoyaltyCost,10);
+
+// No lifetime ceiling. The weekly limit still applies.
+start(37);
+for(const day of ['09-01','09-08','09-15','09-22','09-29','10-06','10-13']){
+ const date='2027-'+day;
+ store.set(D.key,JSON.stringify({...D.state(),date}));
+ const call=()=>D.preSignAction('virginia','p','virginia',date,'contact');
+ call();
+ assert.throws(call,/Contact limit/);
+}

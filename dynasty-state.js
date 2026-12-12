@@ -328,6 +328,7 @@ window.Dynasty=(()=>{
  }
  function recordRecruitAffinityCall(x,p,team,quality=1){
   const record=affinityRecord(x,p,team);
+  if(x.date)record.lastCallWeek=CoachEnergy.week?.(x.date)??x.date;
   const before=record.score;
   updateAffinity(record,4*Math.max(.35,Math.min(1.5,quality))*Math.exp(-record.calls/3));
   record.calls++;
@@ -419,7 +420,7 @@ window.Dynasty=(()=>{
   const contact=state.contacts[team]??={count:0};
   const week=CoachEnergy.week(date);
   if(action==='contact'||action==='flip'){
-   if(contact.week===week||contact.count>=6)throw Error('Contact limit');
+   if(contact.week===week||affinityRecord(x,p,team).lastCallWeek===week)throw Error('Contact limit');
    if(action==='flip'&&(state.offers?.[team]||!contact.count||!Number.isFinite(options.aid)||options.aid<0||options.aid>options.cost||
       !Number.isFinite(options.cost)||!Number.isFinite(options.room)||options.aid>options.room))throw Error('Invalid flip offer');
    if(!CoachEnergy.spend(date,2,{keep:rest(date)?0:CoachEnergy.trainingHours,split:false,kind:'research'}))throw Error('Insufficient hours');
