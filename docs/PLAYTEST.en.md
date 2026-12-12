@@ -1,4 +1,4 @@
-# v0.3.0 offline playtest and handoff
+﻿# v0.3.0 offline playtest and handoff
 
 [中文](PLAYTEST.zh.md)
 
