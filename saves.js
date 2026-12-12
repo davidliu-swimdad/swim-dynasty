@@ -14,7 +14,12 @@ el('import').onchange=async e=>{
   }
   await SaveManager.restore(archive);
   status.textContent=T('存档已恢复，可以从主菜单继续。','Save restored. Continue from the main menu.');
- }catch(err){status.textContent=T('恢复存档失败：','Restore failed: ')+err.message;}
+ }catch(err){
+  console.error('Swim Dynasty save restore failed',err);
+  status.textContent=err?.message?.startsWith('Restore failed and rollback failed:')
+   ?T('恢复失败，也无法恢复导入前的进度。请保留原存档文件，检查浏览器的存储空间后再试。','The import failed and the previous progress could not be restored. Keep your save file and check browser storage before trying again.')
+   :T('恢复失败，导入前的进度未被替换。请检查浏览器的存储空间后再试。','The import failed. Your previous progress was kept. Check browser storage before trying again.');
+ }
  finally{e.target.value='';}
 };
 
