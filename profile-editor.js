@@ -1,6 +1,7 @@
 'use strict';
 const english=new URLSearchParams(location.search).get('lang')==='en',T=(a,b)=>english?b:a,$=id=>document.getElementById(id);
 document.documentElement.lang=english?'en':'zh-CN';$('home').href=english?'en.html':'index.html';$('home').textContent=T('主页','Home');$('title').textContent=T('档案编辑器','Profile editor');
+document.title=T('档案编辑器 · Swim Dynasty','Profile editor · Swim Dynasty');
 $('intro').textContent=T('编辑当前存档。游泳诉求的四项合计必须为 100；教练研究特技按等级显示。','Edit the current save. Swimmer preference weights must sum to 100; coach research is shown as skill level.');
 for(const [id,zh,en] of [['school-label','学校','School'],['kind-label','档案','Profile'],['person-label','选择人员','Person'],['save','保存修改','Save changes']])$(id).textContent=T(zh,en);
 for(const [id,zh,en] of [['athlete','现役队员','Swimmer'],['recruit','高中候选人','Recruit'],['coach','教练','Coach']])$('kind').add(new Option(T(zh,en),id));
