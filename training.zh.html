@@ -1218,8 +1218,8 @@ function renderNcaa(){
  const teams=[...catalog.values()].map(pack=>ncaaRoster(pack,year,world));
  const titles=['2026–27 开档','2027–28 换季','2028 NCAA 女子游泳决赛试算','2028–29 换季','2029 NCAA 女子游泳决赛试算'];
  const buttons=['查看 2027–28 预测阵容','查看 2028 NCAA 决赛试算','查看 2028–29 预测阵容','查看 2029 NCAA 决赛试算','返回试算起点'];
- return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p><strong>独立跨季试算</strong> · 这些按钮只切换预测视图，不推进或重置当前存档。</p><p>'+teams.length+
-  ' 校 · 按年级推算离队，按届别推算秋季入队。决赛使用相应赛季秋季基准及已结算的夏训估计，接力用个人成绩估算。预测应用模拟资格线和 18 人名单上限，不含跳水及预赛。</p>'+
+ return '<section class="panel" id="ncaaProjection"><h3 id="ncaaProjectionTitle" tabindex="-1">'+titles[ncaaStage]+'</h3><p><strong>独立跨季试算</strong> · 这些按钮只切换预测视图，不推进或重置当前存档。</p><p>'+teams.length+
+  ' 校 · 按年级推算离队，按届别推算秋季入队。决赛以对应赛季的秋季基准和夏训估计为基础；接力用个人成绩估算。预测应用模拟资格线和 18 人名单上限，不含跳水及预赛。</p>'+
   ([2,4].includes(ncaaStage)?ncaaFinal(teams):table(['学校','在队','入队（累计）','离队（累计）','年级待核对'],
   teams.map(t=>[esc(t.team),t.swimmers.length,esc(t.joined.join('、')),esc(t.departed.join('、')),esc(t.unknown.join('、'))])))+
   '<button data-ncaa-next>'+buttons[ncaaStage]+'</button></section>';
@@ -1251,7 +1251,7 @@ el('completeBundle').onchange=async e=>{const status=el('bundleStatus');try{let 
 el('packList').onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
-  if(b.hasAttribute('data-ncaa-next')){ncaaStage=(ncaaStage+1)%5;renderPacks();el('ncaaProjection').scrollIntoView();return}
+  if(b.hasAttribute('data-ncaa-next')){ncaaStage=(ncaaStage+1)%5;renderPacks();el('ncaaProjectionTitle').focus({preventScroll:true});el('ncaaProjection').scrollIntoView();return}
   if(b.hasAttribute('data-builtin')){await seasonStore('delete');gameStorage.removeItem(activeSeasonKey);location.reload();return}
   if(b.dataset.loadPack===undefined)return;
   const {member,pack}=packFiles[Number(b.dataset.loadPack)];
