@@ -398,7 +398,8 @@ copyButton.onclick=async()=>{
   field.readOnly=true;
   field.value=payload;
   field.setAttribute('aria-label',tr('调试信息','Diagnostic report'));
-  copyStatus.append(text('span',tr('浏览器未允许写入剪贴板，请复制已选中的文字。','Clipboard access was unavailable. Copy the selected text.')),field);
+  field.setAttribute('aria-describedby','copy-warning');
+  copyStatus.append(text('span',tr('浏览器未允许写入剪贴板，请复制已选中的文字，仅供私下排查。','Clipboard access was unavailable. Copy the selected text for private troubleshooting only.')),field);
   field.focus();
   field.select();
  }
