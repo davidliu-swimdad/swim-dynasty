@@ -11,24 +11,40 @@ window.Dynasty=(()=>{
  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
  function compress(s){const dict=new Map();for(let i=0;i<256;i++)dict.set(String.fromCharCode(i),i);let next=256,w='',out=[];for(const c of s){const wc=w+c;if(dict.has(wc))w=wc;else{const n=dict.get(w);out.push(alphabet[n>>6]+alphabet[n&63]);if(next<4096)dict.set(wc,next++);w=c}}if(w){const n=dict.get(w);out.push(alphabet[n>>6]+alphabet[n&63])}return out.join('')}
  function decompress(s){let dict=Array.from({length:256},(_,i)=>String.fromCharCode(i)),next=256,out=[],w='';if(s.length%2)throw Error('Invalid compressed save');for(let i=0;i<s.length;i+=2){const a=alphabet.indexOf(s[i]),b=alphabet.indexOf(s[i+1]);if(a<0||b<0)throw Error('Invalid compressed save');const k=a*64+b,entry=dict[k]??(k===next&&w?w+w[0]:null);if(entry===null)throw Error('Invalid compressed save');out.push(entry);if(w&&next<4096)dict[next++]=w+entry[0];w=entry}return out.join('')}
+ // 15-bit codes fit in one non-surrogate UTF-16 character, leaving room in
+ // browser storage while retaining a synchronous, fully offline save path.
+ function compress15(s){const dict=new Map();for(let i=0;i<256;i++)dict.set(String.fromCharCode(i),i);let next=256,w='',out=[];for(const c of s){const wc=w+c;if(dict.has(wc))w=wc;else{out.push(String.fromCharCode(4096+dict.get(w)));if(next<32768)dict.set(wc,next++);w=c}}if(w)out.push(String.fromCharCode(4096+dict.get(w)));return out.join('')}
+ function decompress15(s){const dict=Array.from({length:256},(_,i)=>String.fromCharCode(i));let next=256,out=[],w='';for(const c of s){const k=c.charCodeAt(0)-4096;if(k<0||k>=32768)throw Error('Invalid compressed save');const entry=dict[k]??(k===next&&w?w+w[0]:null);if(entry===null)throw Error('Invalid compressed save');out.push(entry);if(w&&next<32768)dict[next++]=w+entry[0];w=entry}return out.join('')}
  function ascii(s){return s.replace(/[\u0080-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))}
- function encodePeople(data){if(Array.isArray(data.recruitAI?.people)){const raw=ascii(JSON.stringify(data.recruitAI.people)),encoded=compress(raw);if(encoded.length<raw.length)data.recruitAI.people={__lzw12:1,data:encoded}}return data}
- function decodePeople(data){const p=data.recruitAI?.people;if(p?.__lzw12===1)data.recruitAI.people=JSON.parse(decompress(p.data));return data}
+ function encodePeople(data){if(Array.isArray(data.recruitAI?.people)){const raw=ascii(JSON.stringify(data.recruitAI.people)),encoded=compress15(raw);if(encoded.length<raw.length)data.recruitAI.people={__lzw15:1,data:encoded}}return data}
+ function decodePeople(data){const p=data.recruitAI?.people;if(p?.__lzw12===1)data.recruitAI.people=JSON.parse(decompress(p.data));else if(p?.__lzw15===1)data.recruitAI.people=JSON.parse(decompress15(p.data));return data}
+ // Larger multi-year worlds keep their public header readable while compressing
+ // bulky independent sections. Legacy and smaller saves keep their old shape.
+ function compactSections(data){
+  const paths=[[data,'schools'],[data,'commitments'],[data,'recruitAffinity'],[data,'externalTransferPool'],[data,'transferPortal'],[data,'autoplayMeets'],[data.recruitAI,'cohorts'],[data.recruitAI,'archive'],[data.recruitAI,'teams']];
+  for(const [parent,key] of paths){if(!parent||!parent[key])continue;const raw=ascii(JSON.stringify(parent[key]));if(raw.length<50000)continue;const encoded=compress15(raw);if(encoded.length+64<raw.length)parent[key]={__sectionLzw15:1,data:encoded}}
+  return data;
+ }
+ function expandSections(data){
+  const paths=[[data,'schools'],[data,'commitments'],[data,'recruitAffinity'],[data,'externalTransferPool'],[data,'transferPortal'],[data,'autoplayMeets'],[data.recruitAI,'cohorts'],[data.recruitAI,'archive'],[data.recruitAI,'teams']];
+  for(const [parent,key] of paths)if(parent?.[key]?.__sectionLzw12===1)parent[key]=JSON.parse(decompress(parent[key].data));else if(parent?.[key]?.__sectionLzw15===1)parent[key]=JSON.parse(decompress15(parent[key].data));
+  return data;
+ }
  // Preserve full weekly histories while keeping larger multi-season saves within browser storage limits.
  function encodeHistories(data){
   const athletes=[];
   for(const team of Object.values(data.schools||{}))for(const athlete of Object.values(team.athletes||{}))if(Array.isArray(athlete.history)&&athlete.history.length)athletes.push(athlete);
   if(!athletes.length)return data;
-  const histories=athletes.map(a=>a.history),raw=ascii(JSON.stringify(histories)),encoded=compress(raw);
+  const histories=athletes.map(a=>a.history),raw=ascii(JSON.stringify(histories)),encoded=compress15(raw);
   if(encoded.length>=raw.length)return data;
-  data.__trainingHistories={version:1,data:encoded};
+  data.__trainingHistories={version:2,data:encoded};
   athletes.forEach((athlete,index)=>{athlete.history={__historyIndex:index}});
   return data;
  }
  function decodeHistories(data){
   if(!data.__trainingHistories)return data;
-  if(data.__trainingHistories.version!==1)throw Error('Unsupported training history encoding');
-  const histories=JSON.parse(decompress(data.__trainingHistories.data));
+  if(![1,2].includes(data.__trainingHistories.version))throw Error('Unsupported training history encoding');
+  const histories=JSON.parse((data.__trainingHistories.version===1?decompress:decompress15)(data.__trainingHistories.data));
   for(const team of Object.values(data.schools||{}))for(const athlete of Object.values(team.athletes||{})){
    const index=athlete.history?.__historyIndex;
    if(Number.isInteger(index)){if(!Array.isArray(histories[index]))throw Error('Invalid training history');athlete.history=histories[index]}
@@ -56,8 +72,8 @@ window.Dynasty=(()=>{
  }
  let playtestWorld;
  const inPlaytest=typeof WorkerGlobalScope!=='undefined'&&window===self;
- function load(){if(inPlaytest&&playtestWorld)return playtestWorld;try{let x=JSON.parse(gameStorage.getItem(key));if(x?.version===1)return repairArchivedRecruiting(unpack(decodeHistories(decodePeople(x))))}catch{}return {version:1,date:start,schools:Object.fromEntries(schoolIds.map(id=>[id,{trained:[],rested:[]}]))}}
- function serialize(x=load()){return JSON.stringify(encodeHistories(encodePeople(pack(x))))}
+ function load(){if(inPlaytest&&playtestWorld)return playtestWorld;try{let x=JSON.parse(gameStorage.getItem(key));if(x?.version===1)return repairArchivedRecruiting(unpack(decodeHistories(decodePeople(expandSections(x)))))}catch{}return {version:1,date:start,schools:Object.fromEntries(schoolIds.map(id=>[id,{trained:[],rested:[]}]))}}
+ function serialize(x=load()){const data=encodeHistories(encodePeople(pack(x))),plain=JSON.stringify(data);return plain.length>4000000?JSON.stringify(compactSections(data)):plain}
  function save(x){if(inPlaytest){playtestWorld=x;return}gameStorage.setItem(key,serialize(x))}
  function rest(date){let y=Number(date.slice(0,4)),d=new Date(Date.UTC(y,7,24,12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);let first=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+7);return date===first||date===d.toISOString().slice(0,10)}
  function summer(date){return date.slice(5)>='06-15'&&date.slice(5)<'09-14'}
@@ -198,6 +214,7 @@ window.Dynasty=(()=>{
  }
  function registerTransferFunding(data){
   const x=load();
+  if(Array.isArray(data.externalTransferPool))x.externalTransferPool=data.externalTransferPool;
   for(const s of data.schools||[]){
    const club=x.schools[s.id];
    if(!club)continue;
@@ -767,6 +784,19 @@ window.Dynasty=(()=>{
     entryYear:p.entryYear,priorAward:CoachFinance.annualRecruitAid(p,year-1),priorFullCost:p.annualFullCost??p.fullCost,priorBonus:protectedBonus(p),fifthYear:true,offers:{}};
   }
   if(x.externalTransferYear===year)return;
+  const used=new Set(Object.values(portal).map(p=>p.personId));
+  const eligibleExternal=(x.externalTransferPool||[]).filter(p=>!used.has(p.id)&&p.entryYear<year&&year<=p.entryYear+4&&
+   (year!==2026||p.seenSeasons?.includes('29'))&&(p.marks||[]).some(m=>m.date<=date));
+  eligibleExternal.sort((a,b)=>hash(a.id+'|'+year+'|'+(x.retentionSeed??1))-hash(b.id+'|'+year+'|'+(x.retentionSeed??1)));
+  if(eligibleExternal.length>=6){
+   x.externalTransferYear=year;
+   for(const candidate of eligibleExternal.slice(0,6)){
+    const source={...candidate,marks:candidate.marks.filter(m=>m.date<=date)};
+    portal[candidate.id]={from:'outside',personId:candidate.id,athleteId:candidate.id,openedOn:date,name:candidate.name,
+     entryYear:candidate.entryYear,priorAward:0,fifthYear:year===candidate.entryYear+4,source,offers:{},simulatedPortal:true};
+   }
+   return;
+  }
   const templates=Object.values(x.schools||{}).flatMap(t=>Object.values(t.athletes||{})).filter(a=>a.marks?.length);
   if(!templates.length)return;
   x.externalTransferYear=year;
@@ -1113,9 +1143,9 @@ window.Dynasty=(()=>{
    const entryBalance=balances[entryYear];
    baseline[t.id]={remaining26:currentBalance,remaining27:previousBalance,years:balances,basis,pool:entryBalance-previousBalance,gaps:futureGaps(world,t.id,date,entryYear,recruitState?.members?.[t.id]).gaps,capacity:t.capacity,coaches:t.coaches};
   }
-  const people=engine.generateClass(previous.people,entryYear,previous.random^entryYear),archive=previous.archive||[];
+  const people=previous.cohorts?.[String(entryYear)]?.length?previous.cohorts[String(entryYear)]:engine.generateClass(previous.people,entryYear,previous.random^entryYear),archive=previous.archive||[];
   archive.push({entryYear:previous.entryYear||2028,decisions:previous.decisions,log:previous.log,teams:Object.fromEntries(Object.values(previous.teams).map(t=>[t.id,{visits:t.visits,offers:t.offers,commits:t.commits}]))});
-  const next=engine.init({schools,schoolCosts,people},baseline,{seed:previous.random,player:previous.player,entryYear,strategies:Object.fromEntries(Object.values(previous.teams).map(t=>[t.id,t.strategy]))});next.archive=archive;world.recruitAI=next;
+  const next=engine.init({schools,schoolCosts,people,cohorts:previous.cohorts},baseline,{seed:previous.random,player:previous.player,entryYear,strategies:Object.fromEntries(Object.values(previous.teams).map(t=>[t.id,t.strategy]) )});next.archive=archive;world.recruitAI=next;
  }
  function refreshRecruitBudgets(ai,date){
   const season=Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0);

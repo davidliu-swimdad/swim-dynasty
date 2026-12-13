@@ -289,8 +289,9 @@ function eventRow(event,focus){
  case 'transfer':
   const returned=event.from===event.to;
   summary=event.name+' · '+(returned?teamName(event.from)+tr(' · 门户后留队',' · Returned from portal'):
-   teamName(event.from)+' → '+teamName(event.to))+(event.fifth?tr(' · 第五年',' · Fifth year'):'');
+   (event.originalSchool||teamName(event.from))+' → '+teamName(event.to))+(event.fifth?tr(' · 第五年',' · Fifth year'):'')+(event.simulatedPortal?tr('（模拟）',' (simulated)'):'');
   details=document.createElement('div');
+  if(event.rosterGrade)details.append(text('p',tr('名单记录：','Roster record: ')+event.rosterYear+' · '+event.rosterGrade));
   details.append(text('p',teamName(event.from)+' · '+priorScholarship(event)+
    (event.openedOn?' · '+tr('挂牌：','Portal entry: ')+event.openedOn:'')));
   const depth=event.offers[event.to]?.depth?.filter(mark=>mark.rank<=4);
@@ -311,7 +312,7 @@ function eventRow(event,focus){
   details.append(table([tr('学校','School'),tr('报价','Offer'),tr('学校年度支出','Annual school cost'),tr('队员年净自付','Annual net out-of-pocket')],
    Object.entries(event.offers).map(([id,o])=>[teamName(id),scholarshipOffer(o.amount-(o.annualBonus??0),o.fullCost,o.annualBonus),dollars(o.amount),dollars(o.fullCost-o.amount)])));
   break;
- case 'portal':summary=event.name+tr(' 进入门户',' entered the portal');details=text('p',priorScholarship(event));break;
+ case 'portal':summary=event.name+tr(' 进入门户',' entered the portal')+(event.simulatedPortal?tr('（模拟）',' (simulated)'):'');details=text('p',(event.originalSchool?event.originalSchool+' · ':'')+(event.rosterGrade?event.rosterYear+' · '+event.rosterGrade+' · ':'')+priorScholarship(event));break;
  case 'signed':{
   summary=event.name+tr(' · 正式签约 ',' · Signed with ')+teamName(event.final.school);
   const terms=(label,offer)=>[label,teamName(offer.school),scholarshipOffer(offer.aid-(offer.bonus||0)/4,
@@ -363,6 +364,8 @@ function eventRow(event,focus){
  }
  default:return null;
  }
+ if(event.year&&bundle.recruiting.cohortEvidence?.[String(event.year)]?.state==='estimated')
+  summary+=tr('（届别推定）',' (class year estimated)');
  const row=document.createElement('details');row.dataset.date=event.date;row.append(text('summary',event.date+' · '+summary),details);
  return row;
 }

@@ -1,0 +1,23 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};
+const ctx=vm.createContext({window:{},localStorage,Date,URLSearchParams});
+for(const file of ['staff-team.js','coach-energy.js','recruit-season-ai.js','dynasty-state.js']){vm.runInContext(fs.readFileSync(file,'utf8'),ctx);Object.assign(ctx,ctx.window)}
+const {Dynasty:d,RecruitSeasonAI:ai}=ctx.window;
+d.register({id:'virginia',roster:[],history:[]});
+const real={id:'real-29',name:'Real candidate',ranking2028:3,entryYear:2029,profile:'https://example.org/profile',marks:[{event:'100 Free',seconds:50,date:'2027-03-01',course:'SCY',relay:false}]};
+const missing={id:'unknown-results',name:'No results',ranking2028:5,entryYear:2029,marks:[]};
+const estimated={id:'real-30',name:'Estimated class',ranking2028:2,entryYear:2030,estimatedClass:true,classEvidence:'inferred',marks:[{event:'100 Free',seconds:51,date:'2026-12-01',course:'SCY',relay:false}]};
+const data={schools:[{id:'virginia',name:'Virginia'}],schoolCosts:{Virginia:{nonresident:70000}},people:[],cohorts:{2029:[real,missing],2030:[estimated]}};
+const base={virginia:{remaining26:200000,remaining27:300000,years:{2028:300000,2029:400000,2030:400000,2031:400000},pool:100000,gaps:{'100 Free':[51]},capacity:100}};
+ctx.window.AssistantTeam.annualPayroll=()=>140000;ctx.window.SchoolOffice={budget:()=>2000000,headAt:()=>null};
+d.configureRecruitAI(ai.init(data,base,{seed:17,player:'virginia'}));
+while(d.state().date<'2027-06-28')assert(d.advance().ok);
+const cohort=d.state().recruitAI;
+assert.equal(cohort.entryYear,2029);assert.equal(cohort.people[0].name,'Real candidate');assert.equal(cohort.people[0].marks[0].date,'2027-03-01');assert.equal(cohort.people[0].profile,real.profile);
+assert.equal(cohort.people[1].marks.length,0,'missing results are not fabricated');
+assert.equal(d.state().recruitAI.people[0].name,'Real candidate','cohort survives a save');
+while(d.state().date<'2028-06-19')assert(d.advance().ok);
+assert.equal(d.state().recruitAI.entryYear,2030);assert.equal(d.state().recruitAI.people[0].name,'Estimated class');
+assert.equal(d.state().recruitAI.people[0].estimatedClass,true);assert.equal(d.state().recruitAI.people[0].classEvidence,'inferred');
+console.log('PASS real 2029 cohort rollover, missing marks and save');

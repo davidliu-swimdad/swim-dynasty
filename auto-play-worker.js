@@ -51,7 +51,7 @@ function start(bundle,focus,strategy,seed,origin,profileTemplates){
  const world=Dynasty.state();
  if(!world.recruitAI){
   const year=CoachFinance.period(initial);
-  const people=year>2026?RecruitSeasonAI.generateClass(data.people,year+2,seed):data.people;
+  const people=year>2026?(data.cohorts?.[String(year+2)]?.length?data.cohorts[String(year+2)]:RecruitSeasonAI.generateClass(data.people,year+2,seed)):data.people;
   world.recruitAI=RecruitSeasonAI.init({...data,people},baseline,{seed,entryYear:year+2,player:'demo',
    strategies:Object.fromEntries(data.schools.map(item=>[item.id,item.id===focus?strategy.recruit:CoachStrategy.opponent(item.id,seed).recruit]))});
  }
@@ -470,13 +470,13 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
   if(active.management!=='idle')cultivateTransferTargets(focus,date,output);
   for(const [key,portal] of Object.entries(world.transferPortal||{})){
    if(!seenPortals.has(key)&&!(portal.fifthYear&&portal.closed&&portal.to===portal.from)){
-    seenPortals.add(key);output.push({kind:'portal',team:portal.from,date:portal.openedOn,name:portal.name,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus});
+    seenPortals.add(key);output.push({kind:'portal',team:portal.from,date:portal.openedOn,name:portal.name,originalSchool:portal.source?.originalSchool,rosterGrade:portal.source?.rosterGrade,rosterYear:portal.source?.rosterYear,simulatedPortal:portal.simulatedPortal,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus});
    }
    if(!portal.to||settled.has(key))continue;
    settled.add(key);
    if(portal.from===focus&&portal.to===focus&&portal.fifthYear&&
     output.some(entry=>entry.kind==='fifth'&&entry.id===portal.athleteId&&entry.status==='accepted'))continue;
-   output.push({kind:'transfer',date:portal.decidedOn??date,name:portal.name,from:portal.from,to:portal.to,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus,openedOn:portal.openedOn,offers:structuredClone(portal.offers),arrival:portal.arrivalOn,fifth:!!portal.fifthYear});
+   output.push({kind:'transfer',date:portal.decidedOn??date,name:portal.name,from:portal.from,originalSchool:portal.source?.originalSchool,rosterGrade:portal.source?.rosterGrade,rosterYear:portal.source?.rosterYear,simulatedPortal:portal.simulatedPortal,to:portal.to,priorAward:portal.priorAward,priorFullCost:portal.priorFullCost,priorBonus:portal.priorBonus,openedOn:portal.openedOn,offers:structuredClone(portal.offers),arrival:portal.arrivalOn,fifth:!!portal.fifthYear});
   }
   const season=world.recruitAI;
   for(const prior of season.archive||[])addRecruitEvents(output,prior,focus,recruits,true);

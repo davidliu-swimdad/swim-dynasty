@@ -17,4 +17,9 @@ assert.equal(Dynasty.advance().ok,true);assert.equal(Dynasty.state().date,'2026-
 const exported=records.get(Dynasty.key);records.clear();records.set(Dynasty.key,exported);assert.equal(Dynasty.state().recruitAI.people.length,300,'restored save remains readable');
 records.set(Dynasty.key,JSON.stringify({version:1,date:'2026-06-22',schools:{},recruitAI:initial}));
 assert.equal(Dynasty.state().recruitAI.people[0].marks.length,160,'uncompressed legacy saves remain readable');
+const large=Dynasty.state();large.externalTransferPool=Array.from({length:400},(_,i)=>({id:'outside'+i,description:'independent school and dated result data '.repeat(400)}));
+large.recruitAI.cohorts={2030:Array.from({length:300},(_,i)=>({id:'real'+i,estimatedClass:true,marks:[{event:'100 Free',date:'2026-10-12',seconds:50,relay:false,url:'https://example.com/time'}]}))};
+const dense=Dynasty.serialize(large);assert(dense.length<limit,'multi-year catalogs fit the quota');records.set(Dynasty.key,dense);
+assert.equal(Dynasty.state().externalTransferPool.length,400);assert.equal(Dynasty.state().recruitAI.cohorts[2030][0].estimatedClass,true);
+assert.equal(Dynasty.state().recruitAI.cohorts[2030][0].marks[0].date,'2026-10-12','expanded sections preserve mark provenance');
 console.log('PASS: large unified save, relay provenance, restore and legacy compatibility');
