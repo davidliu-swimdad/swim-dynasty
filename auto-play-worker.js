@@ -232,8 +232,19 @@ function cultivateTransferTargets(focus,date,output){
  }finally{select('demo')}
 }
 
-function recruitingTop25(season){
- return (season.people||data.people).filter(p=>Number(p.ranking2028)>0&&Number(p.ranking2028)<=25)
+function recapPeople(season){
+ if(Array.isArray(season.people))return season.people;
+ if(season.entryYear===2028)return data.people;
+ const candidates=data.cohorts?.[String(season.entryYear)]||[];
+ // Old saves can contain fictional cohorts with no matching bundled roster.
+ // Don't attribute their outcomes or ranks to an unrelated class.
+ const evidence=new Set(Object.keys(season.decisions||{}));
+ for(const team of Object.values(season.teams||{}))
+  for(const entry of [...team.visits,...team.offers,...team.commits])evidence.add(entry.person);
+ return candidates.some(person=>evidence.has(person.id))?candidates:[];
+}
+function recruitingTop25(season,people){
+ return people.filter(p=>Number(p.ranking2028)>0&&Number(p.ranking2028)<=25)
   .sort((a,b)=>a.ranking2028-b.ranking2028).map(p=>{
    const visits=[],offers=[];
    for(const [schoolId,team] of Object.entries(season.teams)){
@@ -246,11 +257,12 @@ function recruitingTop25(season){
 }
 function addRecruitEvents(output,season,focus,seen,finished){
  const team=season.teams[focus];
+ const people=recapPeople(season);
  for(const offer of team.commits){
   const key=season.entryYear+':'+offer.person;
   if(seen.has(key))continue;
   seen.add(key);
-  const person=(season.people||data.people).find(p=>p.id===offer.person);
+  const person=people.find(p=>p.id===offer.person);
   const offers=Object.entries(season.teams).flatMap(([schoolId,t])=>t.offers.filter(o=>o.person===offer.person)
    .map(o=>({schoolId,visit:t.visits.find(v=>v.person===offer.person)?.date,...o})));
   output.push({kind:'recruit',gain:Dynasty.state().recruitAffinity?.[offer.person]?.[focus]?.commitmentGain,date:offer.date,year:season.entryYear,name:person?.name??offer.person,offers});
@@ -260,7 +272,7 @@ function addRecruitEvents(output,season,focus,seen,finished){
   seen.add(summary);
   output.push({kind:'recruit-summary',date:(season.entryYear-2)+'-12-07',year:season.entryYear,
    visits:team.visits.length,offers:team.offers.length,commits:team.commits.length,
-   top25:recruitingTop25(season),names:team.commits.map(o=>(season.people||data.people).find(p=>p.id===o.person)?.name??o.person)});
+   top25:recruitingTop25(season,people),names:team.commits.map(o=>people.find(p=>p.id===o.person)?.name??o.person)});
  }
 }
 function manageRoster(focus,date,strategy,output){
