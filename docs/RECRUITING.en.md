@@ -99,7 +99,7 @@ The v0.3.1 pack replayed the 2026–27 weekly calendar through the summer portal
 All 180 opening swimmers stayed in both the untouched and role-discussion-only comparisons. In the departure-discussion policy, 12 of 50 race-focused, 12 of 60 development-focused and one of 70 stability-focused swimmers agreed to leave. The other 155 declined. The full policy used 36 coach-hours over two weeks per school per run, with no direct expense. Neither accepting the discussion nor appearing in the portal released any aid. English and Chinese Chrome saves both restored the conversation response after export and import.
 
 
-In Recruiting, scroll to the roster below the budget to find Swimmer relationships, Pre-signing commitments, Private transfer contacts and the Transfer portal. Panels appear when there are eligible swimmers or current entries.
+In Recruiting, scroll to the roster below the budget to find Swimmer relationships, Pre-signing commitments, Private transfer contacts and the Transfer portal. Panels appear when there are eligible swimmers or current entries. Outside entries labeled “simulated transfer” use roster context, but their portal status, offers, and destinations are fictional.
 
 Enter an annual scholarship amount, using 0 if you are offering only an allowance. The two amounts together must fit the budget in every remaining season; errors appear beside the offer.
 

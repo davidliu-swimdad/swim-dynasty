@@ -417,11 +417,11 @@ function renderTransfers(world,year,team){
  }
  for(const [key,p] of entries){
   const row=document.createElement('p');
-  const from=data.schools.find(s=>s.id===p.from)?.name||p.from;
+  const from=(p.simulatedPortal?p.source?.originalSchool:null)||data.schools.find(s=>s.id===p.from)?.name||(p.from==='outside'?T('外校','Outside school'):p.from);
   const destination=p.to==='outside'?T('外校','Outside school'):data.schools.find(s=>s.id===p.to)?.name||p.to;
   const waiting=Dynasty.replacementStatus(world,team,key,year)==='waiting';
   const canOffer=!waiting&&!p.to&&!p.closed&&!p.offers[team]&&(state.date<year+'-08-16'||(p.playerReplacement?.date===state.date&&p.playerReplacement.team===team));
-  row.innerHTML=esc(p.name)+' · '+esc(from)+' · '+(p.to?esc([destination,p.arrivalOn].filter(Boolean).join(' · ')):
+  row.innerHTML=esc(p.name)+(p.simulatedPortal?T('（模拟转学）',' (simulated transfer)'):'')+' · '+esc(from)+' · '+(p.to?esc([destination,p.arrivalOn].filter(Boolean).join(' · ')):
    p.closed?T('窗口已关闭','Window closed'):p.offers[team]?.accepted===false?T('本校报价已落选，预算已释放','Our offer was declined and funds released'):
     p.offers[team]?T('本校报价待比较','Our offer is pending'):waiting?T('递补暂不能报价','Replacement offer on hold'):T('等待转学','Seeking a transfer'));
   row.append(document.createTextNode(' · '+T('对本校好感度 ','Affinity for us ')+Dynasty.transferAffinity(world,key,team)));
