@@ -137,7 +137,7 @@ function meet(world,date,focus,kind,group){
   teams:teams.map(team=>team.id),standings:result.standings,highlights:Object.entries(result.events).flatMap(([event,rows])=>
    rows.filter(row=>row.place<=8).map(row=>({event,team:row.teamId,name:row.name,place:row.place,points:row.points})))};
 }
-function pursueFlip(focus,date,plans,output,diagnostics=[]){
+function pursueFlip(focus,date,plans,output,diagnostics){
  if(date.slice(5)<'01-04'||date.slice(5)>'02-21')return;
  const world=Dynasty.state(),year=Number(date.slice(0,4)),entryYear=year+1;
  const ledger=world.recruitAI.teams[focus];
@@ -162,7 +162,7 @@ function pursueFlip(focus,date,plans,output,diagnostics=[]){
   }));
  const ordered=candidates.filter(c=>c.needs.length&&c.cost<=room&&!c.p.preSigning?.offers?.[focus]&&!plan.tried.has(c.p.personId))
   .sort((a,b)=>b.needs.length-a.needs.length||b.margin-a.margin||a.cost-b.cost||a.p.personId.localeCompare(b.p.personId));
- diagnostics.push({kind:'flip-queue',date,year:entryYear,room,
+ if(candidates.length)diagnostics?.push({kind:'flip-queue',team:focus,date,year:entryYear,room,
   candidates:candidates.map(c=>({id:c.p.personId,needs:c.needs,cost:c.cost,rank:ordered.indexOf(c)+1,
    tried:plan.tried.has(c.p.personId)}))});
  select(focus);
@@ -465,7 +465,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
   for(const item of data.schools.filter(s=>s.id!==focus)){
    const plan=world.autoCoachStrategies[item.id];
    maintainCommitments(item.id,date);
-   if(plan?.management==='reinforce')pursueFlip(item.id,date,flipPlans,output,diagnostics);
+   if(plan?.management==='reinforce')pursueFlip(item.id,date,flipPlans,output);
   }
   if(active.management!=='idle')cultivateTransferTargets(focus,date,output);
   for(const [key,portal] of Object.entries(world.transferPortal||{})){
