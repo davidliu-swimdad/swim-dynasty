@@ -22,4 +22,13 @@ for(const e of [maintain,pursue])context.appendContact(e,'stanford',container,co
 assert.equal(container.children.length,3);assert.equal(context.contactGroup(maintain,'texas'),null,'other schools cannot see private flip contacts');
 assert.notEqual(context.contactGroup(a,'stanford').key,context.contactGroup({...a,date:'2027-07-13'},'stanford').key,'seasons do not merge');
 const second=new Element('section');context.appendContact(a,'stanford',second,context.contactGroup(a,'stanford'));assert.equal(second.children[0].querySelector('tbody').children.length,1,'separate spectator logs keep independent counts');
+const sameName=new Element('section');
+for(const e of [{...maintain,id:'a'},{...maintain,id:'b',date:'2026-07-16'},{...maintain,id:'a',date:'2026-07-20'}])
+ context.appendContact(e,'stanford',sameName,context.contactGroup(e,'stanford'));
+assert.match(sameName.children[0].querySelector('summary').textContent,/2 人 · 3 次/);
+assert.deepEqual(sameName.children[0].querySelector('tbody').children.map(row=>row.dataset.identity),['a','a','b']);
+const sameTransferName=new Element('section');
+for(const e of [{...a,transferKey:'michigan/a'},{...a,transferKey:'michigan/b'}])
+ context.appendContact(e,'stanford',sameTransferName,context.contactGroup(e,'stanford'));
+assert.match(sameTransferName.children[0].querySelector('summary').textContent,/2 人 · 2 次/);
 console.log('PASS grouped transfer, maintenance and flip calls preserve details and school privacy');

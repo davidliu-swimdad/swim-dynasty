@@ -421,17 +421,20 @@ function appendContact(event,view,container,group){
  if(!row){
   row=document.createElement('details');row.dataset.contactGroup=group.key;row.dataset.date=event.date;row.dataset.order=1;
   row.append(text('summary',''),table([tr('日期','Date'),tr('队员','Swimmer'),tr('原学校','Current school'),tr('话题','Topic'),tr('队员反应','Response'),tr('工时','Hours'),tr('本校好感度','Our affinity')],[]));
-  row._contactNames=new Set();row._contactCalls=0;row._contactHours=0;row._firstDate=event.date;row._lastDate=event.date;
+  row._contactPeople=new Set();row._contactCalls=0;row._contactHours=0;row._firstDate=event.date;row._lastDate=event.date;
   const later=Array.from(container.children).find(item=>item.dataset.date>event.date||(item.dataset.date===event.date&&Number(item.dataset.order)>1));
   container.insertBefore(row,later??null);
  }
- row._contactNames.add(event.name);row._contactCalls++;row._contactHours+=Number(event.hours)||0;
+ // Current traces carry stable IDs. Old replays can still use the name and original team.
+ const personKey=event.kind==='transfer-affinity'?event.transferKey:event.id;
+ const identity=String(personKey??(event.name+'|'+event.from));
+ row._contactPeople.add(identity);row._contactCalls++;row._contactHours+=Number(event.hours)||0;
  if(event.date<row._firstDate)row._firstDate=event.date;if(event.date>row._lastDate)row._lastDate=event.date;
  const title=group.kind==='transfer'?tr('转会目标联系汇总','Transfer contacts'):group.kind==='maintain'?tr('维护已承诺队员汇总','Commitment maintenance'):tr('联系潜在改承诺队员汇总','Potential flip contacts');
- row.querySelector('summary').textContent=(row._firstDate===row._lastDate?row._firstDate:row._firstDate+' – '+row._lastDate)+' · '+title+' · '+row._contactNames.size+tr(' 人 · ',' swimmers · ')+row._contactCalls+tr(' 次 · ',' calls · ')+row._contactHours+tr(' 小时',' hours');
+ row.querySelector('summary').textContent=(row._firstDate===row._lastDate?row._firstDate:row._firstDate+' – '+row._lastDate)+' · '+title+' · '+row._contactPeople.size+tr(' 人 · ',' swimmers · ')+row._contactCalls+tr(' 次 · ',' calls · ')+row._contactHours+tr(' 小时',' hours');
  const reaction=callReactions[event.reaction],topic=callTopics[event.topic],affinity=event.affinityAfter??event.affinity;
  const values=[event.date,event.name,teamName(event.from),topic?tr(...topic):'—',reaction?tr(...reaction):'—',event.hours,(event.affinityBefore!=null?event.affinityBefore+' → ':'')+(affinity??'—')];
- const body=row.querySelector('tbody'),line=document.createElement('tr');line.dataset.person=event.name;line.dataset.date=event.date;for(const value of values)line.append(text('td',value??'—'));const later=Array.from(body.children).find(item=>item.dataset.person.localeCompare(event.name)>0||(item.dataset.person===event.name&&item.dataset.date>event.date));body.insertBefore(line,later??null);
+ const body=row.querySelector('tbody'),line=document.createElement('tr');line.dataset.person=event.name;line.dataset.identity=identity;line.dataset.date=event.date;for(const value of values)line.append(text('td',value??'—'));const later=Array.from(body.children).find(item=>item.dataset.person.localeCompare(event.name)>0||(item.dataset.person===event.name&&(item.dataset.identity>identity||(item.dataset.identity===identity&&item.dataset.date>event.date))));body.insertBefore(line,later??null);
 }
 function appendTo(event,view,container){
  if(!visibleFor(event,view))return;

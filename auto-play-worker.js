@@ -226,7 +226,7 @@ function cultivateTransferTargets(focus,date,output){
    try{
     const topic=Dynasty.suggestedRecruitTopic(world,portal,focus);
     const result=Dynasty.contactTransfer(portal.from,portal.athleteId,focus,date,topic,key);
-    output.push({kind:'transfer-affinity',date,name:portal.name,from:portal.from,to:focus,hours:2,affinity:result.affinityAfter,...result});
+    output.push({kind:'transfer-affinity',date,transferKey:key,name:portal.name,from:portal.from,to:focus,hours:2,affinity:result.affinityAfter,...result});
    }catch(error){if(error.message!=='Contact unavailable'&&error.message!=='Contact limit'&&error.message!=='Insufficient coaching hours')throw error}
   }
  }finally{select('demo')}
