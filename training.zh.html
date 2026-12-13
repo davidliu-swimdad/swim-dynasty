@@ -1234,7 +1234,7 @@ function renderPacks(){
  el('packList').innerHTML='<p>当前赛季：'+esc(snapshot.name??'内置演示')+'</p>'
  +(snapshot.id?'<button data-builtin>返回内置赛季</button>':'')
  +(packFiles.length?'<h3>目录中的数据包</h3>':'<p class="muted">选择一次目录，游戏会扫描其中的 ZIP。</p>')
- +packFiles.map(({member,pack,file},i)=>'<article class="panel"><strong>'+esc(pack.name??pack.meet.name)+'</strong> <small>'+esc(file)+'</small><p>'+(member==='season.json'?pack.roster.length+' 名运动员 · '+pack.schedule.length+' 场赛程 · '+pack.results.length+' 条开档成绩':esc(pack.meet.date)+' · '+pack.events.length+' 个项目')+'</p>'+(member==='season.json'?'<label>开档日期<input type="date" data-start-date="'+i+'" value="'+esc(pack.start)+'"></label>':'')+'<button data-load-pack="'+i+'">'+(member==='season.json'?'进入该赛季':'加载比赛')+'</button></article>').join('')
+ +packFiles.map(({member,pack,file},i)=>'<article class="panel"><strong>'+esc(pack.name??pack.meet.name)+'</strong> <small>'+esc(file)+'</small><p>'+(member==='season.json'?pack.roster.length+' 名运动员 · '+pack.schedule.length+' 场赛程 · '+pack.results.length+' 条开档成绩':esc(pack.meet.date)+' · '+pack.events.length+' 个项目')+'</p>'+(member==='season.json'?'<label>开档日期<input type="date" data-start-date="'+i+'" value="'+esc(pack.start)+'"></label>':'')+'<button data-load-pack="'+i+'">'+(member==='season.json'?'进入该赛季':'加载比赛')+'</button><div role="status" data-pack-feedback></div></article>').join('')
  +(rejectedPacks.length?'<details><summary>未识别的 ZIP</summary><ul>'+rejectedPacks.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></details>':'');
  if(packFiles.some(p=>p.member==='season.json'))el('packList').innerHTML+=renderNcaa();
  if(snapshot.schedule?.length)el('packList').innerHTML+='<details><summary>查看赛程</summary>'+table(['日期','比赛','对手'],snapshot.schedule.map(m=>[esc(m.date),esc(m.name),Array.isArray(m.opponents)?m.opponents.map(esc).join('、'):'—']))+'</details>';
@@ -1250,6 +1250,8 @@ el('packFolder').onchange=async e=>{await scanPacks(e.target.files);e.target.val
 el('completeBundle').onchange=async e=>{const status=el('bundleStatus');try{let file=e.target.files[0];if(!file)return;status.textContent="正在读取和校验数据包…";let bundle=await BundleImport.read(file);for(const x of bundle.schools)validateSeason(x.pack);status.textContent="正在保存招募数据…";await BundleImport.saveRecruiting(bundle.recruiting);status.textContent="正在保存球队数据…";for(const x of bundle.schools)Dynasty.register(x.pack);Dynasty.registerTransferFunding(bundle.recruiting);packFiles.splice(0,packFiles.length,...bundle.schools);await seasonStore('put',packFiles,'swim-dynasty-pack-catalog-v1');rejectedPacks=[];renderPacks();status.textContent="完整数据包导入完成：16 校和招募数据。"}catch(err){status.textContent="导入失败："+err.message;alert(status.textContent)}finally{e.target.value=''}};
 el('packList').onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;
+ const feedback=b.hasAttribute('data-load-pack')?b.closest('article')?.querySelector('[data-pack-feedback]'):null;
+ if(feedback)feedback.textContent='';
  try{
   if(b.hasAttribute('data-ncaa-next')){ncaaStage=(ncaaStage+1)%5;renderPacks();el('ncaaProjectionTitle').focus({preventScroll:true});el('ncaaProjection').scrollIntoView();return}
   if(b.hasAttribute('data-builtin')){await seasonStore('delete');gameStorage.removeItem(activeSeasonKey);location.reload();return}
@@ -1257,7 +1259,11 @@ el('packList').onclick=async e=>{
   const {member,pack}=packFiles[Number(b.dataset.loadPack)];
   if(member==='season.json'){const date=document.querySelector('[data-start-date="'+b.dataset.loadPack+'"]')?.value||pack.start;const selected=seasonForStart(pack,date);validateSeason(selected);await seasonStore('put',selected);location.reload();return}
   loadMeet(pack);
- }catch(err){notify('无法加载数据包。'+err.message)}
+ }catch(err){
+  const message='无法加载数据包。'+err.message;
+  if(feedback){feedback.textContent=message;feedback.scrollIntoView({block:'nearest'});}
+  else notify(message);
+ }
 };
 
 catchUpTraining();
