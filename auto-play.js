@@ -402,8 +402,33 @@ function activeWatchLog(tab){
  try{return !tab.closed&&tab.document.getElementById('watch-log')}
  catch{return null}
 }
+// Group only the visible school's own calls; retain individual events in
+// watchRows and the diagnostic report for replay and troubleshooting.
+function contactGroup(event,view){
+ if(event.kind==='transfer-affinity')return {key:'transfer|'+view+'|'+event.date.slice(0,4),kind:'transfer'};
+ if(event.kind==='flip-contact'&&event.team===view){const kind=event.from===view?'maintain':'pursue';return {key:kind+'|'+view+'|'+event.date.slice(0,4),kind}}
+ return null;
+}
+function appendContact(event,view,container,group){
+ let row=Array.from(container.children).find(item=>item.dataset.contactGroup===group.key);
+ if(!row){
+  row=document.createElement('details');row.dataset.contactGroup=group.key;row.dataset.date=event.date;row.dataset.order=1;
+  row.append(text('summary',''),table([tr('日期','Date'),tr('队员','Swimmer'),tr('原学校','Current school'),tr('话题','Topic'),tr('队员反应','Response'),tr('工时','Hours'),tr('本校好感度','Our affinity')],[]));
+  row._contactNames=new Set();row._contactCalls=0;row._contactHours=0;row._firstDate=event.date;row._lastDate=event.date;
+  const later=Array.from(container.children).find(item=>item.dataset.date>event.date||(item.dataset.date===event.date&&Number(item.dataset.order)>1));
+  container.insertBefore(row,later??null);
+ }
+ row._contactNames.add(event.name);row._contactCalls++;row._contactHours+=Number(event.hours)||0;
+ if(event.date<row._firstDate)row._firstDate=event.date;if(event.date>row._lastDate)row._lastDate=event.date;
+ const title=group.kind==='transfer'?tr('转会目标联系汇总','Transfer contacts'):group.kind==='maintain'?tr('维护已承诺队员汇总','Commitment maintenance'):tr('联系潜在改承诺队员汇总','Potential flip contacts');
+ row.querySelector('summary').textContent=(row._firstDate===row._lastDate?row._firstDate:row._firstDate+' – '+row._lastDate)+' · '+title+' · '+row._contactNames.size+tr(' 人 · ',' swimmers · ')+row._contactCalls+tr(' 次 · ',' calls · ')+row._contactHours+tr(' 小时',' hours');
+ const reaction=callReactions[event.reaction],topic=callTopics[event.topic],affinity=event.affinityAfter??event.affinity;
+ const values=[event.date,event.name,teamName(event.from),topic?tr(...topic):'—',reaction?tr(...reaction):'—',event.hours,(event.affinityBefore!=null?event.affinityBefore+' → ':'')+(affinity??'—')];
+ const line=row.querySelector('tbody').insertRow();for(const value of values)line.append(text('td',value??'—'));
+}
 function appendTo(event,view,container){
  if(!visibleFor(event,view))return;
+ const group=contactGroup(event,view);if(group){appendContact(event,view,container,group);return}
  const row=eventRow(event,view);
  if(!row)return;
  const order=event.kind==='school-visits'?0:event.kind==='recruit'?2:1;
