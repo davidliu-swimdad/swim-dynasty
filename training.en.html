@@ -1218,8 +1218,8 @@ function renderNcaa(){
  const teams=[...catalog.values()].map(pack=>ncaaRoster(pack,year,world));
  const titles=['2026–27 Start','2027–28 Season transition','2028 NCAA Women’s Swimming Finals Projection','2028–29 Season transition','2029 NCAA Women’s Swimming Finals Projection'];
  const buttons=['View projected 2027–28 rosters','View 2028 NCAA finals projection','View projected 2028–29 rosters','View 2029 NCAA finals projection','Back to projection start'];
- return '<section class="panel" id="ncaaProjection"><h3>'+titles[ncaaStage]+'</h3><p><strong>Standalone multi-season projection</strong> · These controls only change the projection view; they do not advance or reset your game.</p><p>'+teams.length+
-  '  schools · Departures follow class year and recruits join in the fall. Finals use the relevantSeasonautumn baseline andScored summer training estimates, relaysUse   swimmersestimated times. The projection applies simulated qualifying times and an 18-swimmer roster limit. Diving and preliminaries are excluded. </p>'+
+ return '<section class="panel" id="ncaaProjection"><h3 id="ncaaProjectionTitle" tabindex="-1">'+titles[ncaaStage]+'</h3><p><strong>Standalone multi-season projection</strong> · These controls only change the projection view; they do not advance or reset your game.</p><p>'+teams.length+
+  '  schools · Departures follow class year and recruits join in the fall. Finals use the corresponding season’s fall baseline and summer training estimates; relays are estimated from swimmers’ times. The projection applies simulated qualifying times and an 18-swimmer roster limit. Diving and preliminaries are excluded. </p>'+
   ([2,4].includes(ncaaStage)?ncaaFinal(teams):table(['School','On roster','Joined (Cumulative)','Departed (Cumulative)','Class year unverified'],
   teams.map(t=>[esc(t.team),t.swimmers.length,esc(t.joined.join(', ')),esc(t.departed.join(', ')),esc(t.unknown.join(', '))])))+
   '<button data-ncaa-next>'+buttons[ncaaStage]+'</button></section>';
@@ -1251,7 +1251,7 @@ el('completeBundle').onchange=async e=>{const status=el('bundleStatus');try{let 
 el('packList').onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
-  if(b.hasAttribute('data-ncaa-next')){ncaaStage=(ncaaStage+1)%5;renderPacks();el('ncaaProjection').scrollIntoView();return}
+  if(b.hasAttribute('data-ncaa-next')){ncaaStage=(ncaaStage+1)%5;renderPacks();el('ncaaProjectionTitle').focus({preventScroll:true});el('ncaaProjection').scrollIntoView();return}
   if(b.hasAttribute('data-builtin')){await seasonStore('delete');gameStorage.removeItem(activeSeasonKey);location.reload();return}
   if(b.dataset.loadPack===undefined)return;
   const {member,pack}=packFiles[Number(b.dataset.loadPack)];

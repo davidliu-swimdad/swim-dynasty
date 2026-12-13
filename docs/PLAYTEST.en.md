@@ -23,7 +23,7 @@
 
 On baseline `a23cb01`, using the full bundle and default training without live opponent AI, 145 weekly advances ran from June 15, 2026 to March 26, 2029 (Week 146), with reloads in both intervening summers and no uncaught browser errors. The unified export was 28.5 MB and restored in a clean English Chromium context to Week 146 with the same 12 trainable swimmers.
 
-The standalone 2029 swimming-only projection displayed 16 schools and 18 events. After the weekly run the top three were Virginia 498.5, Texas 422.5, Stanford 376.5; at opening the same teams led with 489, 416, and 382. These are **projection outputs**, not a championship played from the save: Stanford's Meets page still had no playable NCAA meet. Do not interpret the totals as a prediction of the actual 2029 championship.
+The standalone 2029 swimming-only projection displayed 16 schools and 18 events. After the weekly run the top three were Virginia 498.5, Texas 422.5, Stanford 376.5; at opening the same teams led with 489, 416, and 382. These are **projection outputs**, not a championship played from the save: Stanford's Meets page still had no playable NCAA meet. Do not interpret the totals as a prediction of the actual 2029 championship. In Offline packs, each projection button moves keyboard focus to the new results heading without changing the saved game.
 
 ## Post-merge browser regression (PR #5)
 
