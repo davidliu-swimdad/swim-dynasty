@@ -44,6 +44,8 @@ The main menu opens a bilingual recruiting dashboard. Training and recruiting sh
 
 The dataset is a work in progress: the top 300 prospects in the 2028 class each have at least three usable NCAA events, including some estimates converted from meter-course results. Real 2029 names and marks remain incomplete and missing marks are not invented; the 2030 class uses real age-group swimmers, but their class years and game-generated ranks are estimates. The outside transfer pool may use real names, class years and times from rankings and rosters, but portal entries, offers and transfers are game simulations, not real events. Entry years are inferred from roster class and unusual eligibility may require verification. Marks retain their dates and verified relay lead-off markers; unverified relay legs are excluded. Budgets, scholarships and decisions are estimates. Data collection code and raw snapshots are not published here.
 
+The bundle can contain more prospects than a live save uses. For high-school recruiting, autoplay and the live opponent AI use only recruits ranked 300 or better in each class. A larger source list does not expand that AI pool.
+
 To test the JavaScript game rules locally, run `for f in tests/*.test.js; do node "$f" || break; done` with Node.js installed. For an AI tester, ask it to clone the project, download the release bundle, serve the game locally, import the single ZIP, and report reproducible findings without changing the game rules.
 
 ## Play with AI — or coach the team yourself
