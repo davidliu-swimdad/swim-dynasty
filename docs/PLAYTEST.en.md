@@ -85,6 +85,8 @@ Fixes address browser quota exhaustion, repeated decompression freezing the fina
 
 ## Coaching staff, negotiations, and hiring regression tests
 
+In Athletics Department, proposal validation and counteroffers appear next to the negotiation buttons. An invalid proposal keeps your entries and uses no coach hours. A valid counteroffer keeps keyboard focus on Submit proposal so you can revise your terms or accept the school’s offer.
+
 Staffing and recruiting use the same four-year scholarship reservations, including signed AI commitments, overlapping classes, and class-specific buffers. A pay increase or new hire starts the following Monday. The first season uses prorated payroll and future seasons reserve the full annual increase.
 
 Uncontested concessions now have a ceiling equivalent to $50,000 in team budget or $10,000 in head-coach salary. The school credits at most one extra recruit, ten percentage points of roster continuity, and two places beyond an assessed ranking. Recruiting goals for a class outside the simulation carry no bargaining value. These are gameplay settings.
