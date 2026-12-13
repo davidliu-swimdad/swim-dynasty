@@ -391,7 +391,7 @@ copyButton.onclick=async()=>{
  copyStatus.replaceChildren();
  try{
   await navigator.clipboard.writeText(payload);
-  copyStatus.textContent=tr('调试信息已复制，可以直接粘贴到对话。','Diagnostics copied. Paste them into the conversation.');
+  copyStatus.textContent=tr('调试信息已复制，请仅在私下排查时分享。','Diagnostics copied. Share only for private troubleshooting.');
  }catch{
   const field=document.createElement('textarea');
   field.rows=7;
