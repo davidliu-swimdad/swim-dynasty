@@ -387,7 +387,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
    const visits=team.visits.slice(previous.visits);
    if(visits.length)frames.push({kind:'school-visits',team:id,date:visits[0].date,year:season.entryYear,session:visits[0].session,
     visits:visits.map(visit=>{
-     return {name:names.get(visit.person)??visit.person,affinity:visit.affinity??null,calls:visit.callsBeforeVisit??null,conversation:visit.conversation??{}};
+     return {name:names.get(visit.person)??visit.person,affinity:visit.affinity??null,calls:visit.callsBeforeVisit??null,conversation:visit.conversation??{},callHistory:visit.callHistory??[]};
     })});
    if(id!==focus)for(const commit of team.commits.slice(previous.commits)){
     const competitors=Object.entries(season.teams).flatMap(([schoolId,rival])=>rival.offers.filter(offer=>offer.person===commit.person)

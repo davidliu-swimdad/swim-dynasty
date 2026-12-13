@@ -16,6 +16,7 @@ vm.runInContext(src.slice(src.indexOf('function contactGroup('),src.indexOf('fun
 const container=new Element('section'),a={kind:'transfer-affinity',date:'2026-07-13',name:'A',from:'michigan',to:'stanford',hours:2,topic:'training',reaction:'curious',affinityBefore:50,affinityAfter:52};
 for(const e of [a,{...a,date:'2026-07-20',affinityBefore:52,affinityAfter:53},{...a,name:'B',from:'virginia'}])context.appendContact(e,'stanford',container,context.contactGroup(e,'stanford'));
 assert.equal(container.children.length,1);assert.equal(container.children[0].querySelector('tbody').children.length,3);assert.match(container.children[0].querySelector('summary').textContent,/2 人 · 3 次 · 6 小时/);
+assert.deepEqual(container.children[0].querySelector('tbody').children.map(row=>row.dataset.person+' '+row.dataset.date),['A 2026-07-13','A 2026-07-20','B 2026-07-13']);
 const maintain={...a,kind:'flip-contact',team:'stanford',from:'stanford'},pursue={...maintain,from:'texas'};
 for(const e of [maintain,pursue])context.appendContact(e,'stanford',container,context.contactGroup(e,'stanford'));
 assert.equal(container.children.length,3);assert.equal(context.contactGroup(maintain,'texas'),null,'other schools cannot see private flip contacts');

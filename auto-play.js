@@ -136,9 +136,16 @@ function eventRow(event,focus){
   const names=event.visits.slice(0,3).map(visit=>visit.name).join(tr('、',', '));
   const extra=event.visits.length>3?tr(' 等 '+event.visits.length+' 人',' and '+(event.visits.length-3)+' more'):'';
   summary=tr(event.year+' 届'+(event.session==='group'?'团体访校':'专项访校')+' · ',event.year+(event.session==='group'?' group visit · ':' targeted visit · '))+names+extra;
-  const estimate=visit=>{const notes=visit.conversation||{},labels={academics:tr('学业','Academics'),training:tr('发展','Development'),lineup:tr('出场','Lineup'),aid:tr('奖学金','Aid')};const evidence=Object.entries(notes).filter(([key,v])=>labels[key]&&v.observedCount>0).map(([key,v])=>[key,Math.max(0,v.observedTotal/v.observedCount)]),total=evidence.reduce((n,[,v])=>n+v,0);if(evidence.length<2||!total)return tr('信息不足','Not enough information');let used=0;return evidence.map(([key,value],i)=>{const n=i===evidence.length-1?100-used:Math.round(100*value/total);used+=n;return labels[key]+' '+n+'%'}).join(' · ')+tr('（按好感度变化估计；仅已谈话题，地域未知）',' (estimated from affinity changes; discussed topics only, location unknown)')};
-  details=table([tr('候选人','Recruit'),tr('电话次数','Calls'),tr('对本校好感度','Affinity for our school'),tr('教练判断（话题反应）','Coach estimate (topic responses)')],
-   event.visits.map(visit=>[visit.name,visit.calls??'—',visit.affinity??'—',estimate(visit)]));
+  const estimate=visit=>{const notes=visit.conversation||{},labels={academics:tr('学业','Academics'),training:tr('发展','Development'),lineup:tr('出场','Lineup'),aid:tr('奖学金','Aid')};const evidence=Object.entries(notes).filter(([key,v])=>labels[key]&&v.observedCount>0).map(([key,v])=>[key,Math.max(0,v.observedTotal/v.observedCount)]),total=evidence.reduce((n,[,v])=>n+v,0);if(evidence.length<2||!total)return tr('信息不足','Not enough information');let used=0;return evidence.map(([key,value],i)=>{const n=i===evidence.length-1?100-used:Math.round(100*value/total);used+=n;return labels[key]+' '+n+'%'}).join(' · ')};
+  details=document.createElement('div');
+  details.append(text('p',tr('教练判断按好感度变化估计；仅包括已谈话题，地域偏好未知。','Coach estimates are based on affinity changes and discussed topics; geographic preference is unknown.')));
+  for(const visit of event.visits){
+   const person=document.createElement('details');
+   person.append(text('summary',visit.name+' · '+tr('电话 ','Calls ')+(visit.calls??'—')+' · '+tr('本校好感度 ','Our affinity ')+(visit.affinity??'—')+' · '+estimate(visit)));
+   const calls=visit.callHistory||[];
+   person.append(calls.length?table([tr('日期','Date'),tr('话题','Topic'),tr('队员反应','Response'),tr('本校好感度','Our affinity')],calls.map(call=>[call.date,callTopics[call.topic]?tr(...callTopics[call.topic]):'—',callReactions[call.reaction]?tr(...callReactions[call.reaction]):'—',call.affinityBefore+' → '+call.affinityAfter])):text('p',tr('没有保存逐次电话记录。','Individual call records were not saved.')));
+   details.append(person);
+  }
   break;
  }
  case 'agreement':{
@@ -424,7 +431,7 @@ function appendContact(event,view,container,group){
  row.querySelector('summary').textContent=(row._firstDate===row._lastDate?row._firstDate:row._firstDate+' – '+row._lastDate)+' · '+title+' · '+row._contactNames.size+tr(' 人 · ',' swimmers · ')+row._contactCalls+tr(' 次 · ',' calls · ')+row._contactHours+tr(' 小时',' hours');
  const reaction=callReactions[event.reaction],topic=callTopics[event.topic],affinity=event.affinityAfter??event.affinity;
  const values=[event.date,event.name,teamName(event.from),topic?tr(...topic):'—',reaction?tr(...reaction):'—',event.hours,(event.affinityBefore!=null?event.affinityBefore+' → ':'')+(affinity??'—')];
- const line=row.querySelector('tbody').insertRow();for(const value of values)line.append(text('td',value??'—'));
+ const body=row.querySelector('tbody'),line=document.createElement('tr');line.dataset.person=event.name;line.dataset.date=event.date;for(const value of values)line.append(text('td',value??'—'));const later=Array.from(body.children).find(item=>item.dataset.person.localeCompare(event.name)>0||(item.dataset.person===event.name&&item.dataset.date>event.date));body.insertBefore(line,later??null);
 }
 function appendTo(event,view,container){
  if(!visibleFor(event,view))return;

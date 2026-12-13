@@ -411,6 +411,7 @@ window.Dynasty=(()=>{
   const change=recordRecruitAffinityCall(x,p,team,quality*effectiveness);
   notes[topic].observedTotal=(old.observedTotal||0)+(change.affinityAfter-change.affinityBefore)*Math.exp((callsBefore+prior)/3);
   notes[topic].observedCount=(old.observedCount||0)+1;
+  (record.callHistory??=[]).push({date,topic,reaction,...change});
   return {topic,reaction,...change};
  }
  function recordManualAffinityCall(p,team,date,topic,quality){

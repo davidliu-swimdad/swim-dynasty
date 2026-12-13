@@ -408,7 +408,7 @@ function step(x,date,playerState){
    visitTrace(ai,p,visitDate,group?'group-completed':'targeted-completed',t.id);
   visitedThisWeek.add(p.id);
    (ai.contacts[p.id]??=[]).push({school:t.id,date:visitDate});
-   t.visits.push({person:p.id,callsBeforeVisit:t.calls[p.id],date:visitDate,cost:VISIT_COST,session:'group',affinity:root.Dynasty?.recruitAffinity?.(x,p,t.id)??null,conversation:root.Dynasty?.recruitConversation?.(x,p,t.id)??{},deferred:want});
+   t.visits.push({person:p.id,callsBeforeVisit:t.calls[p.id],date:visitDate,cost:VISIT_COST,session:'group',affinity:root.Dynasty?.recruitAffinity?.(x,p,t.id)??null,conversation:root.Dynasty?.recruitConversation?.(x,p,t.id)??{},callHistory:(x.recruitAffinity?.[p.id]?.[t.id]?.callHistory||[]).filter(call=>call.date<=visitDate),deferred:want});
    if(audit)audit.visits++;
    continue;
   }
@@ -426,7 +426,7 @@ function step(x,date,playerState){
   visitedThisWeek.add(p.id);
   (ai.contacts[p.id]??=[]).push({school:t.id,date:visitDate});
   sessionSize++;
-  t.visits.push({person:p.id,callsBeforeVisit:t.calls[p.id],date:visitDate,cost:VISIT_COST,session:group?'group':'targeted',affinity:root.Dynasty?.recruitAffinity?.(x,p,t.id)??null,conversation:root.Dynasty?.recruitConversation?.(x,p,t.id)??{},...(offered?{}:{backup:want,backsUp:release?.person})});
+  t.visits.push({person:p.id,callsBeforeVisit:t.calls[p.id],date:visitDate,cost:VISIT_COST,session:group?'group':'targeted',affinity:root.Dynasty?.recruitAffinity?.(x,p,t.id)??null,conversation:root.Dynasty?.recruitConversation?.(x,p,t.id)??{},callHistory:(x.recruitAffinity?.[p.id]?.[t.id]?.callHistory||[]).filter(call=>call.date<=visitDate),...(offered?{}:{backup:want,backsUp:release?.person})});
  }
  if(audit)trace(audit);
  }
