@@ -43,7 +43,7 @@
   v.teams[team]=teamData;v.migrated[team]=true;write(v);
  }
  function roster(){return coaches.map(c=>({...c}))}
- function coachesAt(date){const base=profiles(selectedStaff),head=root.SchoolOffice?.headAt(team,date);if(head&&head.id!=='player')base[0]={...base[0],name:head.name,ability:head.ability,headIdentity:head.id};return root.AssistantTeam?.get(team)?[base[0],...root.AssistantTeam.active(team,date).filter(c=>c.id!==head?.sourceId)]:base}
+ function coachesAt(date){const base=profiles(selectedStaff),head=root.SchoolOffice?.headAt(team,date);if(head)base[0]={...base[0],name:head.name,ability:head.ability,headIdentity:head.id};return root.AssistantTeam?.get(team)?[base[0],...root.AssistantTeam.active(team,date).filter(c=>c.id!==head?.sourceId)]:base}
  function booked(hosting,id){return typeof hosting==='number'?hosting:hosting[id]||0}
  function breakdown(list,used={},hosting=0){return list.map(c=>{
   const bookedForCoach=booked(hosting,c.id),regular=used[c.id]||0;

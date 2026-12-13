@@ -93,6 +93,8 @@ window.Dynasty=(()=>{
  }
  function swimmerPreferences(person){
   const id=preferenceId(person),sample=key=>hash('swimmer-preference|'+id+'|'+key)/4294967296;
+  const edited=load().profilePreferences?.[id];
+  if(edited)return {...edited};
   const raw=['academics','swimming','aid'].map(key=>.05+sample(key)**2);
   const total=raw.reduce((a,b)=>a+b,0),academics=10+Math.floor(70*raw[0]/total),swimming=10+Math.floor(70*raw[1]/total);
   const region=5+Math.floor(26*sample('region')**2),remaining=1-region/100;
@@ -100,6 +102,34 @@ window.Dynasty=(()=>{
   return {academics:academicWeight,swimming:swimmingWeight,aid:100-region-academicWeight-swimmingWeight,
    region,trainingShare:.55+.30*sample('training')};
  }
+ function editSwimmerPreferences(person,preferences){
+  const fields=['academics','swimming','aid','region'];
+  if(fields.some(k=>!Number.isInteger(preferences[k])||preferences[k]<0||preferences[k]>100)||fields.reduce((n,k)=>n+preferences[k],0)!==100||!Number.isFinite(preferences.trainingShare)||preferences.trainingShare<0||preferences.trainingShare>1)throw Error('Invalid swimmer preferences');
+  const x=load();(x.profilePreferences??={})[preferenceId(person)]={...preferences};save(x);
+ }
+ function editAthleteSkills(team,id,skills){
+  const domains=window.DynastySkills?.domains||[];
+  if(!domains.length||domains.some(k=>!Number.isFinite(skills[k])||skills[k]<0||skills[k]>100))throw Error('Invalid athlete skills');
+  const x=load(),athlete=x.schools?.[team]?.athletes?.[id];if(!athlete)throw Error('Athlete not found');
+  athlete.skills=Object.fromEntries(domains.map(k=>[k,skills[k]]));(x.profileSkills??={})[preferenceId(id)]={...athlete.skills};save(x);
+ }
+ function editRecruitSkills(person,skills){
+  const domains=window.DynastySkills?.domains||[];
+  if(!domains.length||domains.some(k=>!Number.isFinite(skills[k])||skills[k]<0||skills[k]>100))throw Error('Invalid athlete skills');
+  const x=load(),id=preferenceId(person);(x.profileSkills??={})[id]=Object.fromEntries(domains.map(k=>[k,skills[k]]));save(x);
+ }
+ function editSwimmerBase(person,base){
+  const keys=['endurance','speed','technique'];
+  if(!Object.keys(base).length||Object.keys(base).some(k=>!keys.includes(k)||!Number.isFinite(base[k])||base[k]<0||base[k]>100))throw Error('Invalid swimmer base ability');
+  const x=load(),id=preferenceId(person),prior=x.profileBase?.[id]||{},revisions={...prior.revisions};for(const k of Object.keys(base))revisions[k]=(revisions[k]||0)+1;(x.profileBase??={})[id]={...prior,...base,revisions};save(x);
+ }
+ function editCoachResearch(identity,levels){
+  const domains=window.DynastySkills?.domains||[];
+  if(!identity||!domains.length||domains.some(k=>!Number.isFinite(levels[k])||levels[k]<0||levels[k]>=100))throw Error('Invalid research skill');
+  const x=load();x.research??={};x.research[identity]=Object.fromEntries(domains.map(k=>[k,-160*Math.log(1-levels[k]/100)]));save(x);
+ }
+ function editCoachTemplate(team,id,ability,levels){const x=load();((x.profileCoaches??={})[team]??={})[id]={ability:{...ability},levels:{...levels}};save(x)}
+ function applyProfileTemplates(edits){const x=load();for(const key of ['profilePreferences','profileSkills','profileBase','profileCoaches'])if(edits?.[key])x[key]=structuredClone(edits[key]);for(const team of Object.values(x.schools||{}))for(const athlete of Object.values(team.athletes||{})){const skill=x.profileSkills?.[preferenceId(athlete)];if(skill)athlete.skills={...skill}}save(x)}
  const schoolStates=new Map(Object.entries({stanford:'CA',cal:'CA',usc:'CA',virginia:'VA',
   tennessee:'TN',texas:'TX',michigan:'MI',indiana:'IN',louisville:'KY','nc-state':'NC',
   florida:'FL',alabama:'AL','ohio-state':'OH',wisconsin:'WI',georgia:'GA',minnesota:'MN'}));
@@ -339,7 +369,7 @@ window.Dynasty=(()=>{
  const recruitTopics=['training','academics','lineup','aid'];
  function recruitConversation(x,p,team){
   return Object.fromEntries(Object.entries(x.recruitAffinity?.[String(p.personId??p.id)]?.[team]?.topics||{})
-   .map(([topic,{count,reaction,signal}])=>[topic,{count,reaction,signal}]));
+   .map(([topic,{count,reaction,signal,observedTotal,observedCount}])=>[topic,{count,reaction,signal,observedTotal,observedCount}]));
  }
  function suggestedRecruitTopic(x,p,team){
   const notes=recruitConversation(x,p,team);
@@ -348,7 +378,7 @@ window.Dynasty=(()=>{
    [...recruitTopics].sort((a,b)=>notes[a].count-notes[b].count)[0];
  }
  function talkRecruitTopic(x,p,team,date,topic,quality){
-  const w=swimmerPreferences(p),fit=flipFit(x,p,team,date);
+  const w=swimmerPreferences(p),fit=topic==='training'||topic==='lineup'?flipFit(x,p,team,date):{specialty:0,opportunity:.5};
   const priority={academics:w.academics,training:w.swimming*w.trainingShare,aid:w.aid,lineup:w.swimming*(1-w.trainingShare)};
   const salience=priority[topic]/Math.max(...Object.values(priority));
   const offer=p.preSigning?.offers?.[team];
@@ -358,9 +388,13 @@ window.Dynasty=(()=>{
   const prior=notes[topic]?.count??0;
   const signal=salience>=.75?'strong':salience>=.45?'moderate':'low';
   const reaction=prior>0&&signal!=='low'?'familiar':signal==='strong'?'engaged':signal==='moderate'?'curious':'reserved';
-  notes[topic]={count:prior+1,reaction,signal};
+  const old=notes[topic]||{},callsBefore=record.calls||0;
+  notes[topic]={...old,count:prior+1,reaction,signal};
   const effectiveness=(.55+.75*salience)*(.8+.3*substance)*Math.exp(-prior/3);
-  return {topic,reaction,...recordRecruitAffinityCall(x,p,team,quality*effectiveness)};
+  const change=recordRecruitAffinityCall(x,p,team,quality*effectiveness);
+  notes[topic].observedTotal=(old.observedTotal||0)+(change.affinityAfter-change.affinityBefore)*Math.exp((callsBefore+prior)/3);
+  notes[topic].observedCount=(old.observedCount||0)+1;
+  return {topic,reaction,...change};
  }
  function recordManualAffinityCall(p,team,date,topic,quality){
   if(!recruitTopics.includes(topic))throw Error('Choose a recruiting topic');
@@ -399,6 +433,20 @@ window.Dynasty=(()=>{
   const strokes=[...new Set(ranked.map(({event})=>event.split(' ')[1]).filter(domain=>S?.domains.includes(domain)))];
   const specialty=strokes.length?strokes.reduce((sum,stroke)=>sum+S.knowledge(x,staff,stroke),0)/(100*strokes.length):0;
   return {opportunity,specialty,ranked};
+ }
+ // Compare a recruit's events with the available NCAA field before judging
+ // the depth chart. Weak events should not dominate merely because a school
+ // has no specialist in that event.
+ function recruitProjection(x,p,team,date){
+  const arrival=p.entryDate??p.entryYear+'-09-01';
+  function swimmers(id){const school=x.schools?.[id];return [...new Map([...Object.values(school?.athletes||{}),...(school?.fixedRecruits||[]),...Object.values(x.commitments?.[id]||{})].map(a=>[a.id,a])).values()].filter(a=>a.id!==p.id&&(a.personId??a.id)!==(p.personId??p.id)&&eligible(a,arrival,null));}
+  const marks={};for(const m of p.marks||[])if(transferMark(m,date))marks[m.event]=Math.min(marks[m.event]??Infinity,m.seconds);
+  const field={};for(const id of Object.keys(x.schools||{}))for(const a of swimmers(id)){const best={};for(const m of a.marks||[])if(transferMark(m,date))best[m.event]=Math.min(best[m.event]??Infinity,m.seconds);for(const [event,time] of Object.entries(best))(field[event]??=[]).push(time)}
+  const roster=swimmers(team);
+  const ranked=Object.entries(marks).map(([event,time])=>{const times=field[event]||[],faster=times.filter(t=>t<time).length;return {event,seconds:time,rank:1+roster.filter(a=>a.marks?.some(m=>m.event===event&&transferMark(m,date)&&m.seconds<time)).length,fieldRank:faster+1,fieldSize:times.length,competitiveness:times.length?1-faster/times.length:0};}).sort((a,b)=>b.competitiveness-a.competitiveness||a.rank-b.rank||a.event.localeCompare(b.event)).slice(0,3);
+  const weight=ranked.reduce((sum,row)=>sum+.05+row.competitiveness,0);
+  const opportunity=weight?ranked.reduce((sum,row)=>sum+(.05+row.competitiveness)*Math.max(.1,1-(row.rank-1)/7),0)/weight:.5;
+  return {opportunity,ranked};
  }
  function flipPreference(x,p,team,date,cost,aid){
   const w=swimmerPreferences(p), fit=flipFit(x,p,team,date);
@@ -1001,7 +1049,7 @@ window.Dynasty=(()=>{
    if(athlete)athlete.retentionReviews=p.retentionReviews;
   }
  }
- function enroll(x,date){for(const team of Object.values(x.schools||{})){for(const p of team.fixedRecruits||[]){if(p.entryDate>date)continue;team.athletes??={};team.athletes[p.id]??={id:p.id,name:p.name,locationState:p.locationState,entryDate:p.entryDate,marks:p.marks||[],fatigue:10+hash(p.id)%11,history:[]}}}for(const [id,people] of Object.entries(x.commitments||{})){let t=x.schools[id]??={trained:[],rested:[]};t.athletes??={};for(const p of Object.values(people)){if(!recruitEligible(p,date)||p.committedOn>date||(t.athletes[p.id]&&(!p.arrivalOn||!t.athletes[p.id].departedOn||p.arrivalOn<t.athletes[p.id].departedOn)))continue;const previous=p.transferFrom&&x.schools[p.transferFrom]?.athletes?.[p.id];t.athletes[p.id]={...previous,departedOn:null,id:p.id,name:p.name,locationState:p.locationState??previous?.locationState,entryDate:p.entryDate,arrivalOn:p.arrivalOn,fifthYear:!!p.fifthYear,marks:p.marks||[],fatigue:previous?.fatigue??(10+hash(p.id)%11),history:previous?.history?.slice()||[]}}}}
+ function enroll(x,date){for(const team of Object.values(x.schools||{})){for(const p of team.fixedRecruits||[]){if(p.entryDate>date)continue;team.athletes??={};team.athletes[p.id]??={id:p.id,name:p.name,locationState:p.locationState,entryDate:p.entryDate,marks:p.marks||[],skills:x.profileSkills?.[preferenceId(p)]??{},fatigue:10+hash(p.id)%11,history:[]}}}for(const [id,people] of Object.entries(x.commitments||{})){let t=x.schools[id]??={trained:[],rested:[]};t.athletes??={};for(const p of Object.values(people)){if(!recruitEligible(p,date)||p.committedOn>date||(t.athletes[p.id]&&(!p.arrivalOn||!t.athletes[p.id].departedOn||p.arrivalOn<t.athletes[p.id].departedOn)))continue;const previous=p.transferFrom&&x.schools[p.transferFrom]?.athletes?.[p.id];t.athletes[p.id]={...previous,departedOn:null,id:p.id,name:p.name,locationState:p.locationState??previous?.locationState,entryDate:p.entryDate,arrivalOn:p.arrivalOn,fifthYear:!!p.fifthYear,marks:p.marks||[],skills:previous?.skills??x.profileSkills?.[preferenceId(p)]??{},fatigue:previous?.fatigue??(10+hash(p.id)%11),history:previous?.history?.slice()||[]}}}}
  // Recruiting only needs the shared date and school to reject stale actions.
  // Do not expand the full marks dictionary just to check a tab's context.
  function calendarStamp(){try{const x=JSON.parse(gameStorage.getItem(key));if(x?.version===1)return JSON.stringify([x.date||start,x.activeSchool||null])}catch{}return JSON.stringify([start,null])}
@@ -1278,5 +1326,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPreferences,transferSource,transferAffinity,recruitAffinity,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {swimmerPreferences,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

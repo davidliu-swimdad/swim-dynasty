@@ -318,6 +318,7 @@ let game;
 try{game=await seasonStore('get',null,key)??JSON.parse(gameStorage.getItem(key))}catch{}
 if(game?.version!==1)game=newSave();
 upgradeSeason(game);
+for(const [id,athlete] of Object.entries(game.athletes||{})){const edit=Dynasty.state().profileBase?.[String(id).replace(/^(?:(?:fixed|recruit)-)+/,'')];if(edit){const revisions=athlete.profileBaseRevisions??={};for(const key of ['endurance','speed','technique'])if(Number.isFinite(edit[key])&&revisions[key]!==edit.revisions?.[key]){athlete.base[key]=edit[key];revisions[key]=edit.revisions[key]}}}
 Dynasty.syncDate(dateFor(game.week));
 const inheritedMeets=(Dynasty.state().autoplayMeets||[]).filter(meet=>meet.standings.some(row=>row.id===snapshot.id));
 if(inheritedMeets.length){
@@ -408,6 +409,7 @@ function addEnrolledRecruits(date){
   const marks=(p.marks||[]).map(m=>({...m,id:p.id}));snapshot.results.push(...marks);coachEvidence[p.id]=marks.filter(m=>coachEvents.has(m.event)).map(m=>({...m,relative:m.seconds/(eventMedians[m.event]||m.seconds),stroke:m.event.split(' ')[1]})).sort((a,b)=>a.relative-b.relative);
   for(const m of marks)if(raceEvents.has(m.event)&&!events.includes(m.event))events.push(m.event);
   if(!game.athletes[p.id]){game.athletes[p.id]={base:{pb:marks,endurance:50,speed:50,technique:50,stroke:{}},talent:{adaptation:Object.fromEntries(stats.map(k=>[k,rand(75,125)/100])),personality:null},current:{fatigue:rand(10,25),morale:rand(55,75),loyalty:rand(65,85),form:65},skills:Object.fromEntries(skills.map(s=>[s,{unlocked:false,progress:0}])),identity:{team:snapshot.name??'Swim Dynasty Demo',role:'队员',coachAffinity:rand(35,80),aspirations:[]}};for(const other of ids)if(other!==p.id)game.affinities[pair(p.id,other)]=rand(35,80)}
+  const edit=Dynasty.state().profileBase?.[String(p.id).replace(/^(?:(?:fixed|recruit)-)+/,'')];if(edit){const revisions=game.athletes[p.id].profileBaseRevisions??={};for(const key of ['endurance','speed','technique'])if(Number.isFinite(edit[key])&&revisions[key]!==edit.revisions?.[key]){game.athletes[p.id].base[key]=edit[key];revisions[key]=edit.revisions[key]}}
   if(game.training)game.training.assignment[p.id]??=0;
  }
 }

@@ -136,8 +136,9 @@ function eventRow(event,focus){
   const names=event.visits.slice(0,3).map(visit=>visit.name).join(tr('、',', '));
   const extra=event.visits.length>3?tr(' 等 '+event.visits.length+' 人',' and '+(event.visits.length-3)+' more'):'';
   summary=tr(event.year+' 届'+(event.session==='group'?'团体访校':'专项访校')+' · ',event.year+(event.session==='group'?' group visit · ':' targeted visit · '))+names+extra;
-  details=table([tr('候选人','Recruit'),tr('差旅费','Travel'),tr('当日奖学金报价','Same-day scholarship offer')],
-   event.visits.map(visit=>[visit.name,dollars(visit.cost),visit.percent===null?tr('未报价','No offer'):visit.percent+'%']));
+  const estimate=visit=>{const notes=visit.conversation||{},labels={academics:tr('学业','Academics'),training:tr('发展','Development'),lineup:tr('出场','Lineup'),aid:tr('奖学金','Aid')};const evidence=Object.entries(notes).filter(([key,v])=>labels[key]&&v.observedCount>0).map(([key,v])=>[key,Math.max(0,v.observedTotal/v.observedCount)]),total=evidence.reduce((n,[,v])=>n+v,0);if(evidence.length<2||!total)return tr('信息不足','Not enough information');let used=0;return evidence.map(([key,value],i)=>{const n=i===evidence.length-1?100-used:Math.round(100*value/total);used+=n;return labels[key]+' '+n+'%'}).join(' · ')+tr('（按好感度变化估计；仅已谈话题，地域未知）',' (estimated from affinity changes; discussed topics only, location unknown)')};
+  details=table([tr('候选人','Recruit'),tr('电话次数','Calls'),tr('对本校好感度','Affinity for our school'),tr('教练判断（话题反应）','Coach estimate (topic responses)')],
+   event.visits.map(visit=>[visit.name,visit.calls??'—',visit.affinity??'—',estimate(visit)]));
   break;
  }
  case 'agreement':{
@@ -489,7 +490,8 @@ runButton.onclick=async()=>{
  let origin;
  try{if(career)origin=await SaveManager.capture()}
  catch(error){status.textContent=error.message;for(const control of controls)control.disabled=false;return}
- runInput={bundle,focus,strategy,seed,origin};
+ let profileTemplates;try{const saved=JSON.parse(localStorage.getItem('swim-dynasty-unified-v1')||'{}'),entries=['profilePreferences','profileSkills','profileBase','profileCoaches'].filter(k=>saved[k]).map(k=>[k,saved[k]]);if(entries.length)profileTemplates=Object.fromEntries(entries)}catch{}
+ runInput={bundle,focus,strategy,seed,origin,profileTemplates};
  watchPicker.value=schoolPicker.value;
  watchControls.hidden=false;
  weekPicker.replaceChildren();

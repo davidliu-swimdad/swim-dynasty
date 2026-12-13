@@ -7,6 +7,10 @@
 .mode-panel .choices strong{font-size:1rem}
 .auto-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
 .auto-controls label{display:grid;gap:4px}
+.auto-controls label{min-width:0;max-width:100%}
+.auto-controls input,.auto-controls select{max-width:100%;min-width:0}
+.auto-controls input{font:inherit;padding:8px;border-radius:6px;border:1px solid #ddcecb}
+@media(max-width:380px){main{padding:16px}.mode-panel{padding:16px}.auto-controls label{width:100%}.auto-controls input,.auto-controls select{width:100%}}
 .auto-controls select,.auto-controls button{font:inherit;padding:8px;border-radius:6px;border:1px solid #ddcecb}
 .auto-controls button{background:#83192f;color:white;cursor:pointer}
 .auto-controls button:disabled{opacity:.55;cursor:default}
