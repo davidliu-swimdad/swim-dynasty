@@ -91,9 +91,9 @@ window.Dynasty=(()=>{
  function preferenceId(person){
   return String(person?.personId??person?.id??person).replace(/^(?:(?:fixed|recruit)-)+/,'');
  }
- function swimmerPreferences(person){
+ function swimmerPreferences(person,world){
   const id=preferenceId(person),sample=key=>hash('swimmer-preference|'+id+'|'+key)/4294967296;
-  const edited=load().profilePreferences?.[id];
+  const edited=(world??load()).profilePreferences?.[id];
   if(edited)return {...edited};
   const raw=['academics','swimming','aid'].map(key=>.05+sample(key)**2);
   const total=raw.reduce((a,b)=>a+b,0),academics=10+Math.floor(70*raw[0]/total),swimming=10+Math.floor(70*raw[1]/total);
@@ -242,7 +242,7 @@ window.Dynasty=(()=>{
    }else{
     record.requests++;
     if(record.requests>1)creditIncident(x,team,id,date,'transfer-pressure');
-    const priorities=swimmerPreferences(recruit??athlete);
+    const priorities=swimmerPreferences(recruit??athlete,x);
     const outlook=record.opportunity??evidence.opportunity;
     const swimming=priorities.swimming/100;
     const need=swimming*(priorities.trainingShare*(evidence.stagnation??0)*24+
@@ -378,7 +378,7 @@ window.Dynasty=(()=>{
    [...recruitTopics].sort((a,b)=>notes[a].count-notes[b].count)[0];
  }
  function talkRecruitTopic(x,p,team,date,topic,quality){
-  const w=swimmerPreferences(p),fit=topic==='training'||topic==='lineup'?flipFit(x,p,team,date):{specialty:0,opportunity:.5};
+  const w=swimmerPreferences(p,x),fit=topic==='training'||topic==='lineup'?flipFit(x,p,team,date):{specialty:0,opportunity:.5};
   const priority={academics:w.academics,training:w.swimming*w.trainingShare,aid:w.aid,lineup:w.swimming*(1-w.trainingShare)};
   const salience=priority[topic]/Math.max(...Object.values(priority));
   const offer=p.preSigning?.offers?.[team];
@@ -449,7 +449,7 @@ window.Dynasty=(()=>{
   return {opportunity,ranked};
  }
  function flipPreference(x,p,team,date,cost,aid){
-  const w=swimmerPreferences(p), fit=flipFit(x,p,team,date);
+  const w=swimmerPreferences(p,x), fit=flipFit(x,p,team,date);
   const development=Math.min(1,expectedDevelopment(x,team,date)+.12*fit.specialty);
   const swimming=w.trainingShare*development+(1-w.trainingShare)*fit.opportunity;
   const net=aid-cost;
@@ -488,7 +488,7 @@ window.Dynasty=(()=>{
    contact.week=week;contact.count++;
    addCommitmentAffinity(x,p,from);
    if(action==='contact'){
-    const fit=flipFit(x,p,team,date), w=swimmerPreferences(p);
+    const fit=flipFit(x,p,team,date), w=swimmerPreferences(p,x);
     const quality=.8+w.swimming/100*((1-w.trainingShare)*fit.opportunity+w.trainingShare*fit.specialty);
     const affinity=options.topic?talkRecruitTopic(x,p,team,date,options.topic,1):recordRecruitAffinityCall(x,p,team,quality);
     window.PlaytestTrace?.({kind:'flip-contact',date,team,from,id,name:p.name,hours:2,
@@ -628,7 +628,7 @@ window.Dynasty=(()=>{
  }
  function decideRetention(x,team,p,date,fifth,amount,baseline=false){
   const year=seasonOf(date), evidence=rosterEvidence(x.schools[team],p,date);
-  const preferences=swimmerPreferences(p),athlete=x.schools[team]?.athletes?.[p.id];
+  const preferences=swimmerPreferences(p,x),athlete=x.schools[team]?.athletes?.[p.id];
   const expected=x.schools[team]?.roleDiscussions?.[p.id]?.[year]?.opportunity??evidence.opportunity;
   const loyalty=transferLoyalty(p,athlete,date);
   const swimming=preferences.swimming/100;
@@ -831,7 +831,7 @@ window.Dynasty=(()=>{
  }
  function rankTransferOffers(x,key,offers,date=x.date||start){
   const portal=x.transferPortal?.[key],seed=x.retentionSeed??1,person=portal?.personId||key;
-  const weights=swimmerPreferences(person);
+  const weights=swimmerPreferences(person,x);
   const roll=label=>hash(seed+'|'+label)/4294967296;
   return offers.map(([team,offer])=>{
    const outOfPocket=offer.fullCost-offer.amount;

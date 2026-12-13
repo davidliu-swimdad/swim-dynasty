@@ -18,6 +18,11 @@ vm.runInContext(fs.readFileSync('skills.js','utf8'),ctx);
 const edited={academics:40,swimming:30,aid:20,region:10,trainingShare:.6};
 d.editSwimmerPreferences(person,edited);
 assert.equal(d.swimmerPreferences(person).academics,40);
+// Recruiting evaluates the state it was given, without reloading another save.
+const currentWorld=d.state();
+currentWorld.profilePreferences.p={...edited,academics:25,swimming:45};
+assert.equal(d.swimmerPreferences(person,currentWorld).academics,25);
+assert.equal(d.swimmerPreferences(person).academics,40);
 assert.throws(()=>d.editSwimmerPreferences(person,{...edited,aid:19}));
 d.editSwimmerBase(person,{endurance:55,speed:65,technique:60});
 d.editRecruitSkills(person,Object.fromEntries(ctx.window.DynastySkills.domains.map(k=>[k,12])));

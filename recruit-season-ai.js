@@ -81,7 +81,7 @@ function offerPreference(world,person,team,date,uncovered,role){
  const D=root.Dynasty;
  if(!D?.swimmerPreferences||!world.schools)
   return -effectiveCost/7000+(40-(schoolRank[team?.name]||30))/(grade(person)<=25?40:60);
- const w=D.swimmerPreferences(person);
+ const w=D.swimmerPreferences(person,world);
  const development=team?D.expectedDevelopment(world,team.id,date):.44;
  const academics=D.academicFit(person,team?.id||'outside');
  const region=team?(D.regionalFit?.(person,team.id,team.cost?.state)??0):0;
