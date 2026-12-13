@@ -32,6 +32,17 @@ for(const date of new Set(visitRows.map(v=>v.date))){
  }
 }
 console.log('PASS: schools can host over 20 visits within weekly coaching capacity',visitRows.length);
+// Performance cache is scoped to a single step: a mark edited between weeks
+// must immediately affect later visit eligibility.
+const editedData={schools:[{id:'cal',name:'California'}],people:[{id:'edit',name:'Edit',ranking2028:1,marks:[{event:'100 Free',seconds:70,date:'2026-01-01',course:'SCY'}]}],schoolCosts:{}};
+const editedBase={cal:{remaining26:100000,remaining27:100000,years:{2028:200000,2029:200000,2030:200000,2031:200000},pool:200000,gaps:{'100 Free':[55]},capacity:190}};
+const editedWorld={recruitAI:ai.init(editedData,editedBase,{seed:12}),commitments:{}};
+ai.step(editedWorld,'2026-06-15');
+editedWorld.recruitAI.people[0].marks[0].seconds=49;
+editedWorld.recruitAI.teams.cal.calls.edit=2;
+ai.step(editedWorld,'2026-08-31');
+assert(editedWorld.recruitAI.teams.cal.visits.some(v=>v.person==='edit'),'edited marks must be recalculated in the next week');
+console.log('PASS: weekly mark cache respects edits between weeks');
 const leadData={schools:[{id:'cal',name:'California'}],people:[{id:'lead',name:'Lead',ranking2028:1,marks:[{event:'100 Free',seconds:49,date:'2026-01-01',course:'SCY',relay:true,relayLeadOff:true},{event:'100 Free',seconds:48,date:'2026-01-01',course:'SCY',relay:true}]}],schoolCosts:{}};
 const lead=ai.init(leadData,pb,{seed:1});assert.equal(lead.people[0].marks.length,1);assert.equal(lead.people[0].marks[0].seconds,49);assert.equal(lead.people[0].marks[0].relayLeadOff,true);
 d.commit('cal',leadData.people[0],{cost:70000,percent:50},'2026-11-30');const savedLead=d.state().commitments.cal.lead.marks;assert.equal(savedLead.length,1);assert.equal(savedLead[0].relay,true);assert.equal(savedLead[0].relayLeadOff,true);

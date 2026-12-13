@@ -399,8 +399,11 @@ window.Dynasty=(()=>{
   const priority={academics:w.academics,training:w.swimming*w.trainingShare,aid:w.aid,lineup:w.swimming*(1-w.trainingShare)};
   const salience=priority[topic]/Math.max(...Object.values(priority));
   const offer=p.preSigning?.offers?.[team];
-  const substance={academics:academicFit(p,team),training:Math.min(1,expectedDevelopment(x,team,date)+.2*fit.specialty),
-   lineup:fit.opportunity,aid:offer?.cost>0?.5+.5*offer.aid/offer.cost:.5}[topic];
+  // Evaluate only the chosen subject. In particular, development scans the
+  // team's coaches and roster; eagerly evaluating it for every call was costly.
+  const substance=topic==='academics'?academicFit(p,team):topic==='training'?
+   Math.min(1,expectedDevelopment(x,team,date)+.2*fit.specialty):topic==='lineup'?
+   fit.opportunity:offer?.cost>0?.5+.5*offer.aid/offer.cost:.5;
   const record=affinityRecord(x,p,team),notes=record.topics??={};
   const prior=notes[topic]?.count??0;
   const signal=salience>=.75?'strong':salience>=.45?'moderate':'low';

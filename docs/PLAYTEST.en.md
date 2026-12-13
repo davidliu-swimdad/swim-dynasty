@@ -136,3 +136,8 @@ Spring recruiting counts reflect the cycle run during that school year. Only the
 The launch budget for Virginia was $2.063 million after negotiation in the ranked scenario and $2.025 million in the control. The first cycle produced 6.67 commitments per ranked run and zero in the control. The rollover now applies the correct year's operating balance, and a later signed budget updates the recruiting ledger once.
 
 In Groups, using Enter or Space on a group button moves the swimmer and puts keyboard focus on their name in the destination group. The new assignment stays after a reload.
+# Weekly recruiting performance
+
+`node tools/benchmark-weekly.cjs 26 /tmp/swim-weekly-state.json` runs the bundled 16-school pack with seed 20261201, reporting each `Dynasty.advance()` duration and a SHA-256 state hash. Run the same command on both revisions and compare snapshots as well as timings. It uses the automatic-play worker in Node; browser timing can differ.
+
+Recruiting reuses a prospect's best marks only during one synchronous weekly step, then discards the cache. Topic calls evaluate only the selected topic. This does not cache budgets, offers, needs, or results across weeks; an edited mark or a reloaded save is evaluated afresh. A paired 26-week local run produced identical recruiting, commitments and school-state snapshots. On one Chrome run the first two weeks fell from 86.8/66.1 ms to 60.5/39.0 ms; device and load affect timings, so these numbers are not a performance guarantee.

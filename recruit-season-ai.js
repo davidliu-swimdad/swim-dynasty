@@ -68,7 +68,10 @@ function generateClass(templates,entryYear,seed){
   return {id:'sim-'+entryYear+'-'+(i+1),name:'Simulated '+entryYear+' #'+(i+1),entryYear,synthetic:true,ranking2028:i+1,locationState:template.locationState,marks:template.marks.filter(m=>Number.isFinite(m.seconds)&&m.seconds>0).map(m=>({event:m.event,date:(entryYear-2)+'-06-01',seconds:Math.round(m.seconds*variation*100)/100,course:'SCY',kind:'simulated',relay:!!m.relay,relayLeadOff:!!m.relayLeadOff}))};
  });
 }
-function best(p){let out={},real=new Set();for(const m of p.marks){if(!Number.isFinite(m.seconds))continue;if(m.kind!=='converted'){if(!real.has(m.event)||m.seconds<out[m.event])out[m.event]=m.seconds;real.add(m.event)}else if(!real.has(m.event)&&(!out[m.event]||m.seconds<out[m.event]))out[m.event]=m.seconds}return out}
+// Candidate marks are stable during one synchronous step. Never persist this
+// cache: edits, imported saves and later weeks must see the current marks.
+let stepBestCache=null;
+function best(p){if(stepBestCache?.has(p))return stepBestCache.get(p);let out={},real=new Set();for(const m of p.marks){if(!Number.isFinite(m.seconds))continue;if(m.kind!=='converted'){if(!real.has(m.event)||m.seconds<out[m.event])out[m.event]=m.seconds;real.add(m.event)}else if(!real.has(m.event)&&(!out[m.event]||m.seconds<out[m.event]))out[m.event]=m.seconds}stepBestCache?.set(p,out);return out}
 // Pending offers reserve needs as well as money; they remain valid promises.
 function availableGaps(team){let gaps=JSON.parse(JSON.stringify(team.gaps));for(const offer of team.offers)if(offer.status==='pending')for(const r of offer.reserved||[]){let list=gaps[r.event]||[],i=list.indexOf(r.threshold);if(i>=0)list.splice(i,1)}return gaps}
 function reservations(team,p,followUp=false){let gaps=followUp?JSON.parse(JSON.stringify(team.gaps)):availableGaps(team),result=[];for(const [event,time] of Object.entries(best(p))){let list=gaps[event]||[],i=list.findIndex(x=>time<=x*1.05);if(i>=0)result.push({event,threshold:list.splice(i,1)[0]})}return result}
@@ -330,7 +333,7 @@ function promoteBackups(ai,date,world,rankingCache=new Map()){
  }
  }
 }
-function step(x,date,playerState){
+function stepInternal(x,date,playerState){
  let ai=x.recruitAI;
  if(!ai||ai.processed.includes(date)||date<seasonDate(ai,'06-15')||date>seasonDate(ai,'12-07'))return;
  ai.processed.push(date);
@@ -432,6 +435,11 @@ function step(x,date,playerState){
  }
 
  settleWeek(x,ai,date,visitDate,playerState);
+}
+function step(x,date,playerState){
+ const previous=stepBestCache;
+ stepBestCache=new WeakMap();
+ try{return stepInternal(x,date,playerState)}finally{stepBestCache=previous}
 }
 root.RecruitSeasonAI={init,step,playerCommitted,tryDecision,visitCost:VISIT_COST};
 Object.assign(root.RecruitSeasonAI,{generateClass,annualBonus,canAddBonus,validBonus,opponentBonuses,contactQuality,acceptsVisit,bonusHours:BONUS_HOURS});
