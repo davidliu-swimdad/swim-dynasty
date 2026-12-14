@@ -27,10 +27,45 @@
    lead[domain]=(lead[domain]||0)+gain*.15;
   }
  }
+ // Stable simulated learning response, independent of best times and school.
+ function fit(a,d){
+  let n=2166136261;
+  for(const ch of String(a.id)+'|learn|'+d)n=Math.imul(n^ch.charCodeAt(0),16777619);
+  n=Math.imul(n^(n>>>16),0x45d9f3b);
+  return .55+((n^(n>>>16))>>>0)%901/1000;
+ }
+ const bound=x=>Math.min(100,Math.max(0,x));
+ function mood(a){return a.mind??={morale:65,confidence:65}}
+ function affect(a,m,c,issue,date){
+  const p=mood(a);
+  p.morale=bound(p.morale+m);p.confidence=bound(p.confidence+c);
+  if(issue){p.issue=issue;p.since=date}
+ }
+ function readiness(a,race=false){
+  const p=a?.mind;if(!p)return 1;
+  return race?1-((p.morale-65)*.000045+(p.confidence-65)*.000075):
+   1+(p.morale-65)*.003+(p.confidence-65)*.0015;
+ }
+ function recover(a,date,rest){
+  const p=mood(a);
+  if(p.updated===date)return;
+  p.updated=date;
+  if(p.issue&&Date.parse(date)-Date.parse(p.since)>=56*86400000)delete p.issue;
+  affect(a,(65-p.morale)*(rest?.3:.08),(65-p.confidence)*.05);
+  if(!rest&&!p.issue&&a.fatigue>=65&&a.history.length%12===0&&fit(a,'load')<1)
+   affect(a,-8,-3,'fatigue',date);
+ }
+ function teach(a,d,knowledge){
+  if(!knowledge)return;
+  const skills=a.skills??={},prior=skills[d]||0;
+  const gain=(1-prior/100)*fit(a,d)*knowledge*.006*readiness(a);
+  skills[d]=Math.min(100,prior+gain);
+  a.taught=(a.taught||0)+skills[d]-prior;
+ }
  function practice(athlete,domain,knowledge){
   const skills=athlete.skills??={};
   const prior=skills[domain]||0;
-  skills[domain]=Math.min(100,prior+(1-prior/100)*(.45+knowledge*.02)*(1-athlete.fatigue/160));
+  skills[domain]=Math.min(100,prior+(1-prior/100)*(.45+knowledge*.02*fit(athlete,domain))*readiness(athlete)*(1-athlete.fatigue/160));
   athlete.fatigue=Math.min(80,athlete.fatigue+2);
  }
  function seconds(skills,event,leg=0){
@@ -43,5 +78,5 @@
   const strokeSkill=stroke==='IM'?['Free','Back','Breast','Fly'].reduce((sum,s)=>sum+(skills[s]||0),0)/4:skills[stroke]||0;
   return (entry+technique+Math.min(5,Number(yards)/100)*.15*strokeSkill)/100;
  }
- root.DynastySkills={domains,identity,knowledge,research,practice,seconds,level,ability};
+ root.DynastySkills={fit,teach,affect,readiness,recover,domains,identity,knowledge,research,practice,seconds,level,ability};
 })(typeof window==='undefined'?globalThis:window);

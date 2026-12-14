@@ -29,6 +29,10 @@ function opponentBonuses(ai,id,date,playerState){
   const week=workWeek(team,date), hours=coachTime();
   const work=hours.allocate(staff(team),week.work,BONUS_HOURS,week.visits?hours.visitHours:0);
   if(!work)continue;
+  for(const [id,n] of Object.entries(work)){
+   const delta=n-(week.work[id]||0);
+   if(delta)(week.bonus??={})[id]=(week.bonus[id]||0)+delta;
+  }
   week.work=work;
   offer.bonus=amount;
   offer.amount+=annualBonus(offer);
@@ -85,7 +89,7 @@ function offerPreference(world,person,team,date,uncovered,role){
  if(!D?.swimmerPreferences||!world.schools)
   return -effectiveCost/7000+(40-(schoolRank[team?.name]||30))/(grade(person)<=25?40:60);
  const w=D.swimmerPreferences(person,world);
- const development=team?D.expectedDevelopment(world,team.id,date):.44;
+ const development=team?D.expectedDevelopment(world,team.id,date,person):.44;
  const academics=D.academicFit(person,team?.id||'outside');
  const region=team?(D.regionalFit?.(person,team.id,team.cost?.state)??0):0;
  const swimming=w.trainingShare*development+(1-w.trainingShare)*role;
@@ -345,7 +349,7 @@ function stepInternal(x,date,playerState){
  for(const t of Object.values(ai.teams)){if(t.id===ai.player)continue;t.calls??={};
  t.classPlan=planClass(x,ai,t,date);
  const hours=coachTime(),w=workWeek(t,date);
- if(!root.Dynasty?.rest(date)){const trained=hours.allocateGroup(staff(t),w.work,hours.trainingHours,w.visits>0?hours.visitHours:0);if(trained){w.work=trained;for(const coach of staff(t))if(coach.experience)coach.experience.training=(coach.experience.training||0)+hours.trainingHours}}let strategy=t.strategy||'baseline';if(strategy==='adaptive'){let gaps=Object.values(availableGaps(t)).reduce((n,v)=>n+v.length,0);strategy=(gaps<=12&&t.pool>=50000&&t.remaining27>=0)?'focus':'broad'}
+ if(!root.Dynasty?.rest(date)){const trained=w.trained?w.work:hours.allocateGroup(staff(t),w.work,hours.trainingHours,w.visits>0?hours.visitHours:0);if(trained){w.trained=true;w.work=trained;for(const coach of staff(t))if(coach.experience)coach.experience.training=(coach.experience.training||0)+hours.trainingHours}}let strategy=t.strategy||'baseline';if(strategy==='adaptive'){let gaps=Object.values(availableGaps(t)).reduce((n,v)=>n+v.length,0);strategy=(gaps<=12&&t.pool>=50000&&t.remaining27>=0)?'focus':'broad'}
  const insurance=needsInsurance(t);
  const priorityScore=p=>reservations(t,p,true).length*2+(301-grade(p))/125+(insurance&&grade(p)<=100?2:0);
  const prospects=ai.people.filter(p=>p.marks.length&&!ai.decisions[p.id]&&(t.calls[p.id]||0)<2&&
@@ -367,9 +371,14 @@ function stepInternal(x,date,playerState){
  followups.sort((a,b)=>b.score-a.score);
  const capacity=strategy==='focus'?6:4;
  calls.push(...followups.slice(0,capacity));
- for(const {p} of calls){
+ const extra=x.extraRecruiting;
+ if(extra?.team===t.id&&extra.date===date){
+  const more=[...followups.slice(capacity),...prospects.slice(limit)].slice(0,extra.calls);
+  calls.push(...more.map(({p})=>({p,additional:true})));
+ }
+ for(const {p,additional} of calls){
  const previous=w.work,updated=hours.allocate(staff(t),previous,1,(w.visits>0?hours.visitHours:0));
- if(!updated)break;const worker=staff(t).find(c=>(updated[c.id]||0)>(previous[c.id]||0));let quality=1;if(worker?.experience&&worker.ability){worker.experience.recruiting=(worker.experience.recruiting||0)+1;quality=Math.max(.4,Math.min(1.4,worker.ability.recruiting/75*(.75+.25*(1-Math.exp(-worker.experience.recruiting/1000)))))}quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopicCall){const topic=root.Dynasty.suggestedRecruitTopic(x,p,t.id);root.Dynasty.recordRecruitTopicCall(x,{...p,entryYear:p.entryYear||ai.entryYear},t.id,date,topic,quality)}else root.Dynasty?.recordRecruitAffinityCall?.(x,p,t.id,quality);w.work=updated;t.calls[p.id]=(t.calls[p.id]||0)+1;t.recruitingQuality??={};t.recruitingQuality[p.id]=((t.recruitingQuality[p.id]??1)*(t.calls[p.id]-1)+quality)/t.calls[p.id]}}
+ if(!updated)break;if(additional)w.extraCalls=(w.extraCalls||0)+1;const worker=staff(t).find(c=>(updated[c.id]||0)>(previous[c.id]||0));let quality=1;if(worker?.experience&&worker.ability){worker.experience.recruiting=(worker.experience.recruiting||0)+1;quality=Math.max(.4,Math.min(1.4,worker.ability.recruiting/75*(.75+.25*(1-Math.exp(-worker.experience.recruiting/1000)))))}quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopicCall){const topic=root.Dynasty.suggestedRecruitTopic(x,p,t.id);root.Dynasty.recordRecruitTopicCall(x,{...p,entryYear:p.entryYear||ai.entryYear},t.id,date,topic,quality)}else root.Dynasty?.recordRecruitAffinityCall?.(x,p,t.id,quality);w.work=updated;t.calls[p.id]=(t.calls[p.id]||0)+1;t.recruitingQuality??={};t.recruitingQuality[p.id]=((t.recruitingQuality[p.id]??1)*(t.calls[p.id]-1)+quality)/t.calls[p.id]}}
  if(date<seasonDate(ai,'08-31'))return;planGroupWeekends(x,ai,date);let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(6-d.getUTCDay()+7)%7);let visitDate=d.toISOString().slice(0,10);if(visitDate>seasonDate(ai,'11-30')){settleWeek(x,ai,date,date,playerState);return}
  let eligible=Object.values(ai.teams).filter(t=>t.id!==ai.player);for(let i=eligible.length-1;i>0;i--){let j=Math.floor(next(ai)*(i+1));[eligible[i],eligible[j]]=[eligible[j],eligible[i]]}const invited=groupInvitations(x,ai,visitDate);let visitedThisWeek=new Set();for(const t of eligible){
  const trace=root.PlaytestFocus===t.id&&root.PlaytestTrace;

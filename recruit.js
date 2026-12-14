@@ -52,7 +52,7 @@ function renderCoachHours(){
  el('coach-hours-title').textContent=T('本周各教练工时','This week’s hours by coach');
  el('coach-hours').innerHTML=cards.join('');
 }
-function render(){if(!currentTab())return;state.date=Dynasty.syncDate(state.date);shownCalendar=Dynasty.calendarStamp();let currentWorld=Dynasty.state();for(const item of data.schools){if(item.id==='demo'||currentWorld.schools?.[item.id]?.baselineVersion)continue;Dynasty.register({...item,commitments:(item.recruits2027||[]).map(p=>({entryYear:2027,athleteId:p.id,name:p.name,openingEvidence:{marks:p.marks||[]}}))});currentWorld=Dynasty.state()}if(state.school==='demo'&&!currentWorld.schools?.demo?.baselineVersion){Dynasty.register(school());currentWorld=Dynasty.state()}if((Array.isArray(data.externalTransferPool)&&!currentWorld.externalTransferPool)||data.schools.some(item=>item.id!=='demo'&&!currentWorld.schools?.[item.id]?.bundleTransferFunding)){Dynasty.registerTransferFunding(data);currentWorld=Dynasty.state()}let currentAI=currentWorld.recruitAI,entry=currentAI?.entryYear||Math.max(2028,CoachFinance.period(state.date)+2);if(entry>2028&&!currentAI){Dynasty.ensureSoloClass(entry,state.school);currentWorld=Dynasty.state();state.cohortSeed??=Math.floor(Math.random()*4294967295)||1;data.people=data.cohorts?.[String(entry)]?.length?data.cohorts[String(entry)]:RecruitSeasonAI.generateClass(referencePeople,entry,state.cohortSeed^entry)}else if(entry>2028)data.people=currentAI.people;else data.people=referencePeople;setVisitWindow(entry-2);el('intro').textContent=entry+(english?' class · team recruiting':' 届 · 球队招募')+(entry>2028?((data.people||[]).some(p=>p.synthetic)?T('（游戏生成的虚拟候选人）',' (fictional game-generated candidates)'):(data.people||[]).some(p=>p.estimatedClass)?T('（真实选手，届别为推定）',' (real swimmers; class year estimated)'):T('（真实名单，成绩收集中）',' (real roster, results incomplete)')):'');expireOffers();const active=currentWorld.activeSchool;if(active&&data.schools.some(s=>s.id===active))state.school=active;el('school').disabled=!!(active&&data.schools.some(s=>s.id===active));let s=school();CoachEnergy.selectTeam(s.id,s.staff||[]);renderCoachHours();const payroll=budgetFor(CoachFinance.period(state.date)),future=budgetFor(entry);el('school').innerHTML=data.schools.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?'selected':''}>${esc(x.name)}</option>`).join('');let available=Math.max(0,yearBudget()-reserved());el('summary').innerHTML=[[T('日期','Date'),state.date],[T('可用工时','Available hours'),CoachEnergy.remaining(state.date)+' / '+CoachEnergy.capacity()],[T('副教练','Assistant coaches'),CoachEnergy.assistantCount()],[T('年度副教练工资支出（模拟）','Annual assistant payroll (simulated)'),money(payroll.expense)],[T('球队年度总预算','Annual team budget'),money(payroll.budget)],[T('本季奖学金','Current scholarships'),money(payroll.aid+payroll.reserved)],[T('本季访校开支','Visit expenses this season'),money(payroll.expenses.visits)],[T('本季其他开支','Other expenses this season'),money(payroll.spent-payroll.expenses.visits)],[T('本季预算余额','Current budget remaining'),money(payroll.remaining)],[T(entry+'年度预算余额',entry+' budget remaining'),money(future.remaining)],[T('预计奖学金余额','Projected aid available'),money(available)]].map(([a,b])=>`<div>${a}<strong>${b}</strong></div>`).join('');el('budget-warning').hidden=payroll.remaining>=0;
+function render(){if(!currentTab())return;state.date=Dynasty.syncDate(state.date);shownCalendar=Dynasty.calendarStamp();let currentWorld=Dynasty.state();for(const item of data.schools){if(item.id==='demo'||currentWorld.schools?.[item.id]?.baselineVersion)continue;Dynasty.register({...item,commitments:(item.recruits2027||[]).map(p=>({entryYear:2027,athleteId:p.id,name:p.name,openingEvidence:{marks:p.marks||[]}}))});currentWorld=Dynasty.state()}if(state.school==='demo'&&!currentWorld.schools?.demo?.baselineVersion){Dynasty.register(school());currentWorld=Dynasty.state()}if((Array.isArray(data.externalTransferPool)&&!currentWorld.externalTransferPool)||data.schools.some(item=>item.id!=='demo'&&!currentWorld.schools?.[item.id]?.bundleTransferFunding)){Dynasty.registerTransferFunding(data);currentWorld=Dynasty.state()}let currentAI=currentWorld.recruitAI,entry=currentAI?.entryYear||Math.max(2028,CoachFinance.period(state.date)+2);if(entry>2028&&!currentAI){Dynasty.ensureSoloClass(entry,state.school);currentWorld=Dynasty.state();state.cohortSeed??=Math.floor(Math.random()*4294967295)||1;data.people=data.cohorts?.[String(entry)]?.length?data.cohorts[String(entry)]:RecruitSeasonAI.generateClass(referencePeople,entry,state.cohortSeed^entry)}else if(entry>2028)data.people=currentAI.people;else data.people=referencePeople;setVisitWindow(entry-2);el('intro').textContent=entry+(english?' class · team recruiting':' 届 · 球队招募')+(entry>2028?((data.people||[]).some(p=>p.synthetic)?T('（游戏生成的虚拟候选人）',' (fictional game-generated candidates)'):(data.people||[]).some(p=>p.estimatedClass)?T('（真实选手，届别为推定）',' (real swimmers; class year estimated)'):T('（真实名单，成绩收集中）',' (real roster, results incomplete)')):'');expireOffers();const active=currentWorld.activeSchool;if(active&&data.schools.some(s=>s.id===active))state.school=active;el('school').disabled=!!(active&&data.schools.some(s=>s.id===active));let s=school();CoachEnergy.selectTeam(s.id,s.staff||[]);renderCoachHours();const payroll=budgetFor(CoachFinance.period(state.date)),future=budgetFor(entry);el('school').innerHTML=data.schools.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?'selected':''}>${esc(x.name)}</option>`).join('');let available=Math.max(0,yearBudget()-reserved());el('summary').innerHTML=[[T('日期','Date'),state.date],[T('可用工时','Available hours'),CoachEnergy.remaining(state.date)+' / '+CoachEnergy.capacity()],[T('副教练','Assistant coaches'),CoachEnergy.assistantCount()],[T('年度副教练工资支出（模拟）','Annual assistant payroll (simulated)'),money(payroll.expense)],[T('球队年度总预算','Annual team budget'),money(payroll.budget)],[T('本季奖学金','Current scholarships'),money(payroll.aid+payroll.reserved)],[T('本季访校开支','Visit expenses this season'),money(payroll.expenses.visits)],[T('本季其他开支','Other expenses this season'),money(payroll.spent-payroll.expenses.visits)],[T('短期授信净额','Net bridge credit'),money(payroll.credit||0)],[T('本季预算余额','Current budget remaining'),money(payroll.remaining)],[T(entry+'年度预算余额',entry+' budget remaining'),money(future.remaining)],[T('预计奖学金余额','Projected aid available'),money(available)]].map(([a,b])=>`<div>${a}<strong>${b}</strong></div>`).join('');el('budget-warning').hidden=payroll.remaining>=0;
 if(payroll.remaining<0){
  const lang=english?'en':'zh';
  const active=currentWorld.activeSchool||'demo',teamActions=active===s.id?
@@ -233,7 +233,9 @@ function renderRelationships(world,team,year){
    if(action==='promise'&&!confirm(T('承诺让队员在本赛季下一场实际结算的大赛出场。兑现加 5 点，跳票扣 7 点。继续？','Promise a lineup spot in the next scored major meet this season? Keeping it adds five loyalty points. Breaking it costs seven.')))return;
    try{
     let result;
-    if(action==='role'||action==='departure'){
+    if(action==='counsel'){
+     if(!Dynasty.counsel(team,id,date))throw Error('No session available');
+    }else if(action==='role'||action==='departure'){
      if(action==='departure'&&club.roleDiscussions?.[id]?.[cycle]?.requests&&
         !confirm(T('再次提出离队会降低教练信用。继续？','Asking again costs coach credibility. Continue?')))return;
      result=Dynasty.discussRole(team,id,date,action,members,
@@ -258,10 +260,13 @@ function renderRelationships(world,team,year){
   const outlook=discussion?.roleOn?({1:T('主力前景','Starting outlook'),0.6:T('轮换前景','Rotation outlook'),0.2:T('出场机会有限','Limited race opportunities')})[discussion.opportunity]||T('出场前景待定','Race outlook uncertain'):null;
   const entry=recruits.get(a.id)?.entryYear??(a.entryDate?Number(a.entryDate.slice(0,4)):2027-years[a.openingYear]);
   row.textContent=[a.name,T('忠诚度','Loyalty')+' '+(recruits.get(a.id)?.loyalty??a.loyalty??100)+' / 100',
+   T('士气','Morale')+' '+Math.round(a.mind?.morale??65),T('自信','Confidence')+' '+Math.round(a.mind?.confidence??65),
+   ({lineup:T('大赛落选','Missed the lineup'),trust:T('出场承诺落空','Broken lineup promise'),fatigue:T('训练压力','Training strain')})[a.mind?.issue],
    status,outlook,answer].filter(Boolean).join(' · ')+' ';
   row.append(button(T('一对一谈话（1 小时）','One-on-one (1 hour)'),'talk',a.id),
    button(T('谈话并承诺出场（1 小时）','Talk and promise a lineup spot (1 hour)'),'promise',a.id),
    button(T('专项支持（2 小时，$2,500）','Individual support (2 hours, $2,500)'),'support',a.id));
+  if(a.mind?.issue)row.append(button(T('心理支持（2 小时）','Support conversation (2 hours)'),'counsel',a.id));
   if(!discussion?.roleOn)row.append(button(T('谈竞技定位（1 小时）','Discuss role (1 hour)'),'role',a.id));
   if(cycle<entry+4&&discussion?.answer!=='accepted'&&(discussion?.requests||0)<2&&(recruits.get(a.id)??a).transferIntentFor!==cycle&&(recruits.get(a.id)??a).retentionReviews?.[cycle]===undefined&&
      discussion?.week!==CoachEnergy.week(date))
@@ -430,6 +435,25 @@ function renderTransfers(world,year,team){
    deadline.textContent=' · '+T('去向将在本周报价机会结束后结算','Decision follows this week’s offer opportunity');
    row.append(deadline);
   }
+  if(!p.closed&&!p.to&&p.from!==team&&p.offers?.[team]?.amount<p.offers?.[team]?.fullCost){
+   const balances=Array.from({length:Math.max(2,p.entryYear+(p.fifthYear?5:4)-year)},(_,i)=>budgetFor(year+i).remaining);
+   for(const extra of [0,1500]){
+    for(const hours of [2,4,8]){
+     const q=Dynasty.creditQuote(world,team,key,state.date,hours,extra,balances);
+     if(!q)continue;
+     const b=document.createElement('button');
+     b.textContent=T('借 '+money(q.principal)+' 升至全奖','Borrow '+money(q.principal)+' for full aid')+(extra?' + '+money(extra):'')+' · '+hours+T(' 小时',' h');
+     b.title=T('主教练信用 ','Coach trust ')+q.score+T(' · 授信上限 ',' · Limit ')+money(q.limit);
+     b.onclick=()=>{
+      if(!currentTab())return;
+      const fresh=balances.map((_,i)=>budgetFor(year+i).remaining);
+      if(!Dynasty.financeTransfer(team,key,state.date,hours,extra,fresh))return fail('请核对预算和主教练工时','Check funds and head coach hours');
+      render();
+     };
+     row.append(b);break;
+    }
+   }
+  }
   if(canOffer){
    const source=p.source??Object.values(world.commitments?.[p.from]||{}).find(candidate=>candidate.id===p.athleteId);
    const full=cost(source??world.schools[p.from]?.athletes?.[p.athleteId]??{});
@@ -532,7 +556,7 @@ el('detail').onclick=e=>{let action=e.target.dataset.action;if(!action||!current
  }
  if(action==='revoke'){if(!confirm(T('撤销已作出的承诺会伤害球队、教练及相关俱乐部的信用。继续？','Revoking a commitment damages school, coach and associated club trust. Continue?')))return;try{Dynasty.revokeCommitment(state.school,p.id,state.date,x.club||null);x.committed=false;x.offered=false;x.interest='unsure';delete x.deadline;note('撤销对 '+p.name+' 的承诺；信用事件已记录。','Revoked the commitment to '+p.name+'; trust incident recorded.')}catch(err){fail('无法撤销：'+err.message,'Unable to revoke: '+err.message);return}}
  if(action==='call'){if(Dynasty.state().recruitAffinity?.[p.id]?.[state.school]?.lastCallWeek===CoachEnergy.week(state.date)){fail('本周已经联系过，请下周再打。','Already called this week. Try again next week.');return}if(CoachEnergy.remaining(state.date)<1){fail('本周体力不足。','Insufficient energy.');return}if(!CoachEnergy.spend(state.date,1,{keep:Dynasty.rest(state.date)?0:CoachEnergy.trainingHours})){fail('需为本周训练留出工时。','Leave enough hours for this week’s training.');return}x.calls++;let quality=RecruitSeasonAI.contactQuality(Dynasty.state(),state.school,state.date,p,window.AssistantTeam?.recruitingFactor(state.school,state.date,CoachEnergy.lastWorker?.())??1,x.club||undefined);const result=Dynasty.recordManualAffinityCall(p,state.school,state.date,el('candidate-call-topic').value,quality);x.recruitingQuality=((x.recruitingQuality??1)*(x.calls-1)+quality)/x.calls;if(!x.offered)x.interest=Math.random()<Math.min(.9,.7*quality)?'interested':'unsure';const feedback=callFeedback(result);el('candidate-call-notes').textContent=feedback+' · '+callNotes(Dynasty.state(),p,state.school);note(p.name+' · '+feedback,p.name+' · '+feedback)}
- if(action==='buffer'){state.buffers??={};if(CoachEnergy.remaining(state.date)<2){fail('本周体力不足。','Insufficient energy.');return}if(buffer()>=20000){fail('已达到本阶段缓冲上限。','This phase’s funding buffer is exhausted.');return}if(!CoachEnergy.spend(state.date,2,{keep:Dynasty.rest(state.date)?0:CoachEnergy.trainingHours,headOnly:true,kind:null})){fail('没有任何一位教练能在预留训练后腾出两小时。','No coach has two free hours after reserving training.');return}let rank={'Virginia':1,'Stanford':2,'Texas':3,'California':4,'Tennessee':5,'Michigan':6,'Indiana':7,'Louisville':8,'NC State':9,'Florida':10,'Alabama':11,'Ohio St':12,'Wisconsin':13,'Southern California':14,'Georgia':15,'Minnesota':16}[school().name]||16;let ok=Math.random()<(.35+(16-rank)*.025);if(ok){const value=state.buffers[state.school],world=Dynasty.state(),entry=world.recruitAI?.entryYear||world.recruitSolo?.entryYear||2028;if(typeof value==='number')state.buffers[state.school]={2028:value};state.buffers[state.school]??={};state.buffers[state.school][entry]=Math.min(20000,buffer(entry)+5000)}note(ok?'校方同意增加 $5,000 预算。':'校方未批准追加预算。',ok?'The school approved $5,000 in additional funding.':'The school declined additional funding.')}
+ if(action==='buffer'){state.buffers??={};if(CoachEnergy.remaining(state.date)<2){fail('本周体力不足。','Insufficient energy.');return}if(buffer()>=20000){fail('已达到本阶段缓冲上限。','This phase’s funding buffer is exhausted.');return}if(!CoachEnergy.spend(state.date,2,{keep:Dynasty.rest(state.date)?0:CoachEnergy.trainingHours,headOnly:true,kind:'administration'})){fail('没有任何一位教练能在预留训练后腾出两小时。','No coach has two free hours after reserving training.');return}let rank={'Virginia':1,'Stanford':2,'Texas':3,'California':4,'Tennessee':5,'Michigan':6,'Indiana':7,'Louisville':8,'NC State':9,'Florida':10,'Alabama':11,'Ohio St':12,'Wisconsin':13,'Southern California':14,'Georgia':15,'Minnesota':16}[school().name]||16;let ok=Math.random()<(.35+(16-rank)*.025);if(ok){const value=state.buffers[state.school],world=Dynasty.state(),entry=world.recruitAI?.entryYear||world.recruitSolo?.entryYear||2028;if(typeof value==='number')state.buffers[state.school]={2028:value};state.buffers[state.school]??={};state.buffers[state.school][entry]=Math.min(20000,buffer(entry)+5000)}note(ok?'校方同意增加 $5,000 预算。':'校方未批准追加预算。',ok?'The school approved $5,000 in additional funding.':'The school declined additional funding.')}
  if(action==='visit'){
   const date=el('visit-date').value,d=new Date(date+'T12:00:00Z');
   if(x.calls<2||date<state.date||date<visitStart||date>visitEnd||d.getUTCDay()!==6){fail('先联系两次，再选择 9 月至 11 月未来的周六。','Call twice and choose an upcoming Saturday from September through November.');return}
@@ -576,7 +600,7 @@ el('detail').onclick=e=>{let action=e.target.dataset.action;if(!action||!current
      !engine.validBonus(amount,yearBudget()-reserved())){
    fail('需要两份有效全奖报价、可用预算，且每份报价只能追加一次。','Requires two valid full offers, available funds and no existing allowance.');return;
   }
-  if(!CoachEnergy.spend(state.date,engine.bonusHours,{keep:Dynasty.rest(state.date)?0:CoachEnergy.trainingHours,split:false,kind:'research'})){
+  if(!CoachEnergy.spend(state.date,engine.bonusHours,{keep:Dynasty.rest(state.date)?0:CoachEnergy.trainingHours,split:false,kind:'bonusResearch'})){
    fail('没有足够的调研工时。','Insufficient research hours.');return;
   }
   x.bonus=amount;

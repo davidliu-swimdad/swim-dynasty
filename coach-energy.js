@@ -40,7 +40,7 @@
    if(left)used.head=(used.head||0)+left;
    teamData.used[w]=used;
   }
-  v.teams[team]=teamData;v.migrated[team]=true;write(v);
+  v.teams[team]??=teamData;v.migrated[team]=true;write(v);
  }
  function roster(){return coaches.map(c=>({...c}))}
  function coachesAt(date){const base=profiles(selectedStaff),head=root.SchoolOffice?.headAt(team,date);if(head)base[0]={...base[0],name:head.name,ability:head.ability,headIdentity:head.id};return root.AssistantTeam?.get(team)?[base[0],...root.AssistantTeam.active(team,date).filter(c=>c.id!==head?.sourceId)]:base}
@@ -74,11 +74,11 @@
  }
 
  function teamData(v,id=team){return v.teams[id]??={used:{},visits:{}}}
- function visitBookings(t,w,except){
+ function visitBookings(t,w,except,school=team,staff){
   const out={},sessions=new Map();
   for(const [id,visit] of Object.entries(t.visits)){
    if(id===except||week(visit.date)!==w)continue;
-   const set=sessions.get(visit.date)||new Set(),acting=root.SchoolOffice?.headAt(team,visit.date)?.sourceId;const active=new Set(coachesAt(visit.date).map(coach=>coach.id));
+   const set=sessions.get(visit.date)||new Set(),acting=root.SchoolOffice?.headAt(school,visit.date)?.sourceId;const active=new Set((staff||coachesAt(visit.date)).map(coach=>coach.id));
    for(const coach of visit.coaches){const worker=coach===acting?'head':coach;if(active.has(worker))set.add(worker)}
    sessions.set(visit.date,set);
   }
@@ -86,12 +86,64 @@
   return out;
  }
 
+ // AI works on a transaction-local copy of the same used hours as manual actions.
+ function runWeek(ai,date,rest,run,decisionOnly=false){
+  const book=load(),w=week(date),entries=[];
+  for(const school of Object.values(ai.teams||{})){
+   if(school.id===ai.player||!school.coaches?.length)continue;
+   const t=teamData(book,school.id),staff=school.coaches;
+   const work={...t.used[w]},reserved=visitBookings(t,w,null,school.id,staff);
+   for(const [id,n] of Object.entries(reserved))work[id]=(work[id]||0)+n;
+   const row=(school.workWeeks??={})[w]={work,visits:0,bonus:{}};
+   entries.push({school,t,staff,row,reserved,prior:{...work}});
+   if(!rest&&!t.trained?.[w]){
+    row.work=allocateGroup(staff,work,trainingHours);
+    if(!row.work)throw Error('Training exceeds available hours: '+school.id+' '+w);
+   }
+   row.trained=!rest;
+  }
+  run();
+  const reports=[];
+  for(const {school,t,staff,row,reserved,prior} of entries){
+   const training=rest?0:trainingHours;
+   if(decisionOnly){
+    for(const [id,n] of Object.entries(row.bonus)){
+     const used=t.used[w]??={},actions=((t.actions??={})[w]??={})[id]??={};
+     used[id]=(used[id]||0)+n;
+     actions.bonusResearch=(actions.bonusResearch||0)+n;
+    }
+    delete school.workWeeks[w];
+    continue;
+   }
+   const used=t.used[w]={...row.work};
+   const coaches=staff.map(c=>{
+    const id=c.id,host=row.visits?visitHours:0,visits=host+(reserved[id]||0);
+    used[id]=(used[id]||0)+host-(reserved[id]||0);
+    const total=used[id]+(reserved[id]||0),bonus=row.bonus[id]||0;
+    const calls=total-host-(prior[id]||0)-(t.trained?.[w]?0:training)-bonus;
+    const otherActions={...t.actions?.[w]?.[id]};
+    otherActions.bonusResearch=(otherActions.bonusResearch||0)+bonus;
+    otherActions.unclassified=total-training-visits-calls-Object.values(otherActions).reduce((a,b)=>a+b,0);
+    if(total>c.capacity||calls<0||otherActions.unclassified<0)throw Error('Invalid hours: '+school.id+' '+w+' '+id);
+    return {id,name:c.name||id,role:c.role,training,trainingSource:'recorded',recruitingCalls:calls,visits,otherActions,total,capacity:c.capacity};
+   });
+   if(training)(t.trained??={})[w]=true;
+   reports.push({kind:'coach-week',team:school.id,date:w,rest,coaches,extraCalls:row.extraCalls||0});
+   delete school.workWeeks[w];
+  }
+  if(entries.length&&!write(book))throw Error('Cannot save coach hours');
+  return reports;
+ }
  function hours(date){const t=teamData(load()),w=week(date);return breakdown(coachesAt(date),t.used[w],visitBookings(t,w))}
  function capacity(){return coaches.reduce((sum,c)=>sum+c.capacity,0)}
  function remaining(date){return hours(date).reduce((sum,c)=>sum+c.remaining,0)}
  function spend(date,n,{split=n>2,keep=0,headOnly=false,kind='recruiting',worker=null,group=false}={}){
   coaches=coachesAt(date);const v=load(),t=teamData(v),w=week(date),next=group?allocateGroup(coaches,t.used[w],n,visitBookings(t,w)):allocate(worker?coaches.filter(c=>c.id===worker):headOnly?coaches.filter(c=>c.role==='head'):coaches,t.used[w],n,visitBookings(t,w),split);
-  if(!next||(keep&&!t.trained?.[w]&&!allocateGroup(coaches,next,keep,visitBookings(t,w))))return false;const worked=Object.keys(next).filter(id=>(next[id]||0)>(t.used[w]?.[id]||0));lastWorkerId=worked.length===1?worked[0]:null;t.used[w]=next;if(!write(v))return false;if(kind==='recruiting')root.AssistantTeam?.addExperience(team,date,'recruiting',worked.map(id=>id==='head'?(root.SchoolOffice?.headAt(team,date)?.sourceId||id):id),n);return true;
+  if(!next||(keep&&!t.trained?.[w]&&!allocateGroup(coaches,next,keep,visitBookings(t,w))))return false;const worked=Object.keys(next).filter(id=>(next[id]||0)>(t.used[w]?.[id]||0));for(const id of worked){
+   const bucket=((t.actions??={})[w]??={})[id]??={};
+   bucket[kind]=(bucket[kind]||0)+next[id]-(t.used[w]?.[id]||0);
+  }
+  lastWorkerId=worked.length===1?worked[0]:null;t.used[w]=next;if(!write(v))return false;if(kind==='recruiting')root.AssistantTeam?.addExperience(team,date,'recruiting',worked.map(id=>id==='head'?(root.SchoolOffice?.headAt(team,date)?.sourceId||id):id),n);return true;
  }
  function spendGroup(date,n){
   coaches=coachesAt(date);const v=load(),t=teamData(v),w=week(date);t.trained??={};if(t.trained[w])return true;
@@ -116,7 +168,7 @@
  }
  const refresh=()=>selectTeam(team,selectedStaff);
  const assistantCount=()=>coaches.length-1;
- const api={remaining,spend,week,selectTeam,capacity,assistantCount,annualSalaryEstimate:()=>assistantCount()*salary,headHours,efficiency,
+ const api={runWeek,remaining,spend,week,selectTeam,capacity,assistantCount,annualSalaryEstimate:()=>assistantCount()*salary,headHours,efficiency,
   trainingHours,visitHours,profiles,legacyProfiles,roster,refresh,lastWorker:()=>lastWorkerId,hours,allocate,allocateGroup,spendGroup,breakdown,canHost,canReserveVisit,reserveVisit,visitReservation,restoreVisit,hasUpcomingVisits,updateUpcomingStaff};
  root.CoachEnergy=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

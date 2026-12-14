@@ -15,8 +15,8 @@ const src=fs.readFileSync('auto-play.js','utf8');vm.createContext(context);
 vm.runInContext(src.slice(src.indexOf('function contactGroup('),src.indexOf('function appendTo(')),context);
 const container=new Element('section'),a={kind:'transfer-affinity',date:'2026-07-13',name:'A',from:'michigan',to:'stanford',hours:2,topic:'training',reaction:'curious',affinityBefore:50,affinityAfter:52};
 for(const e of [a,{...a,date:'2026-07-20',affinityBefore:52,affinityAfter:53},{...a,name:'B',from:'virginia'}])context.appendContact(e,'stanford',container,context.contactGroup(e,'stanford'));
-assert.equal(container.children.length,1);assert.equal(container.children[0].querySelector('tbody').children.length,3);assert.match(container.children[0].querySelector('summary').textContent,/2 人 · 3 次 · 6 小时/);
-assert.deepEqual(container.children[0].querySelector('tbody').children.map(row=>row.dataset.person+' '+row.dataset.date),['A 2026-07-13','A 2026-07-20','B 2026-07-13']);
+assert.equal(container.children.length,1);assert.match(container.children[0].querySelector('summary').textContent,/2 人 · 3 次 · 6 小时/);
+const swimmers=container.children[0].children.slice(1);assert.deepEqual(swimmers.map(x=>x.dataset.person),['A','B']);assert.deepEqual(swimmers[0].querySelector('tbody').children.map(row=>row.dataset.date),['2026-07-13','2026-07-20']);assert.equal(swimmers[1].querySelector('tbody').children.length,1);
 const maintain={...a,kind:'flip-contact',team:'stanford',from:'stanford'},pursue={...maintain,from:'texas'};
 for(const e of [maintain,pursue])context.appendContact(e,'stanford',container,context.contactGroup(e,'stanford'));
 assert.equal(container.children.length,3);assert.equal(context.contactGroup(maintain,'texas'),null,'other schools cannot see private flip contacts');
@@ -26,7 +26,7 @@ const sameName=new Element('section');
 for(const e of [{...maintain,id:'a'},{...maintain,id:'b',date:'2026-07-16'},{...maintain,id:'a',date:'2026-07-20'}])
  context.appendContact(e,'stanford',sameName,context.contactGroup(e,'stanford'));
 assert.match(sameName.children[0].querySelector('summary').textContent,/2 人 · 3 次/);
-assert.deepEqual(sameName.children[0].querySelector('tbody').children.map(row=>row.dataset.identity),['a','a','b']);
+assert.deepEqual(sameName.children[0].children.slice(1).map(row=>row.dataset.identity),['a','b']);assert.equal(sameName.children[0].children[1].querySelector('tbody').children.length,2);
 const sameTransferName=new Element('section');
 for(const e of [{...a,transferKey:'michigan/a'},{...a,transferKey:'michigan/b'}])
  context.appendContact(e,'stanford',sameTransferName,context.contactGroup(e,'stanford'));

@@ -234,9 +234,14 @@ function eventRow(event,focus){
   summary=event.year+tr(' 届秋招电话汇总 · ',' recruiting calls · ')+event.rows.length+tr(' 人 · ',' recruits · ')+hours+tr(' 小时',' hours');
   details=document.createElement('div');
   if(event.plan)details.append(text('p',tr('校方签约目标 / 教练计划（含缓冲）','Signing target / coach plan including buffer')+' '+event.plan.target+' / '+event.plan.desired));
-  details.append(text('p',tr('6 月 15 日起至秋招结束，每通 1 小时。好感度含口头承诺加成。','Since June 15, one hour per call. Affinity includes verbal commitments.')),
-   table([tr('候选人','Recruit'),tr('电话次数','Calls'),tr('工时','Hours'),tr('访校日','Visit'),tr('访校前通话','Pre-visit calls'),tr('秋招结束对本校好感度','Fall affinity')],
-    event.rows.map(row=>[row.name,row.count,row.count,row.visit,row.prior,row.affinity])));
+  details.append(text('p',tr('6 月 15 日起至秋招结束，每通 1 小时。好感度含口头承诺加成。','Since June 15, one hour per call. Affinity includes verbal commitments.')));
+  for(const row of event.rows){
+   const person=document.createElement('details');
+   person.append(text('summary',row.name+' · '+tr('电话 ','Calls ')+row.count+' · '+tr('工时 ','Hours ')+row.count+' · '+tr('访校 ','Visit ')+(row.visit??'—')+' · '+tr('访校前通话 ','Pre-visit calls ')+(row.prior??'—')+' · '+tr('秋招结束好感度 ','Fall affinity ')+(row.affinity??'—')));
+   const calls=row.callHistory||[];
+   person.append(calls.length?table([tr('日期','Date'),tr('话题','Topic'),tr('队员反应','Response'),tr('本校好感度','Our affinity')],calls.map(call=>[call.date,callTopics[call.topic]?tr(...callTopics[call.topic]):'—',callReactions[call.reaction]?tr(...callReactions[call.reaction]):'—',(call.affinityBefore??'—')+' → '+(call.affinityAfter??'—')])):text('p',tr('没有保存逐次电话记录。','Individual call records were not saved.')));
+   details.append(person);
+  }
   break;
  }
  case 'recruit':
@@ -298,6 +303,13 @@ function eventRow(event,focus){
   const highlights=event.highlights.filter(row=>row.team===focus);
   if(highlights.length)details.append(text('h3',tr('本队前八名项目','Team top-eight finishes')),
    table([tr('项目','Event'),tr('运动员','Swimmer'),tr('名次','Place'),tr('积分','Points')],highlights.map(row=>[row.event,row.name,row.place,row.points])));
+  break;
+ }
+ case 'credit':{
+  summary=({draw:tr('校方短期借款','Bridge loan'),repay:tr('释放资金还款','Automatic repayment'),carry:tr('下季预算偿还','Next-season repayment')})[event.type]+' · '+dollars(event.principal);
+  details=text('p',[event.name||event.reason,event.hours?tr('主教练工时 ','Head coach hours ')+event.hours:null,
+   event.hours?tr('信用 ','Trust ')+event.score+tr(' · 授信上限 ',' · Limit ')+dollars(event.limit):null,
+   tr('未偿余额 ','Outstanding ')+dollars(event.balance)].filter(Boolean).join(' · '));
   break;
  }
  case 'transfer':
@@ -370,6 +382,13 @@ function eventRow(event,focus){
   for(const week of event.weeks){
    const row=document.createElement('details');
    row.append(text('summary',week.date+' · '+(week.rest?tr('休息','Rest'):optionName('training',week.strategy))));
+   if(!week.rest&&week.prep!=null)row.append(text('p',tr('教练组备课 ','Staff preparation ')+week.prep+tr(' 小时 · 特技研究 ',' h · Skill research ')+week.study+tr(' 小时',' h')));
+   if(week.conversations?.length){
+    const reasons={lineup:tr('落选','Missed lineup'),fatigue:tr('训练压力','Training strain'),trust:tr('承诺落空','Broken promise')};
+    const change=pair=>pair.map(v=>v.toFixed(1)).join(' → ');
+    row.append(table([tr('心理支持（每人 2 小时）','Support (2 h each)'),tr('困扰','Concern'),tr('士气','Morale'),tr('自信','Confidence')],
+     week.conversations.map(c=>[c.name,reasons[c.issue],change(c.morale),change(c.confidence)])));
+   }
    if(!week.rest)row.append(table([tr('按实际训练侧重汇总','Grouped by recorded training focus'),tr('人数','Swimmers'),tr('队员','Roster')],
     week.groups.map(([domain,names])=>[domains[domain]??domain,names.length,names.join(' · ')])));
    details.append(row);
@@ -428,8 +447,8 @@ function appendContact(event,view,container,group){
  let row=Array.from(container.children).find(item=>item.dataset.contactGroup===group.key);
  if(!row){
   row=document.createElement('details');row.dataset.contactGroup=group.key;row.dataset.date=event.date;row.dataset.order=1;
-  row.append(text('summary',''),table([tr('日期','Date'),tr('队员','Swimmer'),tr('原学校','Current school'),tr('话题','Topic'),tr('队员反应','Response'),tr('工时','Hours'),tr('本校好感度','Our affinity')],[]));
-  row._contactPeople=new Set();row._contactCalls=0;row._contactHours=0;row._firstDate=event.date;row._lastDate=event.date;
+  row.append(text('summary',''));
+  row._contactEntries=new Map();row._contactPeople=new Set();row._contactCalls=0;row._contactHours=0;row._firstDate=event.date;row._lastDate=event.date;
   const later=Array.from(container.children).find(item=>item.dataset.date>event.date||(item.dataset.date===event.date&&Number(item.dataset.order)>1));
   container.insertBefore(row,later??null);
  }
@@ -441,8 +460,17 @@ function appendContact(event,view,container,group){
  const title=group.kind==='transfer'?tr('转会目标联系汇总','Transfer contacts'):group.kind==='maintain'?tr('维护已承诺队员汇总','Commitment maintenance'):tr('联系潜在改承诺队员汇总','Potential flip contacts');
  row.querySelector('summary').textContent=(row._firstDate===row._lastDate?row._firstDate:row._firstDate+' – '+row._lastDate)+' · '+title+' · '+row._contactPeople.size+tr(' 人 · ',' swimmers · ')+row._contactCalls+tr(' 次 · ',' calls · ')+row._contactHours+tr(' 小时',' hours');
  const reaction=callReactions[event.reaction],topic=callTopics[event.topic],affinity=event.affinityAfter??event.affinity;
- const values=[event.date,event.name,teamName(event.from),topic?tr(...topic):'—',reaction?tr(...reaction):'—',event.hours,(event.affinityBefore!=null?event.affinityBefore+' → ':'')+(affinity??'—')];
- const body=row.querySelector('tbody'),line=document.createElement('tr');line.dataset.person=event.name;line.dataset.identity=identity;line.dataset.date=event.date;for(const value of values)line.append(text('td',value??'—'));const later=Array.from(body.children).find(item=>item.dataset.person.localeCompare(event.name)>0||(item.dataset.person===event.name&&(item.dataset.identity>identity||(item.dataset.identity===identity&&item.dataset.date>event.date))));body.insertBefore(line,later??null);
+ let person=row._contactEntries.get(identity);
+ if(!person){
+  person=document.createElement('details');person.dataset.person=event.name;person.dataset.identity=identity;person._calls=0;person._hours=0;
+  person.append(text('summary',''),table([tr('日期','Date'),tr('话题','Topic'),tr('队员反应','Response'),tr('工时','Hours'),tr('本校好感度','Our affinity')],[]));
+  const later=Array.from(row.children).find(item=>item.dataset.person&&(item.dataset.person.localeCompare(event.name)>0||(item.dataset.person===event.name&&item.dataset.identity>identity)));
+  row.insertBefore(person,later??null);row._contactEntries.set(identity,person);
+ }
+ person._calls++;person._hours+=Number(event.hours)||0;
+ person.querySelector('summary').textContent=event.name+' · '+teamName(event.from)+' · '+person._calls+tr(' 次 · ',' calls · ')+person._hours+tr(' 小时',' hours')+' · '+tr('本校好感度 ','Our affinity ')+(affinity??'—');
+ const values=[event.date,topic?tr(...topic):'—',reaction?tr(...reaction):'—',event.hours,(event.affinityBefore!=null?event.affinityBefore+' → ':'')+(affinity??'—')];
+ const body=person.querySelector('tbody'),line=document.createElement('tr');line.dataset.date=event.date;for(const value of values)line.append(text('td',value??'—'));const later=Array.from(body.children).find(item=>item.dataset.date>event.date);body.insertBefore(line,later??null);
 }
 function appendTo(event,view,container){
  if(!visibleFor(event,view))return;
@@ -528,7 +556,7 @@ runButton.onclick=async()=>{
  const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
  const career=readCareer();
  const focus=career?.team??schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
- report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,status:'running',weeks:0,events:[],recruiting:[]};
+ report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,status:'running',weeks:0,events:[],recruiting:[],workload:[]};
  copyButton.disabled=false;
  copyStatus.hidden=true;
  copyStatus.replaceChildren();
@@ -553,7 +581,7 @@ runButton.onclick=async()=>{
   if(data.type==='progress'||data.type==='events'){
    if(data.date){report.date=data.date;status.textContent=tr('已推进 ','Advanced ')+data.date}
    report.weeks=data.count??report.weeks;
-   report.recruiting.push(...(data.diagnostics||[]));
+   for(const item of data.diagnostics||[])(item.kind==='coach-week'?report.workload:report.recruiting).push(item);
    showWeeks(data.count,data.date);
    for(const event of data.events||[]){
     const {highlights,...entry}=event;

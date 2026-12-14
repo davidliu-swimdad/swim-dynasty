@@ -141,3 +141,27 @@ In Groups, using Enter or Space on a group button moves the swimmer and puts key
 `node tools/benchmark-weekly.cjs 26 /tmp/swim-weekly-state.json` runs the bundled 16-school pack with seed 20261201, reporting each `Dynasty.advance()` duration and a SHA-256 state hash. Run the same command on both revisions and compare snapshots as well as timings. It uses the automatic-play worker in Node; browser timing can differ.
 
 Recruiting reuses a prospect's best marks only during one synchronous weekly step, then discards the cache. Topic calls evaluate only the selected topic. This does not cache budgets, offers, needs, or results across weeks; an edited mark or a reloaded save is evaluated afresh. A paired 26-week local run produced identical recruiting, commitments and school-state snapshots. On one Chrome run the first two weeks fell from 86.8/66.1 ms to 60.5/39.0 ms; device and load affect timings, so these numbers are not a performance guarantee.
+
+## Autoplay workload diagnostics
+
+Autoplay diagnostics record all schools by settled week and coach in `workload`. Training, recruiting calls, hosting, bonus research, retention, commitment maintenance, flips, transfer calls and skill research share a 60-hour weekly limit per coach. Each attending coach spends 24 hours on non-rest weeks training and eight hours per hosted session regardless of visitor count. Group by school and staff slot for averages. The head slot may change hands. All automatic coaches use the same skill research, fifth-year, retention, relationship and transfer outreach routines subject to strategy, resources and eligibility. Meet duties, travel and some administration remain unpriced.
+
+### Training preparation
+
+In autoplay each staff plans two hours of preparation per training week. With h hours, the weekly training gain is multiplied by 1 + 0.05 × h / (5 + h). This experimental assumption does not directly alter race times. No preparation or research is scheduled on rest weeks.
+
+### Teaching and swimmer support
+
+Coaches learn from active 100-yard stroke specialists and accelerate learning through review. Knowledge follows the coach. Swimmers receive group instruction in their strongest relative 100-yard stroke. Focused practice takes priority without duplicate instruction in that stroke. Simulated learning response varies by swimmer and specialty independently of existing marks. Progress slows near mastery.
+
+Morale and confidence affect training gains and race times. Loyalty still influences departure decisions. Missing a major lineup, a broken lineup promise or sustained training strain may trigger a concern. In Swimmer relationships, spend two hours on support once per concern. Automatic coaches prioritize low morale. Expand a training week to see conversations and changes. Unaddressed concerns expire after eight weeks and ratings gradually return toward neutral. These are fictional game mechanics.
+
+### Priorities and persistent concerns
+
+Lineup disappointment depends on swimming and racing priorities. Persistent strain reflects development and academics, while broken promises reflect stability and aid priorities. Unresolved concerns reduce loyalty at three, five and seven weeks, capped at twelve points per season. Support stops further losses without refunding all past losses. Transfer intent and annual reviews use the existing loyalty calculation without a second penalty.
+
+Recruiting, flips and transfer comparisons use the staff's stroke knowledge. Only the best relative performance per stroke counts, based on eligible SCY times known at the time and event benchmarks. IM uses all four strokes. Coaching fit adds up to 0.12 to projected development before weighting for individual swimming and training priorities. Racing opportunity and net cost remain separate.
+
+### Department bridge credit
+
+Pending incoming portal offers can be upgraded to full aid. Head coach trust of 60, 75, 85 and 95 unlocks 1%, 2%, 3% and 5% of the annual budget. Spending 2, 4 or 8 head coach hours unlocks 10%, 40% or 100% of that ceiling, including earlier draws this season. Only the current gap is borrowed. Future aid and next year's repayment must fit. Contact and a competing full offer are required for an allowance. Released funds repay principal first, without interest. Outstanding principal is charged once to the team next season. Credit never releases a roster spot. Players and autoplay opponents use the same trust, workload, budget and repayment rules; an opponent requests credit only when its strategy judges the reinforcement worthwhile.

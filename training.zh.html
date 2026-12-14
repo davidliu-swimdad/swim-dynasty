@@ -125,6 +125,7 @@ function upgradeSeason(game){
  }
 }
 function advance(game){
+ const mentalRoster=window.Dynasty?.state?.().schools?.[snapshot.id]?.athletes||{};
  const changes=roster.map(p=>{
   const a=game.athletes[p.id],before=a.current.fatigue,formBefore=a.current.form??65;
   const delta={endurance:0,speed:0,technique:0};
@@ -151,7 +152,7 @@ function advance(game){
      pacing[plan.event]=round(clamp(prior+dose*quality*(1-before/125)*(1-prior/16),0,16));
     }
    }
-   const effective=dose*coachLevel*((window.SchoolOffice?.headAt(snapshot.id??'demo',dateFor(game.week)).ability.training??75)/75)*(window.AssistantTeam?.trainingFactor(snapshot.id??'demo',dateFor(game.week))??1)*a.talent.adaptation[key]*(1-before/125);
+   const effective=dose*coachLevel*(window.DynastySkills?.readiness?.(mentalRoster[p.id])??1)*((window.SchoolOffice?.headAt(snapshot.id??'demo',dateFor(game.week)).ability.training??75)/75)*(window.AssistantTeam?.trainingFactor(snapshot.id??'demo',dateFor(game.week))??1)*a.talent.adaptation[key]*(1-before/125);
    delta[key]+=3*effective*drill.gain*Math.sqrt(demand)*(1-a.base[key]/100);
    if(drill.component){
     const prior=components[drill.component]||0;
@@ -193,7 +194,7 @@ function simulate(game,event){
   const formPenalty=round(base*formGap*tuning.formCost);
   const teamMorale=teamAthletes[p.id]?.teamMoraleOn;
   const boost=teamMorale&&teamMorale<=dateFor(game.week)?Math.max(0,4*(1-(Date.parse(dateFor(game.week))-Date.parse(teamMorale))/(28*86400000))):0;
-  const morale=round(base*(65-a.current.morale-boost+(window.Dynasty?.raceMorale?.(p,dateFor(game.week))||0))*0.0001);
+  const morale=round(base*((teamAthletes[p.id]?.mind?window.DynastySkills.readiness(teamAthletes[p.id],true)-1:(65-a.current.morale-boost)*.0001)+(window.Dynasty?.raceMorale?.(p,dateFor(game.week))||0)*.0001));
   const control=a.base.pacing?.[event]||0;
   const endurance=a.base.endurance-50,speed=a.base.speed-50;
   const fade=round(Math.max(0,1.4+(distance>=200?0.65:0)+a.current.fatigue*0.033+formGap*0.065+speed*0.009-endurance*0.035-control*0.32));
@@ -384,7 +385,7 @@ function renderProfile(){
  el('profile').innerHTML='<h3>'+esc(names[id])+'</h3><p class="muted">'+coachEvidence[id].slice(0,3).map(p=>eventLabel(p.event)+' '+time(p.seconds)).join(' · ')+'</p>'+table(['属性层','当前值'],[
  ['基础能力',stats.map(k=>attr[k]+' '+num(a.base[k])).join('　')+Object.entries(a.base.stroke||{}).map(([k,n])=>'　'+strokes[k]+'专项 '+num(n)).join('')],
  ['天赋与性格',stats.map(k=>attr[k]+'适应性 '+Math.round(a.talent.adaptation[k]*100)+'%').join('　')+'　性格待定'],
- ['当前状态','疲劳 '+num(a.current.fatigue)+'　赛季状态 '+Math.round(a.current.form)+'　士气 '+a.current.morale+'　忠诚度 '+(Object.values(Dynasty.state().commitments?.[snapshot.id]||{}).find(p=>p.id===id)?.loyalty??Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.loyalty??a.current.loyalty)],
+ ['当前状态','疲劳 '+num(a.current.fatigue)+'　赛季状态 '+Math.round(a.current.form)+'　士气 '+Math.round(Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.mind?.morale??a.current.morale)+'　自信 '+Math.round(Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.mind?.confidence??65)+'　忠诚度 '+(Object.values(Dynasty.state().commitments?.[snapshot.id]||{}).find(p=>p.id===id)?.loyalty??Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.loyalty??a.current.loyalty)],
  ['后天特技',skills.join('、')+' · 待研究与专项培养'],
  ['身份与诉求',esc(a.identity.team)+' · '+esc(a.identity.role)+'　教练相性 '+a.identity.coachAffinity+'　个人诉求待定']
  ])+'<details><summary>队友相性</summary>'+table(['队友','相性'],ids.filter(other=>other!==id).map(other=>[esc(names[other]),game.affinities[pair(id,other)]]))+'</details>';
@@ -1179,7 +1180,12 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
   joined.push(recruit.name);
  }
  for(const recruit of enrolled){if(recruit.entryYear>year||names.has(recruit.name.toLowerCase()))continue;const times={};for(const m of recruit.marks||[]){if(!m.event||!m.date||m.date>cutoff||(m.relay&&!m.relayLeadOff)||m.flag||!Number.isFinite(m.seconds)||m.seconds<=0)continue;times[m.event]=Math.min(times[m.event]??Infinity,m.seconds*athleteFactor(recruit.id,trainingCutoff)*(1+(Dynasty.raceMorale?.(recruit,trainingCutoff)||0)*.0001))}if(pack.id===snapshot.id&&dateFor(game.week)>=cutoff){for(const [event,rows] of Object.entries(game.weekly?.[game.week]||{})){const row=rows.find(r=>r.id===recruit.id);if(row&&Number.isFinite(row.total))times[event]=row.total}}swimmers.push({id:recruit.id,name:recruit.name,times});names.add(recruit.name.toLowerCase());joined.push(recruit.name)}
- for(const swimmer of swimmers)swimmer.skills=world.schools?.[pack.id]?.athletes?.[swimmer.id]?.skills;
+ for(const swimmer of swimmers){
+  const a=world.schools?.[pack.id]?.athletes?.[swimmer.id];
+  swimmer.skills=a?.skills;
+  const factor=globalThis.DynastySkills?.readiness?.(a,true)??1;
+  for(const event of Object.keys(swimmer.times))swimmer.times[event]*=factor;
+ }
  return {id:pack.id,team:pack.name,swimmers,departed,joined,unknown};
 }
 function ncaaFinal(teams){
