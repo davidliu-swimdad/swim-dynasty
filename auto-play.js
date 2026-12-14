@@ -29,6 +29,18 @@ const optionLabels={
  management:{retain:['稳定教练团队','Staff continuity'],reinforce:['招募补强','Recruiting reinforcement'],economize:['精简分工','Lean assignments']},
  research:{rotate:['轮换专项','Rotate specialties'],focus:['集中研究','Focused research'],pause:['暂缓总结','Pause research']}
 };
+if(el('research')?.parentElement&&typeof Option!=='undefined'){
+ const field=document.createElement('label'),select=document.createElement('select');
+ select.id='delegation';
+ field.append(tr('教练分工','Coach assignments'),select);
+ for(const [key,zh,en] of [['','自动分配','Automatic'],['head','主教练亲自负责','Head coach leads'],['assistant','委派助教','Delegate to assistants'],['review','助教执行，主教练监督','Assistants with head coach review']])select.add(new Option(tr(zh,en),key));
+ el('research').parentElement.after(field);
+ const plan=document.createElement('select'),label=document.createElement('label');
+ plan.id='trainingPlan';
+ for(const [v,zh,en] of [['','常规','Standard'],['prep','加强备课','Preparation'],['study','加强研究','Research'],['solo','针对性指导','Individual coaching'],['mix','统一强化','Combined'],['adaptive','因人调整','Individualized']])plan.add(new Option(tr(zh,en),v));
+ label.append(tr('训练投入','Training resources'),plan);
+ field.after(label);
+}
 const pickers={recruit:strategyPicker,training:el('training'),management:el('management'),research:el('research')};
 const optionName=(kind,value)=>tr(...optionLabels[kind][value]);
 for(const [kind,picker] of Object.entries(pickers))
@@ -382,6 +394,7 @@ function eventRow(event,focus){
   for(const week of event.weeks){
    const row=document.createElement('details');
    row.append(text('summary',week.date+' · '+(week.rest?tr('休息','Rest'):optionName('training',week.strategy))));
+   if(week.tutored?.length)row.append(text('p',tr('个别指导（每人 2 小时）','Individual coaching (2 h each) ')+week.tutored.join(', ')));
    if(!week.rest&&week.prep!=null)row.append(text('p',tr('教练组备课 ','Staff preparation ')+week.prep+tr(' 小时 · 特技研究 ',' h · Skill research ')+week.study+tr(' 小时',' h')));
    if(week.conversations?.length){
     const reasons={lineup:tr('落选','Missed lineup'),fatigue:tr('训练压力','Training strain'),trust:tr('承诺落空','Broken promise')};
@@ -565,7 +578,7 @@ runButton.onclick=async()=>{
  try{if(career)origin=await SaveManager.capture()}
  catch(error){status.textContent=error.message;for(const control of controls)control.disabled=false;return}
  let profileTemplates;try{const saved=JSON.parse(localStorage.getItem('swim-dynasty-unified-v1')||'{}'),entries=['profilePreferences','profileSkills','profileBase','profileCoaches'].filter(k=>saved[k]).map(k=>[k,saved[k]]);if(entries.length)profileTemplates=Object.fromEntries(entries)}catch{}
- runInput={bundle,focus,strategy,seed,origin,profileTemplates};
+ runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan:el("trainingPlan")?.value,delegation:el('delegation')?.value};
  watchPicker.value=schoolPicker.value;
  watchControls.hidden=false;
  weekPicker.replaceChildren();

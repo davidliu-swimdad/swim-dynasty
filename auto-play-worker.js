@@ -99,10 +99,11 @@ function scheduleWork(focus,date,strategy,week){
   }
   const hours=Math.min(2,Math.floor(club.researchNotes?.[domain]||0));
   if(!hours)return {plan};
-  const coach=Dynasty.skillStaff(focus,date).slice(1).find(c=>c.assignment!=='recruiting')?.worker??'head';
+  const role=club.delegation;
+  const coach=role==='head'?'head':Dynasty.skillStaff(focus,date).slice(1).find(c=>c.assignment!=='recruiting')?.worker??'head';
   const available=CoachEnergy.hours(date);
   if(available.some(worker=>worker.remaining<CoachEnergy.trainingHours+(worker.id===coach?hours:0)))return {plan};
-  Dynasty.planSkills(focus,date,coach,domain,hours,null,false);
+  Dynasty.planSkills(focus,date,coach,domain,hours,null,role==='review');
   return {domain,hours,plan};
  }finally{select('demo')}
 }
@@ -124,11 +125,14 @@ function extraWork(team,date,allocation,totals){
  if(Dynasty.rest(date))return;
  select(team);
  try{
+  Dynasty.staffCare(team,date,!club.ignoreWarnings);
   let counseling=0;const conversations=[];
   for(const a of concerns){
    if(!provideSupport||counseling>=mind+2)break;
    const {morale,confidence,issue}=a.mind;
-   if(Dynasty.counsel(team,a.id,date)){
+   const role=club.delegation;
+   const worker=role==='head'?'head':role?CoachEnergy.hours(date).filter(c=>c.id!=='head').sort((a,b)=>b.remaining-a.remaining)[0]?.id:null;
+   if(Dynasty.counsel(team,a.id,date,worker,role==='review')){
     counseling+=2;
     conversations.push({name:a.name,issue,morale:[morale,a.mind.morale],confidence:[confidence,a.mind.confidence]});
    }
@@ -139,6 +143,13 @@ function extraWork(team,date,allocation,totals){
    if(!CoachEnergy.spend(date,1,{keep:CoachEnergy.trainingHours,kind:'preparation'}))break;
   }
   club.preparation={date,hours:planned};
+  if(club.individualHours){
+   const priority=a=>({adapt:2,plateau:3,normal:1,break:0})[Dynasty.phaseFor(a)]-.2*a.history.slice(-6).filter(w=>w.tutor).length;
+   const targets=Object.values(club.athletes).filter(a=>!['out','rehab'].includes(a.health?.stage)&&Dynasty.eligible(a,date,state.members[team]?.[a.id])&&a.marks?.length)
+    .sort((a,b)=>priority(b)-priority(a)||a.id.localeCompare(b.id));
+   club.tutors={date,ids:[]};
+   for(const a of targets.slice(0,Math.floor(club.individualHours/2)))if(CoachEnergy.spend(date,2,{split:false,kind:'tutor',keep:24}))club.tutors.ids.push(a.id);
+  }
   if(!study)return;
   const staff=Dynasty.skillStaff(team,date);
   let left=study;
@@ -149,7 +160,7 @@ function extraWork(team,date,allocation,totals){
    const free=CoachEnergy.hours(date).find(c=>c.id===coach)?.remaining||0;
    const hours=Math.min(8,left,Math.floor(notes),free-CoachEnergy.trainingHours);
    if(hours<=0)continue;
-   Dynasty.planSkills(team,date,coach,domain,hours,null,false);
+   Dynasty.planSkills(team,date,coach,domain,hours,null,club.delegation==='review');
    totals[domain]=(totals[domain]||0)+hours;
    left-=hours;
    if(!left)break;
@@ -158,6 +169,7 @@ function extraWork(team,date,allocation,totals){
  }finally{select('demo')}
 }
 function swimmerTimes(athlete,date){
+ if(['out','rehab'].includes(athlete.health?.stage)||athlete.history?.at(-1)?.medical)return {};
  const times={};
  for(const m of athlete.marks||[]){
   if(m.date<=date&&m.seconds>0&&(!m.course||m.course==='SCY')&&!m.flag&&(!m.relay||m.relayLeadOff))
@@ -405,7 +417,7 @@ function manageRoster(focus,date,strategy,output){
   if(concerns.length>=4&&!records?.teamEvents?.[2])act('team',null,'several swimmers with low loyalty');
  }finally{select('demo')}
 }
-function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileTemplates,credit=true,experiment='base'}={}){
+function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileTemplates,trainingPlan,delegation,credit=true,experiment='base'}={}){
  const opening=start(dataBundle,focus,strategy,seed,origin,profileTemplates);
  const initial=Dynasty.state().date;
  let active={...strategy};
@@ -483,6 +495,12 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
   sent=output.length;
   debugSent=diagnostics.length;
  }
+ if(!origin&&['head','assistant','review'].includes(delegation))Dynasty.state().schools[focus].delegation=delegation;
+ if(!origin&&['prep','study','solo','mix','adaptive'].includes(trainingPlan)){
+  const club=Dynasty.state().schools[focus];
+  club.trainingPlan=trainingPlan;
+  club.individualHours=['solo','mix','adaptive'].includes(trainingPlan)?8:0;
+ }
  watch(Dynasty.state(),!!origin);
  flush(initial);
  while(Dynasty.state().date<end&&(targetWeek===undefined||count<targetWeek)){
@@ -495,7 +513,9 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
   for(const item of data.schools){
    const id=item.id;
    if(id!==focus&&count%4===0)scheduleWork(id,before,current.autoCoachStrategies[id],count);
-   extraWork(id,before,id===focus?experiments[experiment]:experiments.base,researchTotals);
+   const emphasis=current.schools[id]?.trainingPlan;
+   const allocation=emphasis?[0,['prep','mix','adaptive'].includes(emphasis)?8:0,['study','mix','adaptive'].includes(emphasis)?8:0]:id===focus?experiments[experiment]:experiments.base;
+   extraWork(id,before,allocation,researchTotals);
   }
   const step=Dynasty.advance();
   for(const row of step.workload||[]){
@@ -611,7 +631,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
    const block=trainingBlocks.get(team)??[];
    const coaches=step.workload.find(w=>w.team===team)?.coaches||[];
    const spent=kind=>coaches.reduce((sum,c)=>sum+(c.otherActions[kind]||0),0);
-   block.push({date:before,rest:step.rest,conversations:club.counseling?.date===before?club.counseling.conversations:[],prep:spent('preparation'),study:spent('research'),strategy:plan.training,groups:[...groups]});
+   block.push({date:before,rest:step.rest,conversations:club.counseling?.date===before?club.counseling.conversations:[],tutored:club.tutors?.date===before?club.tutors.ids.map(key=>club.athletes[key]?.name):[],prep:spent('preparation'),study:spent('research'),strategy:plan.training,groups:[...groups]});
    const nextSummer=date.slice(5)>='06-15'&&date.slice(5)<'09-14';
    if(summer!==nextSummer||(!summer&&block.length>=4)||date===end){
     output.push({kind:'training',team,date:before,summer,weeks:block});
@@ -649,7 +669,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
  flush(world.date);
  return {seed,focus,date:world.date,count};
 }
-self.onmessage=({data:{bundle,focus,strategy,seed,origin,targetWeek,takeover,profileTemplates,credit,experiment}})=>{
- try{postMessage({type:takeover?'fork':'result',result:run(bundle,focus,strategy,seed,{origin,targetWeek,takeover,profileTemplates,credit,experiment})})}
+self.onmessage=({data:{bundle,focus,strategy,seed,origin,targetWeek,takeover,profileTemplates,trainingPlan,delegation,credit,experiment}})=>{
+ try{postMessage({type:takeover?'fork':'result',result:run(bundle,focus,strategy,seed,{origin,targetWeek,takeover,profileTemplates,trainingPlan,delegation,credit,experiment})})}
  catch(error){postMessage({type:'error',message:error.message})}
 };

@@ -376,9 +376,18 @@ function stepInternal(x,date,playerState){
   const more=[...followups.slice(capacity),...prospects.slice(limit)].slice(0,extra.calls);
   calls.push(...more.map(({p})=>({p,additional:true})));
  }
+ const role=x.schools?.[t.id]?.delegation;
+ let routed=0;
  for(const {p,additional} of calls){
- const previous=w.work,updated=hours.allocate(staff(t),previous,1,(w.visits>0?hours.visitHours:0));
- if(!updated)break;if(additional)w.extraCalls=(w.extraCalls||0)+1;const worker=staff(t).find(c=>(updated[c.id]||0)>(previous[c.id]||0));let quality=1;if(worker?.experience&&worker.ability){worker.experience.recruiting=(worker.experience.recruiting||0)+1;quality=Math.max(.4,Math.min(1.4,worker.ability.recruiting/75*(.75+.25*(1-Math.exp(-worker.experience.recruiting/1000)))))}quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopicCall){const topic=root.Dynasty.suggestedRecruitTopic(x,p,t.id);root.Dynasty.recordRecruitTopicCall(x,{...p,entryYear:p.entryYear||ai.entryYear},t.id,date,topic,quality)}else root.Dynasty?.recordRecruitAffinityCall?.(x,p,t.id,quality);w.work=updated;t.calls[p.id]=(t.calls[p.id]||0)+1;t.recruitingQuality??={};t.recruitingQuality[p.id]=((t.recruitingQuality[p.id]??1)*(t.calls[p.id]-1)+quality)/t.calls[p.id]}}
+ const previous=w.work,priority=role&&routed++<2,host=w.visits>0?hours.visitHours:0;
+ const pool=priority?staff(t).filter(c=>(c.id==='head')===(role==='head')):staff(t);
+ const updated=hours.allocate(pool,previous,1,host)||hours.allocate(staff(t),previous,1,host);
+ if(!updated)break;if(additional)w.extraCalls=(w.extraCalls||0)+1;const worker=staff(t).find(c=>(updated[c.id]||0)>(previous[c.id]||0));let quality=1;if(worker?.experience&&worker.ability){worker.experience.recruiting=(worker.experience.recruiting||0)+1;quality=Math.max(.4,Math.min(1.4,worker.ability.recruiting/75*(.75+.25*(1-Math.exp(-worker.experience.recruiting/1000)))))}if(priority&&role==='review'&&worker?.id!=='head'){
+ const head=staff(t).find(c=>c.id==='head');
+ if(head&&!w.supervision&&(updated.head||0)+host+1<=head.capacity){updated.head=(updated.head||0)+1;w.supervision=1}
+ if(w.supervision)quality*=1+Math.min(.2,(head?.ability?.management??75)/650);
+}
+quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopicCall){const topic=root.Dynasty.suggestedRecruitTopic(x,p,t.id);root.Dynasty.recordRecruitTopicCall(x,{...p,entryYear:p.entryYear||ai.entryYear},t.id,date,topic,quality)}else root.Dynasty?.recordRecruitAffinityCall?.(x,p,t.id,quality);w.work=updated;t.calls[p.id]=(t.calls[p.id]||0)+1;t.recruitingQuality??={};t.recruitingQuality[p.id]=((t.recruitingQuality[p.id]??1)*(t.calls[p.id]-1)+quality)/t.calls[p.id]}}
  if(date<seasonDate(ai,'08-31'))return;planGroupWeekends(x,ai,date);let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(6-d.getUTCDay()+7)%7);let visitDate=d.toISOString().slice(0,10);if(visitDate>seasonDate(ai,'11-30')){settleWeek(x,ai,date,date,playerState);return}
  let eligible=Object.values(ai.teams).filter(t=>t.id!==ai.player);for(let i=eligible.length-1;i>0;i--){let j=Math.floor(next(ai)*(i+1));[eligible[i],eligible[j]]=[eligible[j],eligible[i]]}const invited=groupInvitations(x,ai,visitDate);let visitedThisWeek=new Set();for(const t of eligible){
  const trace=root.PlaytestFocus===t.id&&root.PlaytestTrace;

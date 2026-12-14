@@ -11,7 +11,7 @@
   return Math.min(100,staff.map(id=>level(world.research?.[id]?.[domain])).sort((a,b)=>b-a)
    .reduce((sum,value,i)=>sum+value/(i===0?1:4*i),0));
  }
- function research(world,worker,head,domain,hours,specialists,supervised){
+ function research(world,worker,head,domain,hours,specialists,supervised,quality=1){
   const pool=world.research??={};
   const record=pool[worker]??={};
   const startingExperience=record[domain]||0;
@@ -19,7 +19,7 @@
   for(let hour=0;hour<hours;hour++){
    const experience=record[domain]||0;
    const efficiency=1/Math.sqrt(1+experience/80);
-   record[domain]=experience+ability(record)/75*rosterFactor*efficiency;
+   record[domain]=experience+quality*ability(record)/75*rosterFactor*efficiency;
   }
   const gain=record[domain]-startingExperience;
   if(worker!==head&&supervised){
@@ -42,8 +42,10 @@
   if(issue){p.issue=issue;p.since=date}
  }
  function readiness(a,race=false){
-  const p=a?.mind;if(!p)return 1;
-  return race?1-((p.morale-65)*.000045+(p.confidence-65)*.000075):
+  const p=a?.mind,prep=a?.meetPrep;
+  const adjustment=race&&prep?.peak?((74-prep.form)*.00012+(80-prep.ready)*.00015):0;
+  if(!p)return 1+adjustment;
+  return race?1+adjustment-((p.morale-65)*.000045+(p.confidence-65)*.000075):
    1+(p.morale-65)*.003+(p.confidence-65)*.0015;
  }
  function recover(a,date,rest){
@@ -58,14 +60,14 @@
  function teach(a,d,knowledge){
   if(!knowledge)return;
   const skills=a.skills??={},prior=skills[d]||0;
-  const gain=(1-prior/100)*fit(a,d)*knowledge*.006*readiness(a);
+  const gain=(1-prior/100)*fit(a,d)*knowledge*.015*readiness(a);
   skills[d]=Math.min(100,prior+gain);
   a.taught=(a.taught||0)+skills[d]-prior;
  }
  function practice(athlete,domain,knowledge){
   const skills=athlete.skills??={};
   const prior=skills[domain]||0;
-  skills[domain]=Math.min(100,prior+(1-prior/100)*(.45+knowledge*.02*fit(athlete,domain))*readiness(athlete)*(1-athlete.fatigue/160));
+  skills[domain]=Math.min(100,prior+(1-prior/100)*(.45+knowledge*.045*fit(athlete,domain))*readiness(athlete)*(1-athlete.fatigue/160));
   athlete.fatigue=Math.min(80,athlete.fatigue+2);
  }
  function seconds(skills,event,leg=0){

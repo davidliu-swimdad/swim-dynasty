@@ -1186,7 +1186,7 @@ function ncaaRoster(pack,year,world=Dynasty.state()){
   const factor=globalThis.DynastySkills?.readiness?.(a,true)??1;
   for(const event of Object.keys(swimmer.times))swimmer.times[event]*=factor;
  }
- return {id:pack.id,team:pack.name,swimmers,departed,joined,unknown};
+ return {id:pack.id,team:pack.name,swimmers:swimmers.filter(s=>!['out','rehab'].includes(world.schools?.[pack.id]?.athletes?.[s.id]?.health?.stage)),departed,joined,unknown};
 }
 function ncaaFinal(teams){
  const field=teams.map(t=>({...t,name:t.team})),player=field[0];

@@ -226,7 +226,7 @@ function renderRelationships(world,team,year){
  if(!athletes.length)return;
  const box=document.createElement('details');
  box.innerHTML='<summary>'+T('队员关系','Swimmer relationships')+'</summary>';
- function button(label,action,id){
+ function button(label,action,id,choice,review){
   const b=document.createElement('button');b.textContent=label;
   b.onclick=()=>{
    if(!currentTab())return;
@@ -234,7 +234,7 @@ function renderRelationships(world,team,year){
    try{
     let result;
     if(action==='counsel'){
-     if(!Dynasty.counsel(team,id,date))throw Error('No session available');
+     if(!Dynasty.counsel(team,id,date,choice?.value||null,review?.checked))throw Error('No session available');
     }else if(action==='role'||action==='departure'){
      if(action==='departure'&&club.roleDiscussions?.[id]?.[cycle]?.requests&&
         !confirm(T('再次提出离队会降低教练信用。继续？','Asking again costs coach credibility. Continue?')))return;
@@ -266,7 +266,18 @@ function renderRelationships(world,team,year){
   row.append(button(T('一对一谈话（1 小时）','One-on-one (1 hour)'),'talk',a.id),
    button(T('谈话并承诺出场（1 小时）','Talk and promise a lineup spot (1 hour)'),'promise',a.id),
    button(T('专项支持（2 小时，$2,500）','Individual support (2 hours, $2,500)'),'support',a.id));
-  if(a.mind?.issue)row.append(button(T('心理支持（2 小时）','Support conversation (2 hours)'),'counsel',a.id));
+  if(a.mind?.issue){
+   const choice=document.createElement('select'),review=document.createElement('input'),label=document.createElement('label');
+   choice.setAttribute('aria-label',T('谈话教练','Counseling coach'));
+   for(const coach of Dynasty.skillStaff(team,date)){
+    const bond=a.coachBonds?.[DynastySkills.identity(team,coach)]||0;
+    choice.add(new Option(coach.name+' · '+T('沟通','Communication')+' '+Dynasty.coachRatings(coach).communication+' · '+T('熟悉度','Rapport')+' '+Math.round(bond),coach.worker));
+   }
+   review.type='checkbox';label.append(review,T('主教练参与（另计 1 小时）','Head coach review (+1 h)'));
+   choice.onchange=()=>{review.disabled=choice.value==='head';if(review.disabled)review.checked=false};
+   choice.onchange();
+   row.append(choice,label,button(T('心理支持（2 小时）','Support conversation (2 hours)'),'counsel',a.id,choice,review));
+  }
   if(!discussion?.roleOn)row.append(button(T('谈竞技定位（1 小时）','Discuss role (1 hour)'),'role',a.id));
   if(cycle<entry+4&&discussion?.answer!=='accepted'&&(discussion?.requests||0)<2&&(recruits.get(a.id)??a).transferIntentFor!==cycle&&(recruits.get(a.id)??a).retentionReviews?.[cycle]===undefined&&
      discussion?.week!==CoachEnergy.week(date))

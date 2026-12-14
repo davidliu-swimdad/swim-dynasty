@@ -57,9 +57,72 @@
   const w=Dynasty.state(), S=window.DynastySkills, staff=Dynasty.skillStaff(team,date);
   const athletes=Object.values(w.schools[team]?.athletes||{});
   const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
-  panel.innerHTML='<h2>'+T('研究与特技','Research and skills')+'</h2><form id="skill-plan"><label>'+T('教练','Coach')+' <select name="coach">'+staff.map(c=>option(c.worker,c.name+' · '+T('研究','Research')+' '+S.ability(w.research?.[S.identity(team,c)]).toFixed(1))).join('')+'</select></label> <label>'+T('领域','Domain')+' <select name="domain">'+S.domains.map((d,i)=>option(d,labels[i])).join('')+'</select></label> <label>'+T('总结工时','Review hours')+' <input name="hours" type="number" min="0" max="8" value="0" required></label> <label>'+T('专项培养','Skill practice')+' <select name="athlete">'+option('',T('不改变队员计划','Leave practice unchanged'))+athletes.map(a=>option(a.id,a.name)).join('')+'</select></label> <label><input type="checkbox" name="supervised"> '+T('主教练参与（1 小时）','Head coach participates (1 hour)')+'</label> <button>'+T('应用','Apply')+'</button></form><p class="note" role="status"></p><p>'+T('先安排培养并推进一周，再用工时总结该专项的训练记录。','Schedule practice and advance a week, then spend hours reviewing that specialty’s practice notes.')+'</p><ul>'+
+  panel.innerHTML='<h2>'+T('研究与特技','Research and skills')+'</h2><form id="skill-plan"><label>'+T('教练','Coach')+' <select name="coach">'+staff.map(c=>option(c.worker,c.name+' · '+T('沟通','Communication')+' '+Dynasty.coachRatings(c).communication+' · '+T('研究基础','Research aptitude')+' '+Dynasty.coachRatings(c).research+' · '+T('研究经验系数','Research proficiency')+' '+S.ability(w.research?.[S.identity(team,c)]).toFixed(1))).join('')+'</select></label> <label>'+T('领域','Domain')+' <select name="domain">'+S.domains.map((d,i)=>option(d,labels[i])).join('')+'</select></label> <label>'+T('总结工时','Review hours')+' <input name="hours" type="number" min="0" max="8" value="0" required></label> <label>'+T('专项培养','Skill practice')+' <select name="athlete">'+option('',T('不改变队员计划','Leave practice unchanged'))+athletes.map(a=>option(a.id,a.name)).join('')+'</select></label> <label><input type="checkbox" name="supervised"> '+T('主教练参与（1 小时）','Head coach participates (1 hour)')+'</label> <button>'+T('应用','Apply')+'</button></form><p class="note" role="status"></p><p>'+T('先安排培养并推进一周，再用工时总结该专项的训练记录。','Schedule practice and advance a week, then spend hours reviewing that specialty’s practice notes.')+'</p><ul>'+
    S.domains.map((d,i)=>'<li>'+labels[i]+' · '+T('团队经验','Team knowledge')+' '+S.knowledge(w,staff.map(c=>S.identity(team,c)),d).toFixed(1)+' / 100 · '+T('可总结','Review available')+' '+(w.schools[team]?.researchNotes?.[d]||0)+' h</li>').join('')+'</ul>'+
    athletes.filter(a=>a.skills||a.skillFocus).map(a=>'<p>'+esc(a.name)+' · '+(a.skillFocus?labels[S.domains.indexOf(a.skillFocus)]+' · ':'')+Object.entries(a.skills||{}).map(([d,v])=>labels[S.domains.indexOf(d)]+' '+v.toFixed(1)).join(' / ')+'</p>').join('');
+  const training=document.createElement('section'),club=w.schools[team];
+  const phases={adapt:T('适应期','Adjustment'),plateau:T('平台期','Plateau'),break:T('突破期','Breakthrough'),normal:T('稳定期','Steady')};
+  training.innerHTML='<h3>'+T('本周训练','This week')+'</h3><button type="button">'+T('备课 +2 小时','Prepare +2 hours')+'</button> '+(club.preparation?.date===date?club.preparation.hours:0)+'/10 h <select aria-label="'+T('个别指导','Individual coaching')+'">'+athletes.filter(a=>Dynasty.eligible(a,date,null)).map(a=>option(a.id,a.name+' · '+phases[Dynasty.phaseFor(a)]+(club.tutors?.date===date&&club.tutors.ids.includes(a.id)?' ✓':''))).join('')+'</select><button type="button">'+T('个别指导 2 小时','Coach individually for 2 hours')+'</button>';
+  training.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+   const id=training.querySelector('select').value;
+   if((i&&!id)||!Dynasty.planTraining(team,date,i?id:null))notice().textContent=T('请检查休息周、剩余工时或重复安排。','Check rest weeks, available time or duplicate assignments.');
+   else drawSkills(new FormData(editor));
+  });
+  const options={standard:T('常规','Standard'),recover:T('减量恢复','Recovery'),technique:T('技术优先','Technique'),push:T('增加负荷','More load')};
+  for(const a of athletes.filter(v=>Dynasty.eligible(v,date,null))){
+   const o=a.observations,info=document.createElement('details'),heading=document.createElement('summary'),choice=document.createElement('select');
+   heading.textContent=a.name+' · '+(o?.weeks>=6?T('建议','Suggested')+' '+options[Dynasty.developmentPlan(a)]:T('观察中','Observing'));
+   if(a.meetPrep)heading.textContent+=T(' · 竞技状态 ',' · Form ')+Math.round(a.meetPrep.form)+T(' · 备战程度 ',' · Preparation ')+Math.round(a.meetPrep.ready);
+   const stage=a.health?.stage;
+   const screening=a.health?.events?.find(e=>e.date===date&&e.stage==='screen');
+   if(screening&&screening.reason!=='miss')heading.textContent+=T(' · 教练发现风险',' · Coach flagged risk');
+   if(stage==='out'&&a.health.grade)heading.textContent+=' · '+({minor:T('轻度','Minor'),moderate:T('中度','Moderate'),major:T('严重','Major')})[a.health.grade]+' · '+a.health.left+T(' 周',' weeks');
+   if(stage&&stage!=='fit'&&stage!=='warning')heading.textContent+=' · '+({out:T('伤停','Injured'),warning:T('伤病预警','Warning'),rehab:T('康复中','Rehab'),return:T('复出观察','Return monitoring')})[stage];
+   if(a.session?.date===date)heading.textContent+=T(' · 已安排',' · Scheduled');
+   const feedback={fresh:T('轻松','Fresh'),stable:T('尚可','Manageable'),tired:T('疲劳','Tired')};
+   info.append(heading,document.createTextNode([
+    o?.weeks>=6?T('近期负荷反应 ','Recent strain ')+(o.strain>.65?T('高','High'):o.strain<.32?T('低','Low'):T('中','Medium')):T('训练观察不足','More practice needed'),
+    o?.tests?o.testDate+T(' 八周自测趋势 ',' Eight-week trend ')+(o.progress<0?T('回落','Declining'):o.progress<.00007?T('缓慢','Slow'):T('进步','Improving')):T('等待自测','Awaiting assessment'),
+    o?.feedback?o.talkDate+' '+feedback[o.feedback]:T('暂无近期反馈','No recent feedback')
+   ].join(' · ')+' '));
+   choice.add(new Option(T('跟随全队方案','Follow team plan'),''));
+   for(const [v,label] of Object.entries(options))choice.add(new Option(label,v));
+   choice.value=a.trainingChoice||'';choice.setAttribute('aria-label',a.name);
+   choice.onchange=()=>{if(!Dynasty.chooseTraining(team,date,a.id,choice.value))draw();else drawSkills(new FormData(editor))};
+   const evidence=document.createElement('p');
+   const recent=a.history.filter(w=>!w.rest&&w.scale).slice(-32);
+   const progress=recent.reduce((s,w)=>s+w.delta/w.scale,0)/Math.max(1,recent.length);
+   const unknown=T('继续观察','Keep observing');
+   const tolerance=recent.filter(w=>w.plan==='standard'||w.plan==='push');
+   const good=tolerance.filter(w=>w.delta>0).length;
+   evidence.textContent=[
+    T('成长潜力估计 ','Potential estimate ')+(recent.length<24?unknown:progress>.00015?T('较高','High'):progress>.00007?T('中等','Moderate'):T('暂未显现','Not yet evident')),
+    T('训练适应 ','Load tolerance ')+(tolerance.length<8?unknown:good/tolerance.length>.8?T('良好','Good'):T('可能不适应','Possibly struggling')),
+    T('恢复 ','Recovery ')+(o?.weeks>=6?(o.strain>.65?T('偏慢','Slow'):o.strain<.32?T('较快','Fast'):T('一般','Moderate')):unknown)
+   ].join(' · ');
+   const review=document.createElement('p'),r=o?.review;
+   review.textContent=(r?r.date+' · '+options[r.plan]+' → '+options[r.next]+' · '+T('进步判断 ','Estimated trend ')+(r.estimate<0?T('退步','Decline'):r.estimate<.00007?T('缓慢','Slow'):T('改善','Improving'))+' · ':'')+
+    T('距离复核还剩 ','Training weeks to review ')+(8-(a.planCycle?.weeks||0))+T(' 个训练周。手动加减量到期回到球队方案。','. Manual load changes expire at review.');
+   info.append(evidence,review,choice);training.append(info);
+  }
+  const care=document.createElement('button');
+  care.type='button';care.textContent=T('安排本周分析与伤病跟进','Schedule weekly reviews and injury care');
+  const strategy=document.createElement('select');
+  for(const [value,label] of Object.entries({adaptive:T('赛前按风险判断','Assess pre-meet risk'),reduce:T('赛前预警即减量','Reduce on pre-meet alert'),race:T('赛前预警仍备战','Continue on pre-meet alert')})){
+   const option=document.createElement('option');option.value=value;option.textContent=label;strategy.append(option);
+  }
+  strategy.disabled=date.slice(5)<'02-01'||date.slice(5)>'03-25';
+  strategy.setAttribute('aria-label',T('本周大赛备战','Meet preparation this week'));
+  care.onclick=()=>{Dynasty.staffCare(team,date,true,strategy.value);drawSkills(new FormData(editor))};
+  const help=document.createElement('p');
+  help.textContent=T('每人复核 1 小时，预警处置 2 小时，康复及复出跟进每周 1 小时。','Per swimmer: 1 h for review, 2 h for a warning, 1 h per week for rehab or return.');
+  training.prepend(help,strategy,care);
+  for(const coach of staff){
+   const p=Dynasty.recoveryProfile(coach),line=document.createElement('p');
+   line.textContent=coach.name+' · '+T('恢复管理 ','Recovery ')+p.management+(p.prevention?T(' · 伤病预防',' · Injury prevention'):'');
+   training.append(line);
+  }
+  panel.prepend(training);
   const editor=el('skill-plan'), notice=()=>panel.querySelector('[role="status"]');
   if(selection){
    for(const key of ['coach','domain','athlete'])editor.elements[key].value=selection.get(key);

@@ -121,7 +121,9 @@
   }
   return record(team,year,x);
  }
- function propose(team,date,p){const year=period(date),x=opening(team,year);validate(p);if(x.status!=='negotiating')throw Error('Contract already settled');const offer={...p};if(x.school.cohortYear)offer.cohortYear=x.school.cohortYear;x.round++;const acceptable=evaluatedCost(offer,x.school,year)<=0.5;const counter={...(x.anchor||x.school)};x.history.push({date,offer,accepted:acceptable,counter:acceptable?null:counter});if(acceptable){x.status='signed';x.contract=offer;x.signedOn=date}else x.school=counter;return acceptable?recordAgreement(team,year,x):record(team,year,x)}
+ function propose(team,date,p){const year=period(date),x=opening(team,year);validate(p);if(x.status!=='negotiating')throw Error('Contract already settled');const offer={...p};if(x.school.cohortYear)offer.cohortYear=x.school.cohortYear;x.round++;const ability=headAt(team,date)?.ability;
+ const bargaining=ability?.negotiation??ability?.management??80;
+ const acceptable=evaluatedCost(offer,x.school,year)<=0.5+Math.max(-.1,Math.min(.1,(bargaining-80)/250));const counter={...(x.anchor||x.school)};x.history.push({date,offer,accepted:acceptable,counter:acceptable?null:counter});if(acceptable){x.status='signed';x.contract=offer;x.signedOn=date}else x.school=counter;return acceptable?recordAgreement(team,year,x):record(team,year,x)}
  function accept(team,date){const y=period(date),x=opening(team,y);if(x.status!=='negotiating')throw Error('Contract already settled');x.status='signed';x.contract={...x.school};x.signedOn=date;return recordAgreement(team,y,x)}
  function setInterim(team,date,x){
   if(x.interimCoach)return;

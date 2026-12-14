@@ -120,8 +120,10 @@
     const id=c.id,host=row.visits?visitHours:0,visits=host+(reserved[id]||0);
     used[id]=(used[id]||0)+host-(reserved[id]||0);
     const total=used[id]+(reserved[id]||0),bonus=row.bonus[id]||0;
-    const calls=total-host-(prior[id]||0)-(t.trained?.[w]?0:training)-bonus;
+    const supervision=id==='head'?(row.supervision||0):0;
+    const calls=total-supervision-host-(prior[id]||0)-(t.trained?.[w]?0:training)-bonus;
     const otherActions={...t.actions?.[w]?.[id]};
+    if(supervision)otherActions.supervision=(otherActions.supervision||0)+supervision;
     otherActions.bonusResearch=(otherActions.bonusResearch||0)+bonus;
     otherActions.unclassified=total-training-visits-calls-Object.values(otherActions).reduce((a,b)=>a+b,0);
     if(total>c.capacity||calls<0||otherActions.unclassified<0)throw Error('Invalid hours: '+school.id+' '+w+' '+id);
