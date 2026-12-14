@@ -53,7 +53,7 @@
  panel.id='research';
  el('content').after(panel);
  const labels=[T('出发','Start'),T('转身','Turn'),T('海豚腿','Dolphin kick'),T('自由泳','Freestyle'),T('仰泳','Backstroke'),T('蛙泳','Breaststroke'),T('蝶泳','Butterfly'),T('接力交接','Relay exchange')];
- function drawSkills(selection=null,restoreFocus=false){
+ function drawSkills(selection=null,restoreFocus=false,trainingFocus=null){
   const w=Dynasty.state(), S=window.DynastySkills, staff=Dynasty.skillStaff(team,date);
   const athletes=Object.values(w.schools[team]?.athletes||{});
   const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
@@ -88,7 +88,15 @@
    choice.add(new Option(T('跟随全队方案','Follow team plan'),''));
    for(const [v,label] of Object.entries(options))choice.add(new Option(label,v));
    choice.value=a.trainingChoice||'';choice.setAttribute('aria-label',a.name);
-   choice.onchange=()=>{if(!Dynasty.chooseTraining(team,date,a.id,choice.value))draw();else drawSkills(new FormData(editor))};
+   const focusKey=trainingFocus===a.id;
+   if(focusKey)info.open=true;
+   choice.onchange=()=>{
+    const focused=document.activeElement===choice;
+    if(!Dynasty.chooseTraining(team,date,a.id,choice.value))draw();
+    else drawSkills(new FormData(editor),false,a.id);
+    if(focused)panel.querySelector('select[data-training-focus]')?.focus({preventScroll:true});
+   };
+   if(focusKey)choice.dataset.trainingFocus='';
    const evidence=document.createElement('p');
    const recent=a.history.filter(w=>!w.rest&&w.scale).slice(-32);
    const progress=recent.reduce((s,w)=>s+w.delta/w.scale,0)/Math.max(1,recent.length);
