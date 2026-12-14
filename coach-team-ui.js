@@ -53,6 +53,7 @@
  panel.id='research';
  el('content').after(panel);
  const labels=[T('出发','Start'),T('转身','Turn'),T('海豚腿','Dolphin kick'),T('自由泳','Freestyle'),T('仰泳','Backstroke'),T('蛙泳','Breaststroke'),T('蝶泳','Butterfly'),T('接力交接','Relay exchange')];
+ let meetCarePolicy='adaptive';
  function drawSkills(selection=null,restoreFocus=false,trainingFocus=null){
   const w=Dynasty.state(), S=window.DynastySkills, staff=Dynasty.skillStaff(team,date);
   const athletes=Object.values(w.schools[team]?.athletes||{});
@@ -114,14 +115,20 @@
    info.append(evidence,review,choice);training.append(info);
   }
   const care=document.createElement('button');
-  care.type='button';care.textContent=T('安排本周分析与伤病跟进','Schedule weekly reviews and injury care');
+  care.type='button';care.dataset.weeklyCare='';care.textContent=T('安排本周分析与伤病跟进','Schedule weekly reviews and injury care');
   const strategy=document.createElement('select');
   for(const [value,label] of Object.entries({adaptive:T('赛前按风险判断','Assess pre-meet risk'),reduce:T('赛前预警即减量','Reduce on pre-meet alert'),race:T('赛前预警仍备战','Continue on pre-meet alert')})){
    const option=document.createElement('option');option.value=value;option.textContent=label;strategy.append(option);
   }
+  strategy.value=meetCarePolicy;
+  strategy.onchange=()=>{meetCarePolicy=strategy.value};
   strategy.disabled=date.slice(5)<'02-01'||date.slice(5)>'03-25';
   strategy.setAttribute('aria-label',T('本周大赛备战','Meet preparation this week'));
-  care.onclick=()=>{Dynasty.staffCare(team,date,true,strategy.value);drawSkills(new FormData(editor))};
+  care.onclick=()=>{
+   const focused=document.activeElement===care;
+   Dynasty.staffCare(team,date,true,meetCarePolicy);drawSkills(new FormData(editor));
+   if(focused)panel.querySelector('[data-weekly-care]')?.focus({preventScroll:true});
+  };
   const help=document.createElement('p');
   help.textContent=T('每人复核 1 小时，预警处置 2 小时，康复及复出跟进每周 1 小时。','Per swimmer: 1 h for review, 2 h for a warning, 1 h per week for rehab or return.');
   training.prepend(help,strategy,care);
