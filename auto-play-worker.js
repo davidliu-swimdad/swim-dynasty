@@ -76,6 +76,8 @@ function applyStaff(focus,date,strategy){
 }
 function scheduleWork(focus,date,strategy,week){
  if(Dynasty.rest(date))return;
+ const style=Dynasty.coachingStyle(focus,date,Dynasty.state().schools[focus]);
+ if(style!=='flex')strategy={...strategy,training:style==='title'?'race':style==='growth'?'development':'balanced',research:style==='cautious'?'balanced':'focus'};
  const specialties=DynastySkills.domains;
  const domain=strategy.research==='focus'?(strategy.training==='development'?'turn':'exchange'):
   specialties[Math.floor(week/4)%specialties.length];
@@ -111,8 +113,10 @@ function scheduleWork(focus,date,strategy,week){
 const experiments={noSupport:[0,0,0,0,false],base:[0,0,0],calls:[10,0,0],prep:[0,10,0],study:[0,0,10],mix:[4,3,3],mind:[0,0,0,10],dynamic:null};
 function extraWork(team,date,allocation,totals){
  const world=Dynasty.state(),club=world.schools[team];
+ const style=Dynasty.coachingStyle(team,date,club);
+ const priorityMind=a=>a.mind.morale-(style==='growth'&&a.mind.issue==='progress'?20:style==='cautious'&&a.health?.stage==='warning'?20:style==='title'&&a.mind.confidence<55?15:0);
  const concerns=Object.values(club.athletes||{}).filter(a=>a.mind?.issue&&Dynasty.eligible(a,date,state.members[team]?.[a.id]))
-  .sort((a,b)=>a.mind.morale-b.mind.morale||a.id.localeCompare(b.id));
+  .sort((a,b)=>priorityMind(a)-priorityMind(b)||a.id.localeCompare(b.id));
  if(!allocation){
   const md=date.slice(5),season=md>='06-15'&&md<='11-30',peak=md>='02-01'&&md<='03-25';
   const support=Dynasty.rest(date)?0:Math.min(4,2*concerns.length);
@@ -121,6 +125,7 @@ function extraWork(team,date,allocation,totals){
   allocation=[follow,10-support-follow-study,study,support];
  }
  const [calls,prep,study,mind=0,provideSupport=true]=allocation;
+ const supportLimit=mind+(style==='growth'||style==='cautious'?4:2);
  if(calls)world.extraRecruiting={team,date,calls};
  if(Dynasty.rest(date))return;
  select(team);
@@ -128,7 +133,7 @@ function extraWork(team,date,allocation,totals){
   Dynasty.staffCare(team,date,!club.ignoreWarnings);
   let counseling=0;const conversations=[];
   for(const a of concerns){
-   if(!provideSupport||counseling>=mind+2)break;
+   if(!provideSupport||counseling>=supportLimit)break;
    const {morale,confidence,issue}=a.mind;
    const role=club.delegation;
    const worker=role==='head'?'head':role?CoachEnergy.hours(date).filter(c=>c.id!=='head').sort((a,b)=>b.remaining-a.remaining)[0]?.id:null;
@@ -137,15 +142,15 @@ function extraWork(team,date,allocation,totals){
     conversations.push({name:a.name,issue,morale:[morale,a.mind.morale],confidence:[confidence,a.mind.confidence]});
    }
   }
-  club.counseling={date,hours:counseling,conversations};
+  club.counseling={date,hours:counseling,base:supportLimit-mind,conversations};
   let planned=0;
   for(;planned<2+prep;planned++){
    if(!CoachEnergy.spend(date,1,{keep:CoachEnergy.trainingHours,kind:'preparation'}))break;
   }
   club.preparation={date,hours:planned};
   if(club.individualHours){
-   const priority=a=>({adapt:2,plateau:3,normal:1,break:0})[Dynasty.phaseFor(a)]-.2*a.history.slice(-6).filter(w=>w.tutor).length;
-   const targets=Object.values(club.athletes).filter(a=>!['out','rehab'].includes(a.health?.stage)&&Dynasty.eligible(a,date,state.members[team]?.[a.id])&&a.marks?.length)
+   const priority=a=>(style==='title'?{adapt:0,plateau:1,normal:2,break:4}:style==='growth'?{adapt:4,plateau:3,normal:1,break:0}:{adapt:2,plateau:3,normal:1,break:0})[Dynasty.phaseFor(a)]-.2*a.history.slice(-6).filter(w=>w.tutor).length;
+   const targets=Object.values(club.athletes).filter(a=>!(style==='cautious'&&a.health?.stage==='warning')&&!['out','rehab'].includes(a.health?.stage)&&Dynasty.eligible(a,date,state.members[team]?.[a.id])&&a.marks?.length)
     .sort((a,b)=>priority(b)-priority(a)||a.id.localeCompare(b.id));
    club.tutors={date,ids:[]};
    for(const a of targets.slice(0,Math.floor(club.individualHours/2)))if(CoachEnergy.spend(date,2,{split:false,kind:'tutor',keep:24}))club.tutors.ids.push(a.id);
@@ -381,10 +386,11 @@ function manageRoster(focus,date,strategy,output){
    return;
   }
   if(summer){
+   const threshold={title:.45,growth:.8,cautious:.7,flex:.6}[Dynasty.coachingStyle(focus,date,world.schools[focus])];
    const candidates=Dynasty.fifthYearCandidates(focus,date,members).sort((a,b)=>b.opportunity-a.opportunity||a.aid-b.aid||a.id.localeCompare(b.id));
    for(const candidate of candidates){
     const budgetRoom=room();
-    const reason=candidate.opportunity<.6?'limited projected contribution':candidate.loyalty<70?'low loyalty':
+    const reason=candidate.opportunity<threshold?'limited projected contribution':candidate.loyalty<70?'low loyalty':
      candidate.aid>Math.max(0,budgetRoom)?'insufficient scholarship room':
      !CoachEnergy.hours(date).some(coach=>coach.remaining>=CoachEnergy.trainingHours+2)?'insufficient coach time':null;
     if(reason){output.push({kind:'fifth',date,name:candidate.name,reason,status:'skipped',aid:candidate.aid,budgetRoom,hours:0,cost:0});continue}
@@ -513,6 +519,9 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
   for(const item of data.schools){
    const id=item.id;
    if(id!==focus&&count%4===0)scheduleWork(id,before,current.autoCoachStrategies[id],count);
+   const style=Dynasty.coachingStyle(id,before,current.schools[id]);
+   const aiTeam=current.recruitAI?.teams[id];
+   if(aiTeam)aiTeam.strategy=({title:'focus',growth:'broad',cautious:'baseline'})[style]||current.autoCoachStrategies[id]?.recruit||'adaptive';
    const emphasis=current.schools[id]?.trainingPlan;
    const allocation=emphasis?[0,['prep','mix','adaptive'].includes(emphasis)?8:0,['study','mix','adaptive'].includes(emphasis)?8:0]:id===focus?experiments[experiment]:experiments.base;
    extraWork(id,before,allocation,researchTotals);
@@ -520,7 +529,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
   const step=Dynasty.advance();
   for(const row of step.workload||[]){
    const club=current.schools[row.team];
-   row.extra={mind:club.counseling?.date===before?Math.max(0,club.counseling.hours-2):0,calls:row.extraCalls||0,prep:club.preparation?.date===before?Math.max(0,club.preparation.hours-2):0,study:club.extraStudy?.date===before?club.extraStudy.hours:0};
+   row.extra={mind:club.counseling?.date===before?Math.max(0,club.counseling.hours-(club.counseling.base??2)):0,calls:row.extraCalls||0,prep:club.preparation?.date===before?Math.max(0,club.preparation.hours-2):0,study:club.extraStudy?.date===before?club.extraStudy.hours:0};
   }
   delete current.extraRecruiting;
   if(!step.ok)throw Error('Unable to advance '+step.date);

@@ -168,7 +168,7 @@ for(let i=0;i<12;i++){
 }
 const bidders=Object.fromEntries(['michigan','minnesota'].map(id=>[id,{id,remaining26:500000,remaining27:500000,pool:500000,
  years:{2030:500000,2031:500000},gaps:{'100 Free':[52]},cost:{nonresident:70000}}]));
-const roster=Object.fromEntries(Object.keys(bidders).map(id=>[id,{trained:[],rested:[],athletes:{starter:{id:'starter',
+const roster=Object.fromEntries(Object.keys(bidders).map(id=>[id,{raceStyle:'flex',trained:[],rested:[],athletes:{starter:{id:'starter',
  history:[],fatigue:10,openingYear:'Freshman',marks:[{event:'100 Free',seconds:51,date:'2026-06-15'}]}}}]));
 storage.set(D.key,JSON.stringify({version:1,date:'2029-07-16',schools:roster,externalTransferYear:2029,retentionSeed:11,
  transferPortal:portal,recruitAI:{entryYear:2031,teams:bidders}}));

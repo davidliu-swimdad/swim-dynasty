@@ -122,7 +122,20 @@ window.Dynasty=(()=>{
   return {management:Math.min(120,a.recovery??((a.management??75)+(a.training??75))/2),
    prevention:a.prevention??(hash('prevention|'+key)%5===0)};
  }
- function raceDecision(a,club,x,date){
+ function coachingStyle(team,date,club){
+  const head=window.SchoolOffice?.headAt?.(team,date);
+  return club?.raceStyle||head?.raceStyle||['title','growth','cautious','flex'][hash('style|'+team+'|'+(head?.id||'player'))%4];
+ }
+ function raceDecision(a,club,x,date,team){
+  const office=window.SchoolOffice,year=seasonOf(date);
+  const style=coachingStyle(team,date,club);
+  const record=office?.get?.(team,year);
+  const target=office?.contractAt?.(team,date)?.rank??record?.contract?.rank;
+  const rank=record?.observations?.slice().reverse().find(o=>o.date<=date&&o.rank)?.rank;
+  const pressure=Number(!!record?.replacementSearch)+Math.min(1,(record?.concerns||[]).filter(c=>!c.resolved).length*.35)
+   +Math.min(1,Math.max(0,((rank||target||0)-(target||rank||0))/4));
+  const stakes=(target<=3?.16:target<=8?.08:0)+Math.min(.24,pressure*.16);
+
   const times=b=>{
    const best={};
    for(const m of b.marks||[])if(m.date<=date&&m.seconds>0&&!m.flag&&(!m.course||m.course==='SCY')&&(!m.relay||m.relayLeadOff))
@@ -140,7 +153,10 @@ window.Dynasty=(()=>{
   const importance=date.slice(5)>='03-01'?1:.65;
   const willingness=swimmerPreferences(a,x).swimming/100;
   const risk=(a.health?.risk||0)+.55*(a.observations?.strain||0)+a.fatigue/200+.25*(a.health?.flags||0);
-  return {importance,need,willingness,risk,go:importance*(.22+.42*need+.7*willingness)>risk};
+  const bias=({title:.32,growth:-.16,cautious:-.32,flex:0})[style]??0;
+  const incentive=importance*(.22+.42*need+.7*willingness+stakes*(style==='flex'?1.5:1)+bias);
+  return {style,target,rank,pressure,importance,need,willingness,risk,incentive,go:incentive>risk};
+
  }
  function staffCare(team,date,respond=true,policy){
   const x=load(),club=x.schools[team];
@@ -158,12 +174,13 @@ window.Dynasty=(()=>{
    const alert=warning?read<accuracy+.07*(h.signals||0):h?.stage==='fit'&&strain>.5&&read<(1-accuracy)*.026;
    const peak=date.slice(5)>='02-01'&&date.slice(5)<='03-25';
    const plan=policy||club.raceCare||'adaptive';
-   const decision=peak&&alert&&plan==='adaptive'?raceDecision(a,club,x,date):null;
+   const decision=peak&&alert&&plan==='adaptive'?raceDecision(a,club,x,date,team):null;
    const race=peak&&(plan==='race'||decision?.go);
-   if(decision)h.decision={...decision,date};
+   if(decision&&respond&&h.checked!==date)h.decision={...decision,date};
    if(respond&&h&&h.checked!==date){
     h.checked=date;
     if(warning||alert){
+     if(warning&&alert&&race){h.overrideBy=rootHead(team,date);h.overrideOn=date}
      if(alert)h.flags=(h.flags||0)+1;
      h.events.push({date,stage:'screen',reason:!alert?'miss':!warning?'false':race?'race':'reduce'});
     }
@@ -172,6 +189,7 @@ window.Dynasty=(()=>{
     (a.planCycle?.weeks===7&&!['out','rehab'].includes(h?.stage))?'analysis':null;
    if(!kind||a.session?.date===date)continue;
    const coach=staff.find(c=>CoachEnergy.spend(date,kind==='prevention'?2:1,{worker:c.worker,keep:24,kind,split:false}));
+   if(!coach&&kind==='prevention'&&warning){h.noTime=true;h.events.push({date,stage:'capacity',reason:'no-time'})}
    if(coach)a.session={date,kind,coach:coach.worker,...recoveryProfile(coach)};
   }
   save(x);
@@ -183,9 +201,17 @@ window.Dynasty=(()=>{
   const enter=(stage,weeks,reason)=>{h.stage=stage;h.left=weeks;h.events.push({date,stage,reason})};
   const out=(reason,severe=false)=>{
    const weeks=severe?12:2+Math.floor(draw('duration')*5);
+   if(severe){
+    const {x,id}=context;
+    const recruit=Object.values(x.commitments?.[id]||{}).find(r=>r.id===a.id);
+    const loss=h.overrideBy?18:h.noTime?12:10;
+    a.loyalty=Math.max(0,(recruit?.loyalty??a.loyalty??100)-loss);
+    if(recruit)recruit.loyalty=a.loyalty;
+    creditIncident(x,id,a.id,date,h.overrideBy?'risk-override':h.noTime?'care-shortage':'major-injury',h.overrideBy||rootHead(id,date));
+   }
    h.grade=severe?'major':weeks>=4?'moderate':'minor';
    enter('out',weeks,reason);
-   Object.assign(h.events.at(-1),{grade:h.grade,signals:h.signals||0});
+   Object.assign(h.events.at(-1),{grade:h.grade,signals:h.signals||0,accountability:severe?(h.overrideBy?'override':h.noTime?'capacity':h.checked?'miss':'unchecked'):undefined});
    h.signals=0;h.flags=0;h.risk=0;h.prior=(h.prior||0)+1;
   };
   const stress=Math.max(0,(a.observations?.strain??.45)-.45)+Math.max(0,a.fatigue-60)/80;
@@ -203,7 +229,7 @@ window.Dynasty=(()=>{
   prep.peak=peak;
   if(h.stage==='fit'){
    if(draw('accident')<.00045)out('accident');
-   else if(draw('warning')<.003+stress*.019+(a.observations?.progress<0?.004:0)){h.signals=0;h.flags=0;enter('warning',3,'strain')}
+   else if(draw('warning')<.003+stress*.019+(a.observations?.progress<0?.004:0)){delete h.overrideBy;delete h.overrideOn;delete h.noTime;h.signals=0;h.flags=0;enter('warning',3,'strain')}
   }else if(h.stage==='warning'){
    h.signals=care||stress<.14?0:(h.signals||0)+1;
    if(h.signals>=3&&h.risk>=1)out('persistent',true);
@@ -1319,7 +1345,8 @@ window.Dynasty=(()=>{
   for(const t of Object.values(ai.teams)){
    if(t.id===ai.player||(preparedPlans&&!preparedPlans.has(t.id)))continue;
    const management=x.autoCoachStrategies?.[t.id]?.management;
-   const offerLimit=management==='reinforce'?4:management==='economize'?2:3;
+   const style=coachingStyle(t.id,date,x.schools[t.id]);
+   const offerLimit=style==='title'?4:style==='growth'||style==='cautious'?2:management==='reinforce'?4:management==='economize'?2:3;
    let slots=offerLimit-open.filter(([,p])=>p.offers[t.id]?.accepted===undefined&&p.offers[t.id]).length;
    if(slots<=0)continue;
    const roster=Object.values(x.schools[t.id]?.athletes||{}).filter(a=>eligible(a,year+'-09-01',null));
@@ -1342,7 +1369,8 @@ window.Dynasty=(()=>{
     }
     const draw=hash((x.retentionSeed??1)+'|bid|'+key+'|'+t.id)%100;
     const priority=prepared==='ready'?(transferReplacements(x,t.id,date).some(plan=>plan.choices.primary===key)?2:1):0;
-    return (priority||score&&draw<(score>=5?75:45))?[{key,p,score,draw,priority}]:[];
+    const chance=style==='title'&&score>=7?95:style==='cautious'&&score<7?20:style==='growth'&&p.fifthYear?25:score>=5?75:45;
+    return (priority||score&&draw<chance)?[{key,p,score,draw,priority}]:[];
    }).sort((a,b)=>b.priority-a.priority||b.score-a.score||a.draw-b.draw||a.key.localeCompare(b.key));
    for(const {key,p,draw,score,priority} of targets){
     if(!slots)break;
@@ -1750,5 +1778,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPreferences,creditLimit,phaseFor,staffCare,recoveryProfile,planTraining,developmentPlan,chooseTraining,coachRatings,creditQuote,financeTransfer,concernWeight,specialtyFit,counsel,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {swimmerPreferences,creditLimit,phaseFor,coachingStyle,staffCare,recoveryProfile,planTraining,developmentPlan,chooseTraining,coachRatings,creditQuote,financeTransfer,concernWeight,specialtyFit,counsel,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();
