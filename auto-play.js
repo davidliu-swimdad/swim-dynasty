@@ -50,7 +50,7 @@ function selectDefaults(){
 }
 
 let bundle;
-const controls=[runButton,schoolPicker,...Object.values(pickers)];
+const controls=[runButton,schoolPicker,...Object.values(pickers),el('trainingPlan'),el('delegation')].filter(Boolean);
 async function loadBundle(){
  status.textContent=tr('正在载入 16 校离线包…','Loading the 16-school offline bundle…');
  try{
@@ -569,7 +569,8 @@ runButton.onclick=async()=>{
  const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
  const career=readCareer();
  const focus=career?.team??schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
- report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,status:'running',weeks:0,events:[],recruiting:[],workload:[]};
+ const trainingPlan=el('trainingPlan')?.value||'',delegation=el('delegation')?.value||'';
+ report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,delegation,status:'running',weeks:0,events:[],recruiting:[],workload:[]};
  copyButton.disabled=false;
  copyStatus.hidden=true;
  copyStatus.replaceChildren();
@@ -578,7 +579,7 @@ runButton.onclick=async()=>{
  try{if(career)origin=await SaveManager.capture()}
  catch(error){status.textContent=error.message;for(const control of controls)control.disabled=false;return}
  let profileTemplates;try{const saved=JSON.parse(localStorage.getItem('swim-dynasty-unified-v1')||'{}'),entries=['profilePreferences','profileSkills','profileBase','profileCoaches'].filter(k=>saved[k]).map(k=>[k,saved[k]]);if(entries.length)profileTemplates=Object.fromEntries(entries)}catch{}
- runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan:el("trainingPlan")?.value,delegation:el('delegation')?.value};
+ runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan,delegation};
  watchPicker.value=schoolPicker.value;
  watchControls.hidden=false;
  weekPicker.replaceChildren();
