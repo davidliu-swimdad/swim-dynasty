@@ -10,7 +10,12 @@
  const presets=[{training:85,recruiting:65,management:75},{training:70,recruiting:90,management:65},{training:75,recruiting:75,management:75}];
  function npc(id,n,start=initial,specialty=(n-1)%presets.length,title='assistant'){return {id,name:'Coach '+String(n).padStart(2,'0'),role:'assistant',title,capacity:60,ability:{...presets[specialty]},experience:{training:0,recruiting:0},assignment:'balanced',salary:title==='associate'?95000:salary,start,end:null}}
  function terms(c,date){const change=(c.terms||[]).filter(x=>x.start<=date).sort((a,b)=>b.start.localeCompare(a.start))[0];return {...c,title:change?.title||c.title||'assistant',salary:change?.salary??c.salary}}
- function ensure(team,profiles){const all=load(),id=clean(team);if(!all[id]){all[id]={version:1,next:profiles.filter(p=>p.role==='assistant').length,assistants:profiles.filter(p=>p.role==='assistant').map((p,i)=>npc(p.id,i+1,initial,i%presets.length,p.title==='associate'&&profiles.filter((q,j)=>j<=profiles.indexOf(p)&&q.title==='associate').length<=2?'associate':'assistant'))};save(all)}return all[id]}
+ function ensure(team,profiles){const all=load(),id=clean(team);if(!all[id]){all[id]={version:1,next:profiles.filter(p=>p.role==='assistant').length,assistants:profiles.filter(p=>p.role==='assistant').map((p,i)=>npc(p.id,i+1,initial,i%presets.length,p.title==='associate'&&profiles.filter((q,j)=>j<=profiles.indexOf(p)&&q.title==='associate').length<=2?'associate':'assistant'))};
+  if(root.Dynasty?.defaults&&typeof WorkerGlobalScope==='undefined'){
+   const templates=root.Dynasty.state().profileCoaches?.[id];
+   for(const c of all[id].assistants)if(templates?.[c.id])Object.assign(c.ability,templates[c.id].ability);
+  }
+  save(all)}return all[id]}
  function get(team){return load()[clean(team)]||null}
  function active(team,date){return (get(team)?.assistants||[]).filter(c=>c.start<=date&&(!c.end||date<c.end)).map(c=>terms(c,date))}
  function future(team,date){return (get(team)?.assistants||[]).filter(c=>!c.end||c.end>date).map(c=>terms(c,date))}

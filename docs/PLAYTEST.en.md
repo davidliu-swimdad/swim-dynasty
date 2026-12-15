@@ -178,4 +178,8 @@ Potential, adaptation and recovery are stable fictional traits keyed to swimmer 
 
 After a coach leaves, **Continue as spectator** uses the saved training resources and coach assignments. These are not editable in spectator mode; copied diagnostics marks their source as `saved-career` instead of listing new selections. To make changes, take over in a separate manual save.
 
+### Championship coaching styles
+
+Automatic decisions use a title-first, development, cautious or flexible style. The default is stable for a school and head coach ID. Contract rank targets, open concerns, replacement searches and available projection shortfalls influence risk taking. Missing forecasts add no rank pressure. Flexible coaches respond more strongly to school pressure. Explicit choices to continue or reduce load override automatic decisions. Major injury costs 10 loyalty and 5 trust for missed or unchecked warnings, 12 and 7 for an unfunded care session due to limited hours, or 18 and 12 for knowingly continuing. The last deliberate override in the episode takes precedence. Charge once per injury. Title-first coaches focus outreach, immediate transfers, breakthrough coaching and relay exchanges. Development coaches broaden outreach and emphasize adaptation and turns. Cautious coaches restrict transfer and fifth-year offers and rotate research. Development and cautious coaches allow one additional weekly support session. Flexible coaches follow annual plans. Hours and budget still apply. These are simulation assumptions.
+
 On a phone, open a swimmer’s row under **This week** to change her training load. The row stays open after you select a plan, so you can check the saved choice before moving on.

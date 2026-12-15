@@ -29,6 +29,7 @@
  }
  // Stable simulated learning response, independent of best times and school.
  function fit(a,d){
+  if(Number.isFinite(a.learning?.[d]))return a.learning[d];
   let n=2166136261;
   for(const ch of String(a.id)+'|learn|'+d)n=Math.imul(n^ch.charCodeAt(0),16777619);
   n=Math.imul(n^(n>>>16),0x45d9f3b);

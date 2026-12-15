@@ -586,7 +586,7 @@ runButton.onclick=async()=>{
  let origin;
  try{if(career)origin=await SaveManager.capture()}
  catch(error){status.textContent=error.message;setRunControls(false,!!career);return}
- let profileTemplates;try{const saved=JSON.parse(localStorage.getItem('swim-dynasty-unified-v1')||'{}'),entries=['profilePreferences','profileSkills','profileBase','profileCoaches'].filter(k=>saved[k]).map(k=>[k,saved[k]]);if(entries.length)profileTemplates=Object.fromEntries(entries)}catch{}
+ let profileTemplates;if(!origin)try{profileTemplates=JSON.parse(localStorage.getItem('sd.profile.defaults.v1'))||undefined}catch{}
  runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan,delegation};
  watchPicker.value=schoolPicker.value;
  watchControls.hidden=false;

@@ -91,7 +91,7 @@ function offerPreference(world,person,team,date,uncovered,role){
  const w=D.swimmerPreferences(person,world);
  const development=team?D.expectedDevelopment(world,team.id,date,person):.44;
  const academics=D.academicFit(person,team?.id||'outside');
- const region=team?(D.regionalFit?.(person,team.id,team.cost?.state)??0):0;
+ const region=team?(D.regionalFit?.(person,team.id,team.cost?.state,w.regionMode)??0):0;
  const swimming=w.trainingShare*development+(1-w.trainingShare)*role;
  return -effectiveCost/7000*(.55+1.35*w.aid/100)+3.6*w.swimming/100*swimming+2*w.academics/100*academics+3*(w.region??0)/100*region;
 }

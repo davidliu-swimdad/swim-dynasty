@@ -180,9 +180,18 @@ test('major injury requires persistent unmanaged strain and pre-meet policy is a
   a.health={stage:'warning',signals,risk,left:3-signals,events:[],flags:signals};
   a.observations={weeks:4,tests:0,strain,progress:0};
   db.set(key,JSON.stringify(w));
-  const d=setup(db).Dynasty;
-  d.staffCare(t,w.date,true,policy);
-  d.advance();return d.state().schools[t].athletes.a;
+  const game=setup(db),d=game.Dynasty;
+  if(policy==='short')game.CoachEnergy.spend(w.date,36,{worker:'head',kind:'preparation'});
+  d.staffCare(t,w.date,policy!=='miss',policy==='short'?'reduce':policy);
+  d.advance();
+ const result=d.state().schools[t].athletes.a;
+ const penalties=(d.state().schoolTrust||[]).filter(e=>['major-injury','risk-override','care-shortage'].includes(e.kind));
+ assert.equal(penalties.length,result.health.grade==='major'?1:0);
+ if(penalties.length){
+  vm.runInContext(fs.readFileSync('school-office.js','utf8'),game);
+  assert.equal(game.SchoolOffice.trust(t,w.date,d.state()).coachScore,policy==='race'?88:policy==='short'?93:95);
+ }
+ return result;
  }
  assert.notEqual(play(0,'race').health.grade,'major');
  assert.notEqual(play(2,'race',.1).health.grade,'major');
@@ -190,6 +199,9 @@ test('major injury requires persistent unmanaged strain and pre-meet policy is a
  const major=play(2,'race');
  assert.equal(major.health.grade,'major');
  assert.equal(major.health.left,11);
+ assert.equal(major.loyalty,82);
+ assert.equal(play(2,'miss').loyalty,90);
+ assert.equal(play(2,'short').loyalty,88);
  const safe=play(2,'reduce');
  assert.equal(safe.session?.kind,'prevention');
  assert.notEqual(safe.health.grade,'major');
@@ -202,4 +214,25 @@ test('form and meet preparation affect racing only during championship season',(
  assert.equal(S.readiness(a,false),1);
  a.meetPrep.peak=false;
  assert.equal(S.readiness(a,true),1);
+});
+test('same alert responds to head style, annual target and renewal pressure',()=>{
+ function decision(style,rank,search){
+  const db=new Map(),d=setup(db).Dynasty;
+  d.register({id:'stanford',roster:[{id:'a',name:'A',year:'Freshman',discipline:'swimming'}]});d.selectSchool('stanford');
+  const key=[...db.keys()].find(k=>k.includes('unified')),w=JSON.parse(db.get(key));
+  w.date='2027-02-08';
+  const club=w.schools.stanford,a=club.athletes.a;
+  club.raceStyle=style;a.health={stage:'warning',signals:2,left:1,events:[],flags:0};
+  a.observations={strain:.55};a.fatigue=40;
+  db.set(key,JSON.stringify(w));
+  const g=setup(db);g.SchoolOffice={headAt:()=>({id:"player"}),get:()=>({replacementSearch:search,contract:{rank}})};
+  g.Dynasty.staffCare('stanford',w.date);
+  return g.Dynasty.state().schools.stanford.athletes.a.health.decision;
+ }
+ const base=decision('flex',12,false);
+ assert.ok(decision('title',12,false).incentive>base.incentive);
+ assert.ok(decision('growth',12,false).incentive<base.incentive);
+ assert.ok(decision('cautious',12,false).incentive<decision('growth',12,false).incentive);
+ assert.ok(decision('flex',1,false).incentive>base.incentive);
+ assert.ok(decision('flex',12,true).incentive>base.incentive);
 });
