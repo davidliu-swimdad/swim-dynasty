@@ -102,7 +102,8 @@ function scheduleWork(focus,date,strategy,week){
   const hours=Math.min(2,Math.floor(club.researchNotes?.[domain]||0));
   if(!hours)return {plan};
   const role=club.delegation;
-  const coach=role==='head'?'head':Dynasty.skillStaff(focus,date).slice(1).find(c=>c.assignment!=='recruiting')?.worker??'head';
+  const coach=role==='head'?'head':CoachEnergy.pick(date,'research',hours,{domain,world:Dynasty.state()},!!role);
+  if(!coach)return {plan};
   const available=CoachEnergy.hours(date);
   if(available.some(worker=>worker.remaining<CoachEnergy.trainingHours+(worker.id===coach?hours:0)))return {plan};
   Dynasty.planSkills(focus,date,coach,domain,hours,null,role==='review');
@@ -136,7 +137,8 @@ function extraWork(team,date,allocation,totals){
    if(!provideSupport||counseling>=supportLimit)break;
    const {morale,confidence,issue}=a.mind;
    const role=club.delegation;
-   const worker=role==='head'?'head':role?CoachEnergy.hours(date).filter(c=>c.id!=='head').sort((a,b)=>b.remaining-a.remaining)[0]?.id:null;
+   const worker=role==='head'?'head':role?CoachEnergy.pick(date,'psychology',2,{world,athlete:a},true):null;
+   if(role&&!worker)continue;
    if(Dynasty.counsel(team,a.id,date,worker,role==='review')){
     counseling+=2;
     conversations.push({name:a.name,issue,morale:[morale,a.mind.morale],confidence:[confidence,a.mind.confidence]});
@@ -152,16 +154,19 @@ function extraWork(team,date,allocation,totals){
    const priority=a=>(style==='title'?{adapt:0,plateau:1,normal:2,break:4}:style==='growth'?{adapt:4,plateau:3,normal:1,break:0}:{adapt:2,plateau:3,normal:1,break:0})[Dynasty.phaseFor(a)]-.2*a.history.slice(-6).filter(w=>w.tutor).length;
    const targets=Object.values(club.athletes).filter(a=>!(style==='cautious'&&a.health?.stage==='warning')&&!['out','rehab'].includes(a.health?.stage)&&Dynasty.eligible(a,date,state.members[team]?.[a.id])&&a.marks?.length)
     .sort((a,b)=>priority(b)-priority(a)||a.id.localeCompare(b.id));
-   club.tutors={date,ids:[]};
-   for(const a of targets.slice(0,Math.floor(club.individualHours/2)))if(CoachEnergy.spend(date,2,{split:false,kind:'tutor',keep:24}))club.tutors.ids.push(a.id);
+   club.tutors={date,ids:[],workers:{}};
+   for(const a of targets.slice(0,Math.floor(club.individualHours/2)))if(CoachEnergy.spend(date,2,{split:false,kind:'tutor',context:{athlete:a,world},keep:24})){
+    club.tutors.ids.push(a.id);
+    club.tutors.workers[a.id]=CoachEnergy.lastWorker();
+   }
   }
   if(!study)return;
-  const staff=Dynasty.skillStaff(team,date);
   let left=study;
   const practiced=new Set(Object.values(club.athletes||{}).filter(a=>Dynasty.eligible(a,date,state.members[team]?.[a.id])).map(a=>a.skillFocus));
   for(const [domain,notes] of Object.entries(club.researchNotes||{}).sort((a,b)=>b[1]-a[1])){
    if(!practiced.has(domain))continue;
-   const coach=staff.slice(1).find(c=>c.assignment!=='recruiting')?.worker??'head';
+   const coach=club.delegation==='head'?'head':CoachEnergy.pick(date,'research',1,{world,domain},!!club.delegation);
+   if(!coach)continue;
    const free=CoachEnergy.hours(date).find(c=>c.id===coach)?.remaining||0;
    const hours=Math.min(8,left,Math.floor(notes),free-CoachEnergy.trainingHours);
    if(hours<=0)continue;

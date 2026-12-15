@@ -50,9 +50,39 @@
   return {...c,used:regular,hosting:bookedForCoach,remaining:Math.max(0,c.capacity-regular-bookedForCoach)};
  })}
  // Phone and funding actions go to one coach; divisible work like training can be shared.
- function allocate(list,used={},n,hosting=0,split=false){
+ // Compare only coaches able to complete the whole task. A busy specialist
+ // eventually yields to an available colleague, even within the same week.
+ function rankWorkers(rows,kind,{athlete,domain,world,school=team}={}){
+  const recruiting=['recruiting','transfer','flip','commitment','bonusResearch'].includes(kind);
+  const care=['prevention','rehab'].includes(kind);
+  const people=['psychology','roster'].includes(kind);
+  const focus=domain||athlete?.skillFocus||athlete?.marks?.find(m=>m.event?.startsWith('100 '))?.event.slice(4);
+  const score=c=>{
+   const a=c.ability||{},training=a.training??75,management=a.management??75;
+   const communication=a.communication??(management+(a.recruiting??75))/2;
+   const identity=c.headIdentity?{...c,id:c.headIdentity}:c;
+   const key=root.DynastySkills?.identity?.(school,identity)||c.id;
+   const bond=athlete?.coachBonds?.[key]??0;
+   const expertise=focus&&world?root.DynastySkills?.level?.(world.research?.[key]?.[focus])||0:0;
+   const recovery=care?root.Dynasty?.recoveryProfile?.(identity):null;
+   let ability=training;
+   if(recruiting)ability=.75*(a.recruiting??75)+.25*communication;
+   else if(people)ability=communication;
+   else if(care)ability=(recovery?.management??a.recovery??management)+(recovery?.prevention?20:0);
+   else if(kind==='research')ability=a.research??training;
+   else if(kind==='preparation')ability=.75*training+.25*management;
+   const preferred=c.assignment===(recruiting?'recruiting':'training')&&!people&&!care;
+   return ability+(preferred?5:0)+.25*expertise+.2*bond+2*c.remaining;
+  };
+  return rows.map(c=>({c,value:score(c)})).sort((a,b)=>b.value-a.value).map(r=>r.c);
+ }
+ function pick(date,kind,n,context={},assistantsOnly=false){
+  const rows=hours(date).filter(c=>c.remaining>=trainingHours+n&&(!assistantsOnly||c.id!=='head'));
+  return rankWorkers(rows,kind,context)[0]?.id;
+ }
+ function allocate(list,used={},n,hosting=0,split=false,kind='recruiting',context={}){
   if(!Number.isFinite(n)||n<=0)return null;
-  const rows=breakdown(list,used,hosting).sort((a,b)=>(b.assignment==='recruiting')-(a.assignment==='recruiting')||b.remaining-a.remaining);
+  const rows=rankWorkers(breakdown(list,used,hosting),kind,context);
   if(!split){const c=rows.find(c=>c.remaining>=n);return c?{...used,[c.id]:(used[c.id]||0)+n}:null}
   if(rows.reduce((sum,c)=>sum+c.remaining,0)<n)return null;
   const next={...used};let left=n;
@@ -69,8 +99,33 @@
   if(!Number.isFinite(n)||n<=0||!breakdown(list,used,hosting).every(c=>c.remaining>=n))return null;
   const result={...used};for(const c of list)result[c.id]=(result[c.id]||0)+n;return result;
  }
+ function visitDomain(p,date){
+  const par={'50 Free':23,'100 Free':50,'200 Free':108,'500 Free':290,'1650 Free':990,'100 Fly':54,'200 Fly':118,'100 Back':54,'200 Back':117,'100 Breast':61,'200 Breast':133};
+  let ratio=Infinity,domain=p?.skillFocus;
+  for(const m of p?.marks||[]){
+   if(m.flag||m.date>date||m.relay&&!m.relayLeadOff||m.course&&m.course!=='SCY'||!(m.seconds>0))continue;
+   const r=m.seconds/par[m.event];
+   if(r<ratio){ratio=r;domain=m.event.split(' ')[1]}
+  }
+  return domain;
+ }
+ function hosts(list,used,hosting=0,training=0,domains=[],world,school=team){
+  const rows=breakdown(list,used,hosting);
+  if(rows.some(c=>c.remaining<training))return null;
+  const available=rows.filter(c=>c.remaining>=visitHours+training);
+  if(!available.some(c=>c.id==='head'))return null;
+  const assistants=available.filter(c=>c.id!=='head');
+  if(list.length>1&&!assistants.length)return null;
+  const score=c=>{
+   const key=root.DynastySkills?.identity?.(school,c);
+   const expertise=domains.reduce((n,d)=>n+(root.DynastySkills?.level?.(world?.research?.[key]?.[d])||0),0)/Math.max(1,domains.length);
+   return expertise+.3*(c.ability?.recruiting??75)+.15*(c.ability?.communication??75)+.1*c.remaining;
+  };
+  assistants.sort((a,b)=>score(b)-score(a));
+  return ['head',...assistants.slice(0,domains.length===1?1:2).map(c=>c.id)];
+ }
  function canHost(list,used,hosting=0,training=0){
-  return breakdown(list,used,hosting).every(c=>c.remaining>=visitHours+training);
+  return !!hosts(list,used,hosting,training);
  }
 
  function teamData(v,id=team){return v.teams[id]??={used:{},visits:{}}}
@@ -117,7 +172,7 @@
    }
    const used=t.used[w]={...row.work};
    const coaches=staff.map(c=>{
-    const id=c.id,host=row.visits?visitHours:0,visits=host+(reserved[id]||0);
+    const id=c.id,host=row.hosting?.[id]??(row.visits&&!row.hosting?visitHours:0),visits=host+(reserved[id]||0);
     used[id]=(used[id]||0)+host-(reserved[id]||0);
     const total=used[id]+(reserved[id]||0),bonus=row.bonus[id]||0;
     const supervision=id==='head'?(row.supervision||0):0;
@@ -139,8 +194,8 @@
  function hours(date){const t=teamData(load()),w=week(date);return breakdown(coachesAt(date),t.used[w],visitBookings(t,w))}
  function capacity(){return coaches.reduce((sum,c)=>sum+c.capacity,0)}
  function remaining(date){return hours(date).reduce((sum,c)=>sum+c.remaining,0)}
- function spend(date,n,{split=n>2,keep=0,headOnly=false,kind='recruiting',worker=null,group=false}={}){
-  coaches=coachesAt(date);const v=load(),t=teamData(v),w=week(date),next=group?allocateGroup(coaches,t.used[w],n,visitBookings(t,w)):allocate(worker?coaches.filter(c=>c.id===worker):headOnly?coaches.filter(c=>c.role==='head'):coaches,t.used[w],n,visitBookings(t,w),split);
+ function spend(date,n,{split=n>2,keep=0,headOnly=false,kind='recruiting',worker=null,group=false,context={}}={}){
+  coaches=coachesAt(date);const v=load(),t=teamData(v),w=week(date),next=group?allocateGroup(coaches,t.used[w],n,visitBookings(t,w)):allocate(worker?coaches.filter(c=>c.id===worker):headOnly?coaches.filter(c=>c.role==='head'):coaches,t.used[w],n,visitBookings(t,w),split,kind,context);
   if(!next||(keep&&!t.trained?.[w]&&!allocateGroup(coaches,next,keep,visitBookings(t,w))))return false;const worked=Object.keys(next).filter(id=>(next[id]||0)>(t.used[w]?.[id]||0));for(const id of worked){
    const bucket=((t.actions??={})[w]??={})[id]??={};
    bucket[kind]=(bucket[kind]||0)+next[id]-(t.used[w]?.[id]||0);
@@ -156,21 +211,48 @@
   const t=teamData(load()),w=week(date);
   return t.visits[id]?.date===date||Object.entries(t.visits).some(([key,v])=>key!==id&&v.date===date)||canHost(coachesAt(date),t.used[w],visitBookings(t,w,id),t.trained?.[w]?0:training);
  }
- function reserveVisit(id,date,training=trainingHours){
-  if(!canReserveVisit(id,date,training))return false;
-  const v=load();teamData(v).visits[id]={date,coaches:coachesAt(date).map(c=>c.id)};return write(v);
+ function arrangeHosts(t,date,training,world){
+  const session=Object.values(t.visits).filter(v=>v.date===date);
+  if(!session.length)return true;
+  const w=week(date),other={visits:Object.fromEntries(Object.entries(t.visits).filter(([,v])=>v.date!==date))};
+  const selected=hosts(coachesAt(date),t.used[w],visitBookings(other,w),t.trained?.[w]?0:training,session.map(v=>v.domain),world);
+  if(!selected)return false;
+  for(const v of session)v.coaches=selected;
+  return true;
  }
- function updateUpcomingStaff(id,effective,adding){const v=load(),t=teamData(v);for(const visit of Object.values(t.visits)){if(visit.date<effective)continue;visit.coaches=(visit.coaches||[]).filter(c=>c!==id);if(adding)visit.coaches.push(id)}return write(v)}
+ function reserveVisit(id,date,training=trainingHours,person){
+  const v=load(),t=teamData(v),old=t.visits[id],world=root.Dynasty?.state?.();
+  t.visits[id]={date,domain:visitDomain(person,date),training};
+  if(old&&old.date!==date&&!arrangeHosts(t,old.date,old.training??trainingHours,world))return false;
+  return arrangeHosts(t,date,training,world)&&write(v);
+ }
+ function updateUpcomingStaff(id,effective,adding){
+  const v=load(),t=teamData(v),world=root.Dynasty?.state?.();
+  for(const date of new Set(Object.values(t.visits).map(visit=>visit.date))){
+   if(date<effective)continue;
+   const session=Object.values(t.visits).find(visit=>visit.date===date);
+   if(!arrangeHosts(t,date,session.training??trainingHours,world))return false;
+  }
+  return write(v);
+ }
  function hasUpcomingVisits(date){return Object.values(teamData(load()).visits).some(v=>v.date>=date)}
  function visitReservation(id){return teamData(load()).visits[id]||null}
  function restoreVisit(id,visit,school=team){
   const v=load(),t=v.teams[school];if(!t)return;
+  const oldDate=t.visits[id]?.date;
   if(visit)t.visits[id]=visit;else if(t.visits[id])delete t.visits[id];else return;
+  if(school===team){
+   const world=root.Dynasty?.state?.();
+   for(const date of new Set([oldDate,visit?.date])){
+    const session=Object.values(t.visits).find(a=>a.date===date);
+    if(session&&!arrangeHosts(t,date,session.training??trainingHours,world))return false;
+   }
+  }
   return write(v);
  }
  const refresh=()=>selectTeam(team,selectedStaff);
  const assistantCount=()=>coaches.length-1;
- const api={runWeek,remaining,spend,week,selectTeam,capacity,assistantCount,annualSalaryEstimate:()=>assistantCount()*salary,headHours,efficiency,
+ const api={hosts,visitDomain,pick,rankWorkers,runWeek,remaining,spend,week,selectTeam,capacity,assistantCount,annualSalaryEstimate:()=>assistantCount()*salary,headHours,efficiency,
   trainingHours,visitHours,profiles,legacyProfiles,roster,refresh,lastWorker:()=>lastWorkerId,hours,allocate,allocateGroup,spendGroup,breakdown,canHost,canReserveVisit,reserveVisit,visitReservation,restoreVisit,hasUpcomingVisits,updateUpcomingStaff};
  root.CoachEnergy=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

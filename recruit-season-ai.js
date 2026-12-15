@@ -27,7 +27,7 @@ function opponentBonuses(ai,id,date,playerState){
   const floor=Math.min(2000,ceiling);
   const amount=floor+500*Math.floor(chance/willingness*((ceiling-floor)/500+1));
   const week=workWeek(team,date), hours=coachTime();
-  const work=hours.allocate(staff(team),week.work,BONUS_HOURS,week.visits?hours.visitHours:0);
+  const work=hours.allocate(staff(team),week.work,BONUS_HOURS,week.hosting||0);
   if(!work)continue;
   for(const [id,n] of Object.entries(work)){
    const delta=n-(week.work[id]||0);
@@ -54,6 +54,15 @@ function groupVisitDates(ai,team){
 const coachTime=()=>root.CoachEnergy||(typeof module!=='undefined'?require('./coach-energy.js'):null);
 function staff(t){return t.coaches??=coachTime().legacyProfiles(t.capacity)}
 function workWeek(t,date){const w=coachTime().week(date);return (t.workWeeks??={})[w]??={work:{},visits:0}}
+function addHost(x,t,date,p){
+ const week=workWeek(t,date),hours=coachTime();
+ const domains=week.domains??=[];
+ domains.push(hours.visitDomain(p,date));
+ const hosts=hours.hosts(staff(t),week.work,0,0,domains,x,t.id);
+ if(!hosts)throw Error('No available visit hosts: '+t.id);
+ week.hosting=Object.fromEntries(hosts.map(id=>[id,hours.visitHours]));
+ week.visits=1;
+}
 function canHost(t,date){
  const w=workWeek(t,date),hours=coachTime();
  return w.visits>0||hours.canHost(staff(t),w.work,0);
@@ -349,7 +358,7 @@ function stepInternal(x,date,playerState){
  for(const t of Object.values(ai.teams)){if(t.id===ai.player)continue;t.calls??={};
  t.classPlan=planClass(x,ai,t,date);
  const hours=coachTime(),w=workWeek(t,date);
- if(!root.Dynasty?.rest(date)){const trained=w.trained?w.work:hours.allocateGroup(staff(t),w.work,hours.trainingHours,w.visits>0?hours.visitHours:0);if(trained){w.trained=true;w.work=trained;for(const coach of staff(t))if(coach.experience)coach.experience.training=(coach.experience.training||0)+hours.trainingHours}}let strategy=t.strategy||'baseline';if(strategy==='adaptive'){let gaps=Object.values(availableGaps(t)).reduce((n,v)=>n+v.length,0);strategy=(gaps<=12&&t.pool>=50000&&t.remaining27>=0)?'focus':'broad'}
+ if(!root.Dynasty?.rest(date)){const trained=w.trained?w.work:hours.allocateGroup(staff(t),w.work,hours.trainingHours,w.hosting||0);if(trained){w.trained=true;w.work=trained;for(const coach of staff(t))if(coach.experience)coach.experience.training=(coach.experience.training||0)+hours.trainingHours}}let strategy=t.strategy||'baseline';if(strategy==='adaptive'){let gaps=Object.values(availableGaps(t)).reduce((n,v)=>n+v.length,0);strategy=(gaps<=12&&t.pool>=50000&&t.remaining27>=0)?'focus':'broad'}
  const insurance=needsInsurance(t);
  const priorityScore=p=>reservations(t,p,true).length*2+(301-grade(p))/125+(insurance&&grade(p)<=100?2:0);
  const prospects=ai.people.filter(p=>p.marks.length&&!ai.decisions[p.id]&&(t.calls[p.id]||0)<2&&
@@ -379,12 +388,13 @@ function stepInternal(x,date,playerState){
  const role=x.schools?.[t.id]?.delegation;
  let routed=0;
  for(const {p,additional} of calls){
- const previous=w.work,priority=role&&routed++<2,host=w.visits>0?hours.visitHours:0;
+ const previous=w.work,priority=role&&routed++<2,host=w.hosting||0;
  const pool=priority?staff(t).filter(c=>(c.id==='head')===(role==='head')):staff(t);
- const updated=hours.allocate(pool,previous,1,host)||hours.allocate(staff(t),previous,1,host);
+ const context={school:t.id,world:x,athlete:p};
+ const updated=hours.allocate(pool,previous,1,host,false,'recruiting',context)||hours.allocate(staff(t),previous,1,host,false,'recruiting',context);
  if(!updated)break;if(additional)w.extraCalls=(w.extraCalls||0)+1;const worker=staff(t).find(c=>(updated[c.id]||0)>(previous[c.id]||0));let quality=1;if(worker?.experience&&worker.ability){worker.experience.recruiting=(worker.experience.recruiting||0)+1;quality=Math.max(.4,Math.min(1.4,worker.ability.recruiting/75*(.75+.25*(1-Math.exp(-worker.experience.recruiting/1000)))))}if(priority&&role==='review'&&worker?.id!=='head'){
  const head=staff(t).find(c=>c.id==='head');
- if(head&&!w.supervision&&(updated.head||0)+host+1<=head.capacity){updated.head=(updated.head||0)+1;w.supervision=1}
+ if(head&&!w.supervision&&(updated.head||0)+(host.head||0)+1<=head.capacity){updated.head=(updated.head||0)+1;w.supervision=1}
  if(w.supervision)quality*=1+Math.min(.2,(head?.ability?.management??75)/650);
 }
 quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopicCall){const topic=root.Dynasty.suggestedRecruitTopic(x,p,t.id);root.Dynasty.recordRecruitTopicCall(x,{...p,entryYear:p.entryYear||ai.entryYear},t.id,date,topic,quality)}else root.Dynasty?.recordRecruitAffinityCall?.(x,p,t.id,quality);w.work=updated;t.calls[p.id]=(t.calls[p.id]||0)+1;t.recruitingQuality??={};t.recruitingQuality[p.id]=((t.recruitingQuality[p.id]??1)*(t.calls[p.id]-1)+quality)/t.calls[p.id]}}
@@ -424,7 +434,7 @@ quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopi
   if(!acceptsVisit(x,ai.outsideSeed,t.id,p,visitDate)){block('visitor declined');continue}
   const rank=grade(p),want=rank<=25?1:rank<=50?.75:rank<=100?.5:rank<=200?.25:(next(ai)<.5?.25:0);
   if(broadGroup){
-   workWeek(t,visitDate).visits=1;
+   addHost(x,t,visitDate,p);
    t.remaining26-=VISIT_COST;
    visitTrace(ai,p,visitDate,group?'group-completed':'targeted-completed',t.id);
   visitedThisWeek.add(p.id);
@@ -441,7 +451,7 @@ quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopi
   const offered=submitOffer(ai,t,p,visitDate,want);
   if(!offered&&open.length){block('scholarship below visit threshold');continue}
   if(audit){audit.visits++;if(offered)audit.offers++;else audit.backups++}
-  workWeek(t,visitDate).visits=1;
+  addHost(x,t,visitDate,p);
   t.remaining26-=VISIT_COST;
   visitTrace(ai,p,visitDate,group?'group-completed':'targeted-completed',t.id);
   visitedThisWeek.add(p.id);
