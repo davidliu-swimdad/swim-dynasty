@@ -35,3 +35,26 @@ test('unpaid bridge carries once, with no new assumption of released money',()=>
  assert.equal(b.debt,0);assert.equal(b.carry,7196.25);assert.equal(b.log.length,2);
  assert.equal(t.remaining27,468417.5);
 });
+test('visits and operating expenses consume one shared line, with a single future hold',()=>{
+ const {D,E,date}=game(),id='stanford',quote=(amount,reason)=>D.expenseQuote(D.state(),id,date,2,amount,null,reason);
+ for(const reason of ['payroll','equipment','travel','visits','aid','support','other','retention'])assert.equal(quote(20190,reason).principal,3000);
+ for(const n of [0,NaN,Infinity,-1,23191])assert.equal(quote(n,'visits'),null);
+ assert.equal(D.financeExpense(id,date,2,20190,[17190,2999],'visits'),null);
+ assert.equal(D.financeExpense(id,'2028-07-18',2,20190,null,'visits'),null);
+ assert.equal(E.remaining(date),60);
+ assert.equal(D.financeExpense(id,date,2,20190,null,'visits').principal,3000);
+ assert.equal(quote(20190,'travel'),null);
+ assert.equal(quote(23191,'payroll'),null);
+ assert.equal(E.remaining(date),58);
+ const x=D.state(),t=x.recruitAI.teams[id];
+ assert.equal(t.remaining27,497000);assert.equal(t.remaining26,20190);assert.equal(t.pool,100000);
+ D.adjustRecruitLedger(x,id,y=>y===2028,-5000);
+ assert.equal(t.remaining26,22190);assert.equal(t.remaining27,500000);
+});
+test('transfer preview separates cash, principal and future scholarship',()=>{
+ const {D,date}=game(),x=D.state(),o=x.transferPortal.k.offers.stanford;
+ Object.assign(o,{amount:65000,fullCost:70000});
+ const q=D.creditQuote(x,'stanford','k',date,2,0,[2000,8000]);
+ assert.deepEqual([q.cash,q.principal,q.next],[2000,3000,8000]);
+ assert.equal(x.credit?.stanford,undefined);
+});

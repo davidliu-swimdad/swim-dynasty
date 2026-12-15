@@ -171,14 +171,16 @@ function availableWeekend(ai,p,date){
  return outsideRoll(ai.outsideSeed,p.id+'|weekend-availability',date)<.70;
 }
 function groupFit(world,t,p,date){
- if(reservations(t,p,true).length)return true;
- const times=best(p);
- return Object.entries(times).some(([event,time])=>{
-  const roster=Object.values(world.schools?.[t.id]?.athletes||{});
-  const marks=roster.map(a=>Math.min(...(a.marks||[]).filter(m=>m.event===event&&m.date<=date&&Number.isFinite(m.seconds)).map(m=>m.seconds)))
-   .filter(Number.isFinite).sort((a,b)=>a-b);
-  return marks.length&&time<=marks[Math.min(3,marks.length-1)]*1.05;
- });
+ const needs=reservations(t,p,true),times=best(p),par=root.Dynasty?.strokePar;
+ if(!par)return needs.length>0;
+ const primary=Object.keys(times).filter(e=>par[e]).sort((a,b)=>times[a]/par[a]-times[b]/par[b]).slice(0,3);
+ const match=needs.some(n=>primary.includes(n.event));
+ if(match&&grade(p)<=25)return true;
+ const terms=offerTerms(world.recruitAI,t,p,1,Math.max(0,...t.offers.filter(o=>o.status==='pending').map(o=>o.amount)));
+ if(!terms.viable||(!terms.pct&&grade(p)<=100))return false;
+ if(match)return true;
+ return grade(p)<=100&&needsInsurance(t)&&primary.some(e=>times[e]<=par[e])&&
+  (root.Dynasty.recruitAffinity?.(world,p,t.id)??50)>=55;
 }
 function planGroupWeekends(world,ai,date){
  if(ai.groupCalendarPlanned||Object.keys(ai.teams).length!==16)return;
@@ -229,6 +231,7 @@ function groupInvitations(world,ai,date){
   if(ai.decisions[p.id]||!p.marks.length||visits.length+manual.length>=5||
      manual.some(v=>v.date===date)||!availableWeekend(ai,p,date))continue;
   const choices=teams.filter(t=>(t.calls[p.id]||0)>=2&&!visits.some(v=>v.school===t.id)&&groupFit(world,t,p,date)).filter(t=>{
+   visitTrace(ai,p,date,'group-invited',t.id);
    const willing=acceptsVisit(world,ai.outsideSeed,t.id,p,date);
    visitTrace(ai,p,date,willing?'group-willing':'group-declined',t.id);
    return willing;
@@ -254,14 +257,21 @@ function tryDecision(x,ai,id,date,playerState){
    v.date!==date&&Object.values(ai.teams).some(t=>t.id===v.school&&t.remaining26>=VISIT_COST));
   if(acceptedFutureVisit)return wait('accepted-future-visit');
  }
- const pendingVisits=Object.values(ai.teams).filter(t=>t.id!==ai.player&&t.remaining26>=VISIT_COST&&t.capacity>=29&&(t.calls[id]||0)>=2&&!visits.some(v=>v.school===t.id)&&fit(t,prospect)>0).length;
+ const waitRoll=reason=>ai.groupCalendarPlanned?outsideRoll(ai.outsideSeed,id+'|wait|'+reason,date):next(ai);
+ const currentBest=Math.min(...offers.map(o=>o.cost-o.amount),playerOffer?(player.cost||0)*(1-player.percent/100):Infinity);
+ const bestRank=Math.min(...Object.values(ai.teams).filter(t=>t.offers.some(o=>offers.includes(o))||(playerOffer&&t.id===ai.player)).map(t=>schoolRank[t.name]||30));
+ const pendingVisits=Object.values(ai.teams).filter(t=>t.id!==ai.player&&t.remaining26>=VISIT_COST&&t.capacity>=29&&(t.calls[id]||0)>=2&&!visits.some(v=>v.school===t.id)&&fit(t,prospect)>0).filter(t=>{
+  if(!ai.groupCalendarPlanned)return true;
+  const {pct,cost,viable}=offerTerms(ai,t,prospect,1);
+  return viable&&(cost*(1-pct)<currentBest||(cost*(1-pct)===currentBest&&(schoolRank[t.name]||30)<bestRank));
+ }).length;
  const full=offers.some(o=>o.percent===100)||(playerOffer&&player.percent===100);
- const eligible=deadlineDue||visits.length>=2||date>=seasonDate(ai,'11-21')||(full&&next(ai)<(grade(prospect)<=25?.04:.1));if(!eligible)return wait('too-early');
+ const eligible=deadlineDue||visits.length>=2||date>=seasonDate(ai,'11-21')||(full&&waitRoll("early")<(grade(prospect)<=25?.04:.1));if(!eligible)return wait('too-early');
  if(!deadlineDue&&grade(prospect)<=10&&visits.length<3&&date<seasonDate(ai,'11-01')){
   const ranks=offers.map(o=>schoolRank[Object.values(ai.teams).find(t=>t.offers.includes(o))?.name]||30);if(playerOffer)ranks.push(schoolRank[ai.teams[ai.player]?.name]||30);
-  if(indicativeTopFull(ai,prospect,visits).some(t=>(schoolRank[t.name]||30)<Math.min(...ranks))&&next(ai)<.98)return wait('stronger-signal');
+  if(indicativeTopFull(ai,prospect,visits).some(t=>(schoolRank[t.name]||30)<Math.min(...ranks))&&waitRoll("stronger")<.98)return wait('stronger-signal');
  }
- if(!deadlineDue&&date<seasonDate(ai,'11-21')&&visits.length<5&&pendingVisits>0&&next(ai)<(grade(prospect)<=25?.95:grade(prospect)<=50?.85:.65))return wait('possible-visit');
+ if(!deadlineDue&&date<seasonDate(ai,'11-21')&&visits.length<5&&pendingVisits>0&&waitRoll("possible")<(grade(prospect)<=25?.95:grade(prospect)<=50?.85:.65))return wait('possible-visit');
  opponentBonuses(ai,id,date,playerState);
  finish(x,ai,id,date,playerState);return ai.decisions[id]||null;
 }
@@ -431,7 +441,9 @@ quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopi
    block('reserved for second group and targeted visits');break;
   }
   if(!canHost(t,visitDate)){block('insufficient hosting hours');break}
-  if(!acceptsVisit(x,ai.outsideSeed,t.id,p,visitDate)){block('visitor declined');continue}
+  if(!broadGroup)visitTrace(ai,p,visitDate,'targeted-invited',t.id);
+  if(!acceptsVisit(x,ai.outsideSeed,t.id,p,visitDate)){visitTrace(ai,p,visitDate,'targeted-declined',t.id);block('visitor declined');continue}
+  if(!broadGroup)visitTrace(ai,p,visitDate,'targeted-willing',t.id);
   const rank=grade(p),want=rank<=25?1:rank<=50?.75:rank<=100?.5:rank<=200?.25:(next(ai)<.5?.25:0);
   if(broadGroup){
    addHost(x,t,visitDate,p);

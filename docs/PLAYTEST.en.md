@@ -188,3 +188,11 @@ On a phone, open a swimmer’s row under **This week** to change her training lo
 Available time accounts for reserved training and visit hours. Preparation favors training and management, tutoring and reassessment favor training, research uses research ability, counseling favors communication, and injury care uses recovery and prevention. Relevant expertise and coach bonds contribute when the specialty and swimmer are known. Recruiting assignments give a preference only for recruiting tasks. Explicit head or assistant assignments retain their constraints. Preparation has no extra growth multiplier.
 
 Individual tutoring still takes two hours. The assigned coach’s training ability, research and rapport combine with swimmer adaptation and specialty fit. A multiplier from 0.55 to 1.65 scales only the additional training benefit and plateau breakthrough probability. Regular training, load and injury parameters stay unchanged. Older plans without a recorded tutor use 1.0.
+
+### Shared credit and offline recovery
+
+In Recruiting → Department credit, select a purpose and enter the full current expense. Enter zero to cover an existing deficit. Visits, retention, payroll, equipment, travel, aid, athlete support and other costs share one seasonal limit. After funding, pay the expense separately. The loan cannot replace future scholarship coverage. To upgrade an incoming portal offer directly, review cash, principal, next-year reduction and head hours before confirming. Canceling costs nothing.
+
+Automatic coaches protect travel for twice the signing plan plus two additional visitors. Only completed visits cost money. Coaches can request a shortfall draw based on contacted prospects, subject to trust, time and next-year repayment capacity. Title-focused individual instruction prioritizes competitive swimmers on a plateau.
+
+If the 16-school download fails, the cached demo remains playable offline. Reconnect and reload the home page. Verify all 16 schools appear before disconnecting.

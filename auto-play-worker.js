@@ -151,7 +151,8 @@ function extraWork(team,date,allocation,totals){
   }
   club.preparation={date,hours:planned};
   if(club.individualHours){
-   const priority=a=>(style==='title'?{adapt:0,plateau:1,normal:2,break:4}:style==='growth'?{adapt:4,plateau:3,normal:1,break:0}:{adapt:2,plateau:3,normal:1,break:0})[Dynasty.phaseFor(a)]-.2*a.history.slice(-6).filter(w=>w.tutor).length;
+   const priority=a=>(style==='title'?{adapt:0,plateau:4,normal:2,break:4}:style==='growth'?{adapt:4,plateau:3,normal:1,break:0}:{adapt:2,plateau:3,normal:1,break:0})[Dynasty.phaseFor(a)]+(style==='title'&&Dynasty.phaseFor(a)==='plateau'?
+     Math.max(0,...a.marks.filter(m=>m.date<=date&&m.seconds>0&&Dynasty.strokePar[m.event]).map(m=>Dynasty.strokePar[m.event]/m.seconds)):0)-.2*a.history.slice(-6).filter(w=>w.tutor).length;
    const targets=Object.values(club.athletes).filter(a=>!(style==='cautious'&&a.health?.stage==='warning')&&!['out','rehab'].includes(a.health?.stage)&&Dynasty.eligible(a,date,state.members[team]?.[a.id])&&a.marks?.length)
     .sort((a,b)=>priority(b)-priority(a)||a.id.localeCompare(b.id));
    club.tutors={date,ids:[],workers:{}};
@@ -307,8 +308,9 @@ function cultivateTransferTargets(focus,date,output,credit=true){
        Object.entries(portal.offers).some(([id,o])=>id!==focus&&o.amount>=o.fullCost)){
      const bonus=500+250*Math.min(4,offer.impactScore-4);
      for(const h of [2,4,8]){
-      const quote=Dynasty.creditQuote(world,focus,key,date,h,bonus);
-      if(quote&&quote.principal<=Math.min(potential,offer.fullCost*.15)&&Dynasty.financeTransfer(focus,key,date,h,bonus))break;
+      const ledger=world.recruitAI.teams[focus],balances=[ledger.remaining26-Dynasty.visitReserve(ledger,date)];
+      const quote=Dynasty.creditQuote(world,focus,key,date,h,bonus,balances);
+      if(quote&&quote.principal<=Math.min(potential,offer.fullCost*.15)&&Dynasty.financeTransfer(focus,key,date,h,bonus,balances))break;
      }
     }
     output.push({kind:'transfer-affinity',date,transferKey:key,name:portal.name,from:portal.from,to:focus,hours:2,affinity:result.affinityAfter,...result});
@@ -370,7 +372,7 @@ function manageRoster(focus,date,strategy,output){
  try{
   const members=state.members[focus];
   const funds=()=>({members,aid:aidFor(year),reserved:annualReserved(year),extra:buffer(year)});
-  const room=()=>Math.min(budgetFor(year).remaining,world.recruitAI.teams[focus].remaining26);
+  const room=()=>Math.min(budgetFor(year).remaining,world.recruitAI.teams[focus].remaining26)-Dynasty.visitReserve(world.recruitAI.teams[focus],date);
   if(renew){
    const candidates=Dynasty.retentionCandidates(focus,date,members)
     .filter(candidate=>candidate.contribution>=7&&candidate.base<candidate.fullCost)
@@ -498,7 +500,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
  }
  self.PlaytestFocus=focus;
  self.PlaytestTrace=event=>{if(event.kind==='visit-audit'||event.kind==='recruit-week'||(event.team===focus&&['flip-offer','flip'].includes(event.kind)))diagnostics.push(event);else if(!['commit-affinity','flip-offer','flip'].includes(event.kind))output.push(event)};
- const recruits=new Set();
+ const reportedCredit=new Set(),recruits=new Set();
  let count=0,sent=0,debugSent=0,watchSent=0;
  function flush(date,type='events'){
   if(!takeover)postMessage({type,date,count,events:output.slice(sent),diagnostics:diagnostics.slice(debugSent),watch:frames.slice(watchSent)});
@@ -530,6 +532,21 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
    const emphasis=current.schools[id]?.trainingPlan;
    const allocation=emphasis?[0,['prep','mix','adaptive'].includes(emphasis)?8:0,['study','mix','adaptive'].includes(emphasis)?8:0]:id===focus?experiments[experiment]:experiments.base;
    extraWork(id,before,allocation,researchTotals);
+   if(aiTeam&&before.slice(5)>='06-15'&&before.slice(5)<='11-24'){
+    const summer=before.slice(5)<'08-25';
+    const interested=Object.values(aiTeam.calls||{}).filter(n=>n>=2).length;
+    const target=summer?0:Math.min(Dynasty.visitReserve(aiTeam,before),1500*Math.max(0,interested-aiTeam.visits.length));
+    if(aiTeam.remaining26<target){
+     select(id);
+     try{
+      for(const amount of [...new Set([target,Math.min(target,1500),0])]){
+       let funded=false;
+       for(const h of [2,4,8])if(Dynasty.financeExpense(id,before,h,amount,null,amount?'visits':'other')){funded=true;break}
+       if(funded)break;
+      }
+     }finally{select('demo')}
+    }
+   }
   }
   const step=Dynasty.advance();
   for(const row of step.workload||[]){
@@ -653,7 +670,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
    }else trainingBlocks.set(team,block);
   }
   for(const years of Object.values(world.credit||{}))for(const book of Object.values(years)){
-   for(const entry of book.log)if(entry.date>before&&entry.date<=date)output.push({...entry,kind:'credit'});
+   for(const entry of book.log)if(entry.date>=before&&entry.date<=date&&!reportedCredit.has(entry)){reportedCredit.add(entry);output.push({...entry,kind:'credit'})}
   }
   watch(world);
   diagnostics.push(...step.workload);

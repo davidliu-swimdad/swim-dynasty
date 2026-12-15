@@ -75,7 +75,7 @@ async function loadBundle(){
    runButton.textContent=tr('继续观战','Continue as spectator');
   }
  }catch(error){
-  status.textContent=tr('离线包载入失败。','Could not load the offline bundle.')+' '+error.message;
+  status.textContent=tr('16 校包未载入，联网后刷新重试。仍可用演示队。','16-school pack unavailable. Reconnect and reload to retry. Demo team still available.')+' '+error.message;
  }
 }
 loadBundle();
@@ -327,7 +327,7 @@ function eventRow(event,focus){
  }
  case 'credit':{
   summary=({draw:tr('校方短期借款','Bridge loan'),repay:tr('释放资金还款','Automatic repayment'),carry:tr('下季预算偿还','Next-season repayment')})[event.type]+' · '+dollars(event.principal);
-  details=text('p',[event.name||event.reason,event.hours?tr('主教练工时 ','Head coach hours ')+event.hours:null,
+  details=text('p',[event.name||({visits:tr("访校","Visits"),other:tr("预算缺口","Budget gap")})[event.reason]||event.reason,event.hours?tr('主教练工时 ','Head coach hours ')+event.hours:null,
    event.hours?tr('信用 ','Trust ')+event.score+tr(' · 授信上限 ',' · Limit ')+dollars(event.limit):null,
    tr('未偿余额 ','Outstanding ')+dollars(event.balance)].filter(Boolean).join(' · '));
   break;

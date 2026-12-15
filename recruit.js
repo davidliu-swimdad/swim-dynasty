@@ -47,7 +47,47 @@ function expireOffers(){
  }
  if(changed)save();
 }
+function renderCredit(){
+ const box=el('bridge'),team=state.school,date=state.date,y=CoachFinance.period(date);
+ const active=Dynasty.state().activeSchool||'demo';
+ box.hidden=team!==active;
+ if(box.hidden)return;
+ const book=Dynasty.state().credit?.[team]?.[y];
+ box.innerHTML='<summary>'+T('校方短期授信 · 待还 ','Department credit · Outstanding ')+money(book?.debt||0)+'</summary>';
+ const category=document.createElement('select'),amount=document.createElement('input'),result=document.createElement('p'),button=document.createElement('button');
+ for(const [id,zh,en] of [['visits','访校','Visits'],['retention','留队','Retention'],['payroll','工资','Payroll'],['equipment','设备','Equipment'],['travel','差旅','Travel'],['aid','奖学金','Aid'],['support','队员支持','Athlete support'],['other','其他','Other']])category.add(new Option(T(zh,en),id));
+ category.setAttribute('aria-label',T('用途','Purpose'));
+ amount.type='number';amount.min=0;amount.value=0;
+ const label=document.createElement('label');
+ label.append(T('本季待支付金额（填 0 可补赤字）','Current expense (0 to cover deficit)'),amount);
+ button.textContent=T('申请借款','Request loan');
+ box.append(category,label,result,button);
+ const balances=()=>[budgetFor(y).remaining,budgetFor(y+1).remaining];
+ const quote=()=>[2,4,8].map(h=>Dynasty.expenseQuote(Dynasty.state(),team,date,h,amount.valueAsNumber,balances(),category.value)).find(Boolean);
+ function preview(){
+  const q=quote();
+  button.disabled=!q;button.dataset.principal=String(q?.principal);
+  result.textContent=T('本季可用 ','Available ')+money(balances()[0])+' · '+(q?
+   T('借款及下季预留 ','Loan and next-year hold ')+money(q.principal)+' · '+q.hours+T(' 主教练小时。借款到账后另行支付。',' head hours. Pay the expense separately.'):
+   T('无缺口或超过信用及下季预算。','No shortfall or insufficient credit or future funds.'));
+ }
+ amount.oninput=category.onchange=preview;preview();
+ button.onclick=()=>{
+  if(!currentTab())return;
+  const q=quote();
+  if(String(q?.principal)!==button.dataset.principal){preview();return}
+  if(!q||!confirm(T('确认申请？','Apply?')+' '+result.textContent))return;
+  if(!currentTab()||quote()?.principal!==q.principal||!Dynasty.financeExpense(team,date,q.hours,q.target,balances(),q.reason))return fail('请核对预算和主教练工时','Check funds and head coach hours');
+  render();box.open=true;box.querySelector('summary').focus();
+ };
+}
+function loanTerms(q){
+ return [T('本季现金 ','Cash now ')+money(q.cash),T('借款 ','Loan ')+money(q.principal),
+  T('下季预算减少（含续奖） ','Next-year reduction incl. continuing aid ')+money(q.next),
+  T('主教练工时 ','Head coach hours ')+q.hours].join(' · ');
+}
 function renderCoachHours(){
+ renderCredit();
  const cards=CoachEnergy.hours(state.date).map(c=>'<div>'+esc((c.role==='head'?T('主教练','Head coach'):T('助教','Assistant coach'))+(c.name?' · '+c.name:''))+'<strong>'+c.remaining+' / '+c.capacity+' '+T('小时可用','hours available')+'</strong>'+T('已安排访校接待：','Visit hosting booked: ')+c.hosting+' '+T('小时','hours')+'</div>');
  el('coach-hours-title').textContent=T('本周各教练工时','This week’s hours by coach');
  el('coach-hours').innerHTML=cards.join('');
@@ -446,6 +486,9 @@ function renderTransfers(world,year,team){
    deadline.textContent=' · '+T('去向将在本周报价机会结束后结算','Decision follows this week’s offer opportunity');
    row.append(deadline);
   }
+  row.id='portal-'+key;row.tabIndex=-1;
+  const terms=p.offers[team]?.creditTerms;
+  if(terms)row.append(document.createTextNode(' · '+T('已借款升级全奖 · ','Full aid financed · ')+loanTerms(terms)));
   if(!p.closed&&!p.to&&p.from!==team&&p.offers?.[team]?.amount<p.offers?.[team]?.fullCost){
    const balances=Array.from({length:Math.max(2,p.entryYear+(p.fifthYear?5:4)-year)},(_,i)=>budgetFor(year+i).remaining);
    for(const extra of [0,1500]){
@@ -457,9 +500,11 @@ function renderTransfers(world,year,team){
      b.title=T('主教练信用 ','Coach trust ')+q.score+T(' · 授信上限 ',' · Limit ')+money(q.limit);
      b.onclick=()=>{
       if(!currentTab())return;
+      if(!confirm(p.name+' · '+loanTerms(q))||!currentTab())return;
       const fresh=balances.map((_,i)=>budgetFor(year+i).remaining);
-      if(!Dynasty.financeTransfer(team,key,state.date,hours,extra,fresh))return fail('请核对预算和主教练工时','Check funds and head coach hours');
-      render();
+      const updated=Dynasty.creditQuote(Dynasty.state(),team,key,state.date,hours,extra,fresh);
+      if(!updated||updated.principal!==q.principal||updated.delta!==q.delta||updated.next!==q.next||!Dynasty.financeTransfer(team,key,state.date,hours,extra,fresh))return fail('请核对预算和主教练工时','Check funds and head coach hours');
+      render();document.getElementById(row.id)?.focus();
      };
      row.append(b);break;
     }
