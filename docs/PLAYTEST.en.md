@@ -148,7 +148,7 @@ Autoplay diagnostics record all schools by settled week and coach in `workload`.
 
 ### Training preparation
 
-Autoplay schedules two preparation hours per training week, or ten with extra preparation. The multiplier 1 + 0.38 × h / (6 + h) boosts gains or reduces losses and planning also slows fatigue. In-season development uses 58% of summer pace. Research accelerates teaching and specialty practice. Rest weeks pause training and research.
+Autoplay schedules two preparation hours per training week, or ten with extra preparation. The multiplier 1 + 0.38 × h / (6 + h) boosts gains or reduces losses. Planning directly reduces fatigue buildup, but spending more than two hours also raises training load. Extra preparation can therefore raise overall fatigue or strain compared with standard preparation. In-season development uses 58% of summer pace. Research accelerates teaching and specialty practice. Rest weeks pause training and research.
 
 New swimmers may regress during their first ten training weeks. Steady progress, plateaus and breakthroughs vary by swimmer. On the staff page, schedule preparation or one two-hour individual session per swimmer per week. Automatic individual instruction targets up to four swimmers, prioritizing plateaus and adjustment while accounting for recent sessions. Coaching during a plateau gives a 35% chance of a breakthrough for the next four training weeks. These are game assumptions.
 
