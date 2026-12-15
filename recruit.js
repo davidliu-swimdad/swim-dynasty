@@ -367,7 +367,7 @@ function renderTransfers(world,year,team){
  if(!entries.length)return;
  const section=document.createElement('section');
  section.innerHTML='<h3>'+T('转学名单','Transfer portal')+'</h3>';
- section.append(document.createTextNode(T('8 月 16 日统一决定，9 月 1 日入队。','Decisions on August 16. Arrivals on September 1.')));
+ section.append(document.createTextNode(T('游戏赛历（不是 NCAA 规定）：8 月 16 日结算去向，9 月 1 日入队。','Game calendar (not NCAA rules): decisions settle August 16; swimmers arrive September 1.')));
  const plans=Dynasty.transferReplacements(world,team,state.date);
  if(plans.length&&world.activeSchool===team){
   const panel=document.createElement('details');
