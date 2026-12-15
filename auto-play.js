@@ -50,7 +50,15 @@ function selectDefaults(){
 }
 
 let bundle;
-const controls=[runButton,schoolPicker,...Object.values(pickers),el('trainingPlan'),el('delegation')].filter(Boolean);
+const trainingSettings=[el('trainingPlan'),el('delegation')].filter(Boolean);
+const controls=[runButton,schoolPicker,...Object.values(pickers),...trainingSettings];
+function setRunControls(running,spectating){
+ for(const control of controls)control.disabled=running;
+ for(const control of trainingSettings){
+  control.disabled=running||spectating;
+  control.parentElement.style.display=spectating?'none':'';
+ }
+}
 async function loadBundle(){
  status.textContent=tr('正在载入 16 校离线包…','Loading the 16-school offline bundle…');
  try{
@@ -58,12 +66,12 @@ async function loadBundle(){
   schoolPicker.replaceChildren(...bundle.recruiting.schools.map(s=>new Option(s.name,s.id)));
   watchPicker.replaceChildren(...bundle.recruiting.schools.map(s=>new Option(s.name,s.id)));
   selectDefaults();
-  for(const control of controls)control.disabled=false;
   status.textContent='';
   const career=readCareer();
+  setRunControls(false,!!career);
   if(career){
    schoolPicker.value=career.team;
-   el('career-status').textContent=careerText(career.departure);
+   el('career-status').textContent=careerText(career.departure)+' · '+tr('观战沿用原进度的训练投入和教练分工。','Spectating keeps the saved training resources and coach assignments.');
    runButton.textContent=tr('继续观战','Continue as spectator');
   }
  }catch(error){
@@ -569,15 +577,15 @@ runButton.onclick=async()=>{
  const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
  const career=readCareer();
  const focus=career?.team??schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
- const trainingPlan=el('trainingPlan')?.value||'',delegation=el('delegation')?.value||'';
- report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,delegation,status:'running',weeks:0,events:[],recruiting:[],workload:[]};
+ const trainingPlan=career?null:el('trainingPlan')?.value||'',delegation=career?null:el('delegation')?.value||'';
+ report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,delegation,trainingSettingsSource:career?'saved-career':'selected',status:'running',weeks:0,events:[],recruiting:[],workload:[]};
  copyButton.disabled=false;
  copyStatus.hidden=true;
  copyStatus.replaceChildren();
- for(const control of controls)control.disabled=true;
+ setRunControls(true,!!career);
  let origin;
  try{if(career)origin=await SaveManager.capture()}
- catch(error){status.textContent=error.message;for(const control of controls)control.disabled=false;return}
+ catch(error){status.textContent=error.message;setRunControls(false,!!career);return}
  let profileTemplates;if(!origin)try{profileTemplates=JSON.parse(localStorage.getItem('sd.profile.defaults.v1'))||undefined}catch{}
  runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan,delegation};
  watchPicker.value=schoolPicker.value;
@@ -589,7 +597,7 @@ runButton.onclick=async()=>{
  const worker=new Worker('auto-play-worker.js');
  function unlock(){
   worker.terminate();
-  for(const control of controls)control.disabled=false;
+  setRunControls(false,!!career);
  }
  worker.onmessage=({data})=>{
   if(data.type==='progress'||data.type==='events'){
