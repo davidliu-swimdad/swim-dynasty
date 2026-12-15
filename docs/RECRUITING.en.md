@@ -2,7 +2,7 @@
 
 Visit details show prior call counts, affinity for the school at the visit, and the coach's qualitative inference from observed topic responses. Unexplored topics are not treated as known hidden preferences. Rule-controlled coaches rotate conversation topics and record the reactions.
 
-The home page's Profile editor changes the current save's swimmer and recruit preference weights, training-versus-lineup balance, base training abilities and skills, plus coaches' training, recruiting, management and research skills. Preference weights sum to 100. Swimmer base changes apply when the training page is next opened; recruit skills apply on enrollment. These edits are game settings, not claims about real people.
+Use the [profile editor](#profile-editor) to customize simulated people.
 
 When comparing recruiting offers, playing opportunity uses projected team depth at entry, prioritizing events where the prospect is most competitive against the available marks from the 16 modeled schools and weighting those events by competitiveness. This is not a complete NCAA ranking.
 
@@ -248,3 +248,13 @@ Low top-ten visit counts were an earlier observation. Five schools is a game lim
 
 Talks, individual support, team events and kept or broken promises update loyalty and home-school affinity independently. Missing affinity starts at 50. The portal shows only affinity for your own school.
 The automated coach now cultivates portal targets who fill important gaps and have a realistic chance of competing. Each private contact costs two hours and raises affinity for the contacting school; other schools do not see it. Before fall recruiting, the coach plans two group weekends and keeps a small reserve for targeted visits. When the reserve is needed, new broad visits give way to follow-up with athletes who already visited and still have a viable offer path.
+
+## Profile editor
+
+Go to Manual coaching → Profile editor. Select a school, category and person. Values are game settings. Historical marks, contracts and medical records remain intact.
+
+- **Save to current game** updates this save. Active swimmers also have loyalty, morale, confidence, fatigue, form, readiness, cumulative injury risk and individual coach bonds. Editing risk does not cure an injury.
+- **Set new-game defaults only** stores this person's long-term settings and initial affinity for the selected school. New manual and autoplay games on the same browser and site use them. Coaches match by school and opening role. Status, coach bonds, history and contracts stay with the save. Exported saves do not carry the separate browser preset. Removing a default leaves existing games intact.
+- Swimmers and recruits share academic, swimming, scholarship and location weights totaling 100. Swimming splits between development and lineup opportunities. Location can favor home, another state in the region, distance or no preference. Unknown states score neutrally. Recruits carry base abilities, skills, potential, adaptability, recovery and eight skill learning factors into enrollment.
+- Speed, endurance and technique range from 0 to 100. Autoplay race timing treats 50 as neutral. The weights are 55/15/30 percent through 100 yards, 15/55/30 from 500 yards and 35/35/30 in between. Each weighted point above 50 cuts time by 0.02%, with a maximum change of ±1%. The calculation runs once per performance and preserves source PBs. Manual training picks up edited base values on reload.
+- Coach abilities cover training, recruiting, management, research, communication, negotiation and recovery. Injury prevention, head coaching style and eight research levels are separate. An assistant's head coaching style applies when serving as head coach.

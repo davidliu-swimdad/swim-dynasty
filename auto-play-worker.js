@@ -181,7 +181,7 @@ function swimmerTimes(athlete,date){
    times[m.event]=Math.min(times[m.event]??Infinity,m.seconds);
  }
  const factor=Math.max(.97,1-(athlete.history||[]).filter(week=>week.date<date).reduce((total,week)=>total+week.delta,0));
- return Object.fromEntries(Object.entries(times).map(([event,time])=>[event,time*factor*DynastySkills.readiness(athlete,true)]));
+ return Object.fromEntries(Object.entries(times).map(([event,time])=>[event,time*factor*Dynasty.baseFactor(athlete,event)*DynastySkills.readiness(athlete,true)]));
 }
 function meet(world,date,focus,kind,group){
  const teams=data.schools.filter(item=>kind==='ncaa'||group?.has(item.id)).map(item=>({
