@@ -258,8 +258,13 @@ function tryDecision(x,ai,id,date,playerState){
   if(acceptedFutureVisit)return wait('accepted-future-visit');
  }
  const waitRoll=reason=>ai.groupCalendarPlanned?outsideRoll(ai.outsideSeed,id+'|wait|'+reason,date):next(ai);
- const currentBest=Math.min(...offers.map(o=>o.cost-o.amount),playerOffer?(player.cost||0)*(1-player.percent/100):Infinity);
- const bestRank=Math.min(...Object.values(ai.teams).filter(t=>t.offers.some(o=>offers.includes(o))||(playerOffer&&t.id===ai.player)).map(t=>schoolRank[t.name]||30));
+ const playerNet=playerOffer?(player.cost||0)*(1-player.percent/100):Infinity;
+ const currentBest=Math.min(playerNet,...offers.map(o=>o.cost-o.amount));
+ // Compare against the best rank at the cheapest price, not a costlier offer.
+ const bestRank=Math.min(...Object.values(ai.teams).filter(t=>
+  (playerOffer&&t.id===ai.player&&playerNet===currentBest)||
+  t.offers.some(o=>o.cost-o.amount===currentBest&&offers.includes(o))
+ ).map(t=>schoolRank[t.name]||30));
  const pendingVisits=Object.values(ai.teams).filter(t=>t.id!==ai.player&&t.remaining26>=VISIT_COST&&t.capacity>=29&&(t.calls[id]||0)>=2&&!visits.some(v=>v.school===t.id)&&fit(t,prospect)>0).filter(t=>{
   if(!ai.groupCalendarPlanned)return true;
   const {pct,cost,viable}=offerTerms(ai,t,prospect,1);
