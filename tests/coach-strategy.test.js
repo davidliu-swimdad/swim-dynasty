@@ -22,3 +22,15 @@ assert.equal(office.get('stanford',2026),null);
 const accepted=office.propose('stanford','2026-06-15',draft);
 assert.equal(accepted.status,'signed');
 assert.equal(office.get('stanford',2026).coachStrategy.management,'retain');
+
+
+ // Explicit autoplay recruitment survives the player coach's inherited style.
+ for(const choice of ['focus','broad','adaptive','baseline']){
+  for(const style of ['title','growth','cautious','flex'])
+   assert.equal(strategy.effectiveRecruitment({recruit:choice},style,true),choice);
+ }
+ // Opponents and spectator-controlled teams keep their head-coach defaults.
+ assert.equal(strategy.effectiveRecruitment({recruit:'focus'},'growth',false),'broad');
+ assert.equal(strategy.effectiveRecruitment({recruit:'broad'},'title',false),'focus');
+ assert.equal(strategy.effectiveRecruitment({recruit:'adaptive'},'cautious',false),'baseline');
+ assert.equal(strategy.effectiveRecruitment({recruit:'broad'},'flex',false),'broad');
