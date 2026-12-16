@@ -30,7 +30,7 @@ If a custom start date leaves a school without opening swim times, the pack card
 
 **Play the 2029 NCAA championship in your save:** After importing school packs, open **Meets** in the week of March 12, 2029 to set the lineup. Settle the saved meet from March 19. See the [championship guide](docs/RECRUITING.en.md#2029-ncaa-championship-in-the-season-save).
 
-**School and Coaching Staff:** Use **School** to negotiate your annual agreement or review the previous season. Open **Coaching Staff** to hire, dismiss or assign fictional assistants. See the [school and staff guide](docs/RECRUITING.en.md#school-negotiations-and-annual-review).
+**School and Coaching Staff:** Use **School** to negotiate your annual agreement or review the previous season. Fill in every visible proposal field; type 0 explicitly for a zero target. Open **Coaching Staff** to hire, dismiss or assign fictional assistants. See the [school and staff guide](docs/RECRUITING.en.md#school-negotiations-and-annual-review).
 
 Versioned offline packs can be attached to [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases). The data collection pipeline runs separately. This repository includes the game, its localization, design, and fictional demo.
 
