@@ -91,7 +91,7 @@ Staffing and recruiting use the same four-year scholarship reservations, includi
 
 Uncontested concessions now have a ceiling equivalent to $50,000 in team budget or $10,000 in head-coach salary. The school credits at most one extra recruit, ten percentage points of roster continuity, and two places beyond an assessed ranking. Recruiting goals for a class outside the simulation carry no bargaining value. These are gameplay settings.
 
-The school compares associate coaches for the acting role using the team's goals and checks that they will still be available on the appointment date. Failed renewal talks incur no severance. A coach's market credit follows them across appointments, and cancelling a scheduled hire restores the preceding contract.
+The school compares associate coaches for the acting role using the team's goals and checks that they will still be available on the appointment date. If a performance-related search crosses June 15, the original player still moves to spectating when the successor takes office. Failed renewal talks incur no severance. A coach's market credit follows them across appointments, and cancelling a scheduled hire restores the preceding contract.
 
 In the 16-school opening roster audit, two to six swimming assistants cost $165,000–$470,000 per year, or 8.25%–23.5% of the $2 million opening budget. Initial assistant contributions raise the training multiplier by 1.58%–2.52%. Staff count therefore has a larger immediate effect on payroll and available hours than on training quality.
 
