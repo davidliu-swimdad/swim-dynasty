@@ -528,7 +528,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
    if(id!==focus&&count%4===0)scheduleWork(id,before,current.autoCoachStrategies[id],count);
    const style=Dynasty.coachingStyle(id,before,current.schools[id]);
    const aiTeam=current.recruitAI?.teams[id];
-   if(aiTeam)aiTeam.strategy=({title:'focus',growth:'broad',cautious:'baseline'})[style]||current.autoCoachStrategies[id]?.recruit||'adaptive';
+   if(aiTeam)aiTeam.strategy=CoachStrategy.effectiveRecruitment(current.autoCoachStrategies[id],style,id===focus&&!SchoolOffice.departure(id,before));
    const emphasis=current.schools[id]?.trainingPlan;
    const allocation=emphasis?[0,['prep','mix','adaptive'].includes(emphasis)?8:0,['study','mix','adaptive'].includes(emphasis)?8:0]:id===focus?experiments[experiment]:experiments.base;
    extraWork(id,before,allocation,researchTotals);

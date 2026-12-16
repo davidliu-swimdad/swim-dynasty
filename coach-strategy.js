@@ -27,6 +27,10 @@
   else if(contract.rank<=3)next.recruit='focus';
   return next;
  }
+ function effectiveRecruitment(plan,style,playerLed){
+  const preference=plan?.recruit||'adaptive';
+  return playerLed?preference:(({title:'focus',growth:'broad',cautious:'baseline'})[style]||preference);
+ }
  function staffPlan(strategy,assistants){
   const available=assistants.filter(coach=>!coach.end);
   if(strategy.management==='economize')return available.map(coach=>[coach.id,'balanced']);
@@ -34,6 +38,6 @@
   const lead=[...available].sort((a,b)=>b.ability[metric]-a.ability[metric]||a.id.localeCompare(b.id))[0];
   return available.map(coach=>[coach.id,coach.id===lead?.id?metric:'balanced']);
  }
- root.CoachStrategy={opening,opponent,recommend,staffPlan};
+ root.CoachStrategy={opening,opponent,recommend,effectiveRecruitment,staffPlan};
  if(typeof module!=='undefined')module.exports=root.CoachStrategy;
 })(typeof window==='undefined'?globalThis:window);
