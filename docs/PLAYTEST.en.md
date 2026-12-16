@@ -87,6 +87,8 @@ Fixes address browser quota exhaustion, repeated decompression freezing the fina
 
 The annual review and budget use saved championship standings, including after an autoplay takeover. A practice projection does not stand in for a settled championship. In Athletics Department, proposal validation and counteroffers appear next to the negotiation buttons. An invalid proposal keeps your entries and uses no coach hours. A valid counteroffer keeps keyboard focus on Submit proposal so you can revise your terms or accept the school’s offer.
 
+Select **Meet with school** to discuss a concern once that week. It costs two head-coach hours; the concern stays open until the evidence improves. With the keyboard, focus moves to the confirmation message after the meeting is recorded.
+
 Staffing and recruiting use the same four-year scholarship reservations, including signed AI commitments, overlapping classes, and class-specific buffers. A pay increase or new hire starts the following Monday. The first season uses prorated payroll and future seasons reserve the full annual increase. Assistant dismissal asks for confirmation and takes effect the following Monday. Cancelling leaves the staff and payroll unchanged.
 
 Uncontested concessions now have a ceiling equivalent to $50,000 in team budget or $10,000 in head-coach salary. The school credits at most one extra recruit, ten percentage points of roster continuity, and two places beyond an assessed ranking. Recruiting goals for a class outside the simulation carry no bargaining value. These are gameplay settings.
