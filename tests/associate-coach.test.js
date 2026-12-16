@@ -24,3 +24,20 @@ const lone=[{name:'Head',position:'Head Coach'},{name:'Assistant',position:'Assi
 // Search and interim identity remain continuous when a season boundary occurs mid-search.
 e.selectTeam('carry',staff);const interim=a.active('carry','2026-06-15').find(c=>c.title==='associate');o.initialize('carry','2027-06-01',{loss:2});for(let i=0;i<3;i++)o.propose('carry','2027-06-01',{salary:500000,budget:3000000,rank:40,commitments:0,continuity:0});o.compromise('carry','2027-06-01');o.onWeek('carry','2027-06-21',{commitments:{},schoolTrust:[]});assert.equal(o.headAt('carry','2027-06-21').sourceId,interim.id);assert.equal(o.get('carry',2027).replacementSearch,true);assert.equal(o.resolveSearch('carry','2027-06-29').id,'external:carry:2027-06-29');assert.equal(o.headAt('carry','2027-07-05').id,'external:carry:2027-06-29');
 console.log('PASS shortfall reductions, pending interim protection, no-associate fallback and cross-season search');
+
+// A performance search can begin under the old annual agreement but conclude
+// under the new one. The player must still lose control on the effective date.
+const crossing='performance-carry',weak={projection:{rank:40},trust:{score:50,coachScore:50}};
+e.selectTeam(crossing,staff);
+o.initialize(crossing,'2027-05-03',null);o.accept(crossing,'2027-05-03');
+o.observe(crossing,'2027-05-03',weak);
+o.meeting(crossing,'2027-05-03','rank','plan');
+o.observe(crossing,'2027-05-31',weak);
+assert.equal(o.get(crossing,2026).searchIncumbent,'player');
+o.onWeek(crossing,'2027-06-21',{commitments:{},schoolTrust:[]});
+assert.equal(o.get(crossing,2027).carriedSearchFrom,2026);
+const crossed=o.resolveSearch(crossing,'2027-06-28');
+assert.equal(crossed.start,'2027-07-05');
+assert.equal(o.departure(crossing,'2027-07-04'),null);
+assert.equal(o.departure(crossing,'2027-07-05')?.reason,'performance');
+assert.equal(o.headAt(crossing,'2027-07-05').id,crossed.id);
