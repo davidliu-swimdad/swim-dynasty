@@ -85,7 +85,7 @@ Fixes address browser quota exhaustion, repeated decompression freezing the fina
 
 ## Coaching staff, negotiations, and hiring regression tests
 
-In Athletics Department, proposal validation and counteroffers appear next to the negotiation buttons. An invalid proposal keeps your entries and uses no coach hours. A valid counteroffer keeps keyboard focus on Submit proposal so you can revise your terms or accept the school’s offer.
+The annual review and budget use saved championship standings, including after an autoplay takeover. A practice projection does not stand in for a settled championship. In Athletics Department, proposal validation and counteroffers appear next to the negotiation buttons. An invalid proposal keeps your entries and uses no coach hours. A valid counteroffer keeps keyboard focus on Submit proposal so you can revise your terms or accept the school’s offer.
 
 Staffing and recruiting use the same four-year scholarship reservations, including signed AI commitments, overlapping classes, and class-specific buffers. A pay increase or new hire starts the following Monday. The first season uses prorated payroll and future seasons reserve the full annual increase. Assistant dismissal asks for confirmation and takes effect the following Monday. Cancelling leaves the staff and payroll unchanged.
 
