@@ -156,6 +156,19 @@ window.Dynasty=(()=>{
   const roll=hash(a.id+'phase'+Math.floor(cycle/32))%100;
   return slot<8&&roll<65?'plateau':slot>=8&&slot<13&&roll<50?'break':'normal';
  }
+ function chooseTrainingLoad(team,date,choice){
+  const x=load(),club=x.schools[team];
+  if(!club||date!==x.date||(x.activeSchool||'demo')!==team||!['standard','increased'].includes(choice))return false;
+  if((club.trainingLoad??'standard')===choice)return true;
+  club.trainingLoad=choice;
+  for(const a of Object.values(club.athletes||{})){
+   // A new default starts a fresh review block only for swimmers following it.
+   if(a.trainingChoice||club.trainingPlan==='adaptive'&&a.observations?.recommendation)continue;
+   delete a.planCycle;
+  }
+  save(x);
+  return true;
+ }
  function chooseTraining(team,date,id,choice){
   const x=load(),a=x.schools[team]?.athletes?.[id];
   if(!a||date!==x.date||(x.activeSchool||'demo')!==team||!['','recover','standard','technique','push'].includes(choice))return false;
@@ -359,10 +372,14 @@ window.Dynasty=(()=>{
   const trait=k=>developmentTrait(a,k);
   const potential=trait('potential'),fit=trait('adaptation'),recovery=trait('recovery');
   const o=a.observations??={weeks:0,tests:0,strain:0,progress:0};
-  const plan=(a.session?.date===date&&a.session.kind!=='analysis'?'recover':null)||a.trainingChoice||(adaptive?o.recommendation:null)||'standard';
+  // Preparation changes coaching quality. The team default uses the existing
+  // swimmer plan, so a manual or reviewed choice never stacks with team load.
+  const teamPlan=context?.x.schools[context.id]?.trainingLoad==='increased'?'push':'standard';
+  const plan=(a.session?.date===date&&a.session.kind!=='analysis'?'recover':null)||
+   a.trainingChoice||(adaptive?o.recommendation:null)||teamPlan;
   const cycle=a.planCycle??={plan,weeks:0,sum:0};
   const easy=plan==='recover',technical=plan==='technique',push=plan==='push';
-  const load=1+(prepared>2?.19:0)+(tutor?.10:0)+(push?.13:easy?-.42:technical?-.24:0);
+  const load=1+(tutor?.10:0)+(push?.13:easy?-.42:technical?-.24:0);
   const overload=Math.max(0,load-.57-.54*fit-.44*recovery);
   const response=.000065+.00023*potential;
   const pace=phase==='adapt'?((hash(a.id+'adapt')%140)-80)/100:phase==='plateau'?.12:phase==='break'?2.15:1;
@@ -1883,5 +1900,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPreferences,tutorEffect,defaultsKey,defaults,editAttributes,developmentTrait,baseFactor,creditLimit,phaseFor,coachingStyle,staffCare,recoveryProfile,planTraining,developmentPlan,chooseTraining,coachRatings,creditQuote,financeTransfer,visitReserve,expenseQuote,financeExpense,strokePar,concernWeight,specialtyFit,counsel,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {swimmerPreferences,tutorEffect,defaultsKey,defaults,editAttributes,developmentTrait,baseFactor,creditLimit,phaseFor,coachingStyle,staffCare,recoveryProfile,planTraining,developmentPlan,chooseTraining,chooseTrainingLoad,coachRatings,creditQuote,financeTransfer,visitReserve,expenseQuote,financeExpense,strokePar,concernWeight,specialtyFit,counsel,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();

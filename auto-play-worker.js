@@ -430,7 +430,7 @@ function manageRoster(focus,date,strategy,output){
   if(concerns.length>=4&&!records?.teamEvents?.[2])act('team',null,'several swimmers with low loyalty');
  }finally{select('demo')}
 }
-function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileTemplates,trainingPlan,delegation,credit=true,experiment='base'}={}){
+function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileTemplates,trainingPlan,trainingLoad,delegation,credit=true,experiment='base'}={}){
  const opening=start(dataBundle,focus,strategy,seed,origin,profileTemplates);
  const initial=Dynasty.state().date;
  let active={...strategy};
@@ -509,6 +509,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
   debugSent=diagnostics.length;
  }
  if(!origin&&['head','assistant','review'].includes(delegation))Dynasty.state().schools[focus].delegation=delegation;
+ if(!origin&&trainingLoad==='increased')Dynasty.state().schools[focus].trainingLoad=trainingLoad;
  if(!origin&&['prep','study','solo','mix','adaptive'].includes(trainingPlan)){
   const club=Dynasty.state().schools[focus];
   club.trainingPlan=trainingPlan;
@@ -652,9 +653,12 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
    if(!world.recruitAI.teams[team])continue;
    const plan=world.autoCoachStrategies[team];
    const groups=new Map();
+   let increased=0,trained=0;
    for(const athlete of Object.values(club.athletes||{})){
     const week=athlete.history?.at(-1);
-    if(week?.date!==before||week.rest)continue;
+    if(week?.date!==before||week.rest||week.medical)continue;
+    trained++;
+    if(week.plan==='push')increased++;
     const focus=week.skillPractice?athlete.skillFocus:'general';
     if(!groups.has(focus))groups.set(focus,[]);
     groups.get(focus).push(athlete.name);
@@ -662,7 +666,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
    const block=trainingBlocks.get(team)??[];
    const coaches=step.workload.find(w=>w.team===team)?.coaches||[];
    const spent=kind=>coaches.reduce((sum,c)=>sum+(c.otherActions[kind]||0),0);
-   block.push({date:before,rest:step.rest,conversations:club.counseling?.date===before?club.counseling.conversations:[],tutored:club.tutors?.date===before?club.tutors.ids.map(key=>club.athletes[key]?.name):[],prep:spent('preparation'),study:spent('research'),strategy:plan.training,groups:[...groups]});
+   block.push({date:before,rest:step.rest,trainingLoad:club.trainingLoad||'standard',increased,trained,conversations:club.counseling?.date===before?club.counseling.conversations:[],tutored:club.tutors?.date===before?club.tutors.ids.map(key=>club.athletes[key]?.name):[],prep:spent('preparation'),study:spent('research'),strategy:plan.training,groups:[...groups]});
    const nextSummer=date.slice(5)>='06-15'&&date.slice(5)<'09-14';
    if(summer!==nextSummer||(!summer&&block.length>=4)||date===end){
     output.push({kind:'training',team,date:before,summer,weeks:block});
@@ -700,7 +704,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
  flush(world.date);
  return {seed,focus,date:world.date,count};
 }
-self.onmessage=({data:{bundle,focus,strategy,seed,origin,targetWeek,takeover,profileTemplates,trainingPlan,delegation,credit,experiment}})=>{
- try{postMessage({type:takeover?'fork':'result',result:run(bundle,focus,strategy,seed,{origin,targetWeek,takeover,profileTemplates,trainingPlan,delegation,credit,experiment})})}
+self.onmessage=({data:{bundle,focus,strategy,seed,origin,targetWeek,takeover,profileTemplates,trainingPlan,trainingLoad,delegation,credit,experiment}})=>{
+ try{postMessage({type:takeover?'fork':'result',result:run(bundle,focus,strategy,seed,{origin,targetWeek,takeover,profileTemplates,trainingPlan,trainingLoad,delegation,credit,experiment})})}
  catch(error){postMessage({type:'error',message:error.message})}
 };

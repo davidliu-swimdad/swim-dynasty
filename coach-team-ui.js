@@ -64,11 +64,29 @@
   const training=document.createElement('section'),club=w.schools[team];
   const phases={adapt:T('适应期','Adjustment'),plateau:T('平台期','Plateau'),break:T('突破期','Breakthrough'),normal:T('稳定期','Steady')};
   training.innerHTML='<h3>'+T('本周训练','This week')+'</h3><button type="button">'+T('备课 +2 小时','Prepare +2 hours')+'</button> '+(club.preparation?.date===date?club.preparation.hours:0)+'/10 h <select aria-label="'+T('个别指导','Individual coaching')+'">'+athletes.filter(a=>Dynasty.eligible(a,date,null)).map(a=>option(a.id,a.name+' · '+phases[Dynasty.phaseFor(a)]+(club.tutors?.date===date&&club.tutors.ids.includes(a.id)?' ✓':''))).join('')+'</select><button type="button">'+T('个别指导 2 小时','Coach individually for 2 hours')+'</button>';
+  const tutorChoice=training.querySelector('select');
   training.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
-   const id=training.querySelector('select').value;
+   const id=tutorChoice.value;
    if((i&&!id)||!Dynasty.planTraining(team,date,i?id:null))notice().textContent=T('请检查休息周、剩余工时或重复安排。','Check rest weeks, available time or duplicate assignments.');
    else drawSkills(new FormData(editor));
   });
+  const loadField=document.createElement('label'),load=document.createElement('select');
+  load.id='trainingLoad';
+  load.add(new Option(T('常规','Standard'),'standard'));
+  load.add(new Option(T('加量','Increased'),'increased'));
+  load.value=club.trainingLoad||'standard';
+  loadField.append(T('全队默认负荷 ','Default team load '),load);
+  const loadHelp=document.createElement('p');
+  loadHelp.id='load-help';
+  loadHelp.textContent=T('备课提升训练质量。加量能提高训练刺激，也会加重疲劳。个人安排和已安排的恢复优先。','Preparation improves coaching. Extra load adds stimulus and fatigue. Individual plans and scheduled recovery take priority.');
+  load.setAttribute('aria-describedby',loadHelp.id);
+  training.querySelector('h3').after(loadField,loadHelp);
+  load.onchange=()=>{
+   const focused=document.activeElement===load;
+   if(!Dynasty.chooseTrainingLoad(team,date,load.value)){draw();return}
+   drawSkills(new FormData(editor));
+   if(focused)el('trainingLoad')?.focus({preventScroll:true});
+  };
   const options={standard:T('常规','Standard'),recover:T('减量恢复','Recovery'),technique:T('技术优先','Technique'),push:T('增加负荷','More load')};
   for(const a of athletes.filter(v=>Dynasty.eligible(v,date,null))){
    const o=a.observations,info=document.createElement('details'),heading=document.createElement('summary'),choice=document.createElement('select');
