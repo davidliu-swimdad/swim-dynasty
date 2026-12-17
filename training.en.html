@@ -309,7 +309,7 @@ const names=Object.fromEntries(roster.map(p=>[p.id,p.name]));
 const attr={endurance:'Endurance',speed:'Speed',technique:'Technique'};
 const levels={low:'Low',medium:'Medium',high:'High'};
 const strokes={Free:'Freestyle',Back:'Backstroke',Breast:'Breaststroke',Fly:'Butterfly',IM:'Medley'};
-const eventLabel=e=>{const [dist,stroke]=e.split(' ');return dist+'  yd'+strokes[stroke]};
+const eventLabel=e=>{const [dist,stroke]=e.split(' ');return dist+' yd '+strokes[stroke]};
 const opts=items=>items.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
 const num=n=>n.toFixed(3);
 const signed=n=>(n>=0?'+':'')+num(n);
