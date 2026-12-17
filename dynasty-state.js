@@ -783,7 +783,7 @@ window.Dynasty=(()=>{
   return strong??recruitTopics.find(topic=>!notes[topic])??
    [...recruitTopics].sort((a,b)=>notes[a].count-notes[b].count)[0];
  }
- function talkRecruitTopic(x,p,team,date,topic,quality){
+ function talkRecruitTopic(x,p,team,date,topic,quality,offerCall=null){
   const w=swimmerPreferences(p,x),fit=topic==='training'||topic==='lineup'?flipFit(x,p,team,date):{specialty:0,opportunity:.5};
   const priority={academics:w.academics,training:w.swimming*w.trainingShare,aid:w.aid,lineup:w.swimming*(1-w.trainingShare)};
   const salience=priority[topic]/Math.max(...Object.values(priority));
@@ -803,7 +803,7 @@ window.Dynasty=(()=>{
   const change=recordRecruitAffinityCall(x,p,team,quality*effectiveness);
   notes[topic].observedTotal=(old.observedTotal||0)+(change.affinityAfter-change.affinityBefore)*Math.exp((callsBefore+prior)/3);
   notes[topic].observedCount=(old.observedCount||0)+1;
-  (record.callHistory??=[]).push({date,topic,reaction,...change});
+  (record.callHistory??=[]).push({date,topic,reaction,...change,...(offerCall?{offerCall}:{})});
   return {topic,reaction,...change};
  }
  function recordManualAffinityCall(p,team,date,topic,quality){

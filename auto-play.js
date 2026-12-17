@@ -269,11 +269,19 @@ function eventRow(event,focus){
   details=document.createElement('div');
   if(event.plan)details.append(text('p',tr('校方签约目标 / 教练计划（含缓冲）','Signing target / coach plan including buffer')+' '+event.plan.target+' / '+event.plan.desired));
   details.append(text('p',tr('6 月 15 日起至秋招结束，每通 1 小时。好感度含口头承诺加成。','Since June 15, one hour per call. Affinity includes verbal commitments.')));
+  const afterOffer=event.rows.flatMap(row=>row.callHistory||[]).filter(call=>call.offerCall);
+  if(afterOffer.length){
+   const priority=afterOffer.filter(call=>call.offerCall.priority).length;
+   const early=afterOffer.filter(call=>call.offerCall.prior<4).length;
+   details.append(text('p',tr('待定报价跟进 ','Calls on pending offers ')+afterOffer.length+
+    tr(' · 其中第 3–4 通 ',' · Third or fourth calls ')+early+tr(' · 优先安排 ',' · Prioritized ')+priority));
+  }
   for(const row of event.rows){
    const person=document.createElement('details');
    person.append(text('summary',row.name+' · '+tr('电话 ','Calls ')+row.count+' · '+tr('工时 ','Hours ')+row.count+' · '+tr('访校 ','Visit ')+(row.visit??'—')+' · '+tr('访校前通话 ','Pre-visit calls ')+(row.prior??'—')+' · '+tr('秋招结束好感度 ','Fall affinity ')+(row.affinity??'—')));
    const calls=row.callHistory||[];
-   person.append(calls.length?table([tr('日期','Date'),tr('话题','Topic'),tr('队员反应','Response'),tr('本校好感度','Our affinity')],calls.map(call=>[call.date,callTopics[call.topic]?tr(...callTopics[call.topic]):'—',callReactions[call.reaction]?tr(...callReactions[call.reaction]):'—',(call.affinityBefore??'—')+' → '+(call.affinityAfter??'—')])):text('p',tr('没有保存逐次电话记录。','Individual call records were not saved.')));
+   person.append(calls.length?table([tr('日期','Date'),tr('报价跟进','Offer follow-up'),tr('话题','Topic'),tr('队员反应','Response'),tr('本校好感度','Our affinity')],calls.map(call=>[call.date,
+    call.offerCall?(call.offerCall.priority?tr('优先','Priority'):tr('跟进','Follow-up')):'—',callTopics[call.topic]?tr(...callTopics[call.topic]):'—',callReactions[call.reaction]?tr(...callReactions[call.reaction]):'—',(call.affinityBefore??'—')+' → '+(call.affinityAfter??'—')])):text('p',tr('没有保存逐次电话记录。','Individual call records were not saved.')));
    details.append(person);
   }
   break;

@@ -105,7 +105,48 @@ function offerPreference(world,person,team,date,uncovered,role){
  return -effectiveCost/7000*(.55+1.35*w.aid/100)+3.6*w.swimming/100*swimming+2*w.academics/100*academics+3*(w.region??0)/100*region;
 }
 const OFFER_CALL_WEIGHT=.09, OFFER_RANDOM_WEIGHT=.225;
-function finish(x,ai,id,date,playerState){let entries=[];for(const t of Object.values(ai.teams))for(const o of t.offers)if(o.person===id&&o.status==='pending'&&(!o.date||o.date<=date))entries.push({t,o});let p=ai.people.find(x=>x.id===id);if(!p)return;const currentPlayer=playerState?.people?.[ai.player]?.[id];if(!entries.length&&!(currentPlayer?.offered&&currentPlayer.visit&&currentPlayer.visit<=date&&(!currentPlayer.deadline||currentPlayer.deadline>=date)))return;let outsideCost=next(ai)<.12?0:25000+next(ai)*45000,outsideRank=5+next(ai)*35,choice={id:'outside',score:(root.Dynasty?.swimmerPreferences&&x.schools?offerPreference(x,p,null,date,outsideCost,.5):-outsideCost/7000+(40-outsideRank)/(grade(p)<=25?40:60))+next(ai)*OFFER_RANDOM_WEIGHT},player=playerState?.people?.[ai.player]?.[id];for(const item of entries){let score=offerPreference(x,p,item.t,date,item.o.cost-item.o.amount,(root.Dynasty?.recruitProjection&&x.schools?root.Dynasty.recruitProjection(x,{...p,entryYear:p.entryYear||ai.entryYear},item.t.id,date).opportunity:Math.min(1,(item.o.reserved?.length||0)/4)))+Math.min(2,Math.max(0,(item.t.calls[id]||0)-2))*OFFER_CALL_WEIGHT*(item.t.recruitingQuality?.[id]??1)+next(ai)*OFFER_RANDOM_WEIGHT;if(score>choice.score)choice={id:item.t.id,score}}if(player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date)){let amount=(player.cost||0)*(player.percent||0)/100+annualBonus(player),score=offerPreference(x,p,ai.teams[ai.player],date,(player.cost||0)-amount,root.Dynasty?.recruitProjection&&x.schools?root.Dynasty.recruitProjection(x,{...p,entryYear:p.entryYear||ai.entryYear},ai.player,date).opportunity:ai.teams[ai.player]?Math.min(1,fit(ai.teams[ai.player],p)/4):.5)+Math.min(2,Math.max(0,(player.calls||0)-2))*OFFER_CALL_WEIGHT*(player.recruitingQuality??1)+next(ai)*OFFER_RANDOM_WEIGHT;if(score>choice.score)choice={id:ai.player,score}}ai.decisions[id]=choice.id;for(const {t,o} of entries){o.status=t.id===choice.id?'accepted':'released';if(o.status==='released'){t.pool+=o.amount;for(const y of aidYears(ai))t.years[y]+=o.amount;continue}t.commits.push({person:id,date,percent:o.percent,amount:o.amount});if(o.reserved){for(const r of o.reserved){let g=t.gaps[r.event]||[],j=g.indexOf(r.threshold);if(j>=0)g.splice(j,1)}}else{for(const [e,time] of Object.entries(best(p))){let g=t.gaps[e]||[],j=g.findIndex(v=>time<=v);if(j>=0)g.splice(j,1)}}x.commitments??={};x.commitments[t.id]??={};x.commitments[t.id][id]={id:'recruit-'+id,personId:id,ranking2028:p.ranking2028,name:p.name,profile:p.profile,datahubProfile:p.datahubProfile,locationState:p.locationState,entryYear:ai.entryYear||2028,entryDate:(ai.entryYear||2028)+'-09-01',committedOn:date,fullCost:o.cost,aid:o.amount,bonus:o.bonus||0,marks:p.marks};root.Dynasty?.addCommitmentAffinity?.(x,x.commitments[t.id][id],t.id);ai.log.push({date,person:id,team:t.id,percent:o.percent,bonus:o.bonus||0})}if(player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date)){player.offered=false;if(choice.id===ai.player){player.committed=true;player.committedOn=date;player.interest='committed';x.commitments??={};x.commitments[ai.player]??={};x.commitments[ai.player][id]={id:'recruit-'+id,personId:id,ranking2028:p.ranking2028,name:p.name,profile:p.profile,datahubProfile:p.datahubProfile,locationState:p.locationState,entryYear:ai.entryYear||2028,entryDate:(ai.entryYear||2028)+'-09-01',committedOn:date,fullCost:player.cost,aid:(player.cost||0)*(player.percent||0)/100+annualBonus(player),bonus:player.bonus||0,marks:p.marks};root.Dynasty?.addCommitmentAffinity?.(x,x.commitments[ai.player][id],ai.player);ai.log.push({date,person:id,team:ai.player,percent:player.percent,bonus:player.bonus||0})}else player.interest='unsure'}}
+function finish(x,ai,id,date,playerState){
+ const entries=[];
+ for(const t of Object.values(ai.teams))for(const o of t.offers){
+  if(o.person===id&&o.status==='pending'&&(!o.date||o.date<=date))entries.push({t,o});
+ }
+ const p=ai.people.find(x=>x.id===id);
+ if(!p)return;
+ const player=playerState?.people?.[ai.player]?.[id];
+ const canComparePlayer=player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date);
+ if(!entries.length&&!canComparePlayer)return;
+ const outsideCost=next(ai)<.12?0:25000+next(ai)*45000,outsideRank=5+next(ai)*35;
+ let choice={id:'outside',score:(root.Dynasty?.swimmerPreferences&&x.schools?
+  offerPreference(x,p,null,date,outsideCost,.5):-outsideCost/7000+(40-outsideRank)/(grade(p)<=25?40:60))+next(ai)*OFFER_RANDOM_WEIGHT};
+ // Capture the already-drawn scores only after coaching decisions are over.
+ // A private diagnostic reports a margin, never a rival's preferences.
+ let own,other=choice.score;
+ function compare(team,score){
+  if(team===root.PlaytestFocus)own=score;
+  else other=Math.max(other,score);
+  if(score>choice.score)choice={id:team,score};
+ }
+ for(const {t,o} of entries){
+  const role=root.Dynasty?.recruitProjection&&x.schools?
+   root.Dynasty.recruitProjection(x,{...p,entryYear:p.entryYear||ai.entryYear},t.id,date).opportunity:
+   Math.min(1,(o.reserved?.length||0)/4);
+  const score=offerPreference(x,p,t,date,o.cost-o.amount,role)+
+   Math.min(2,Math.max(0,(t.calls[id]||0)-2))*OFFER_CALL_WEIGHT*(t.recruitingQuality?.[id]??1)+next(ai)*OFFER_RANDOM_WEIGHT;
+  compare(t.id,score);
+ }
+ if(canComparePlayer){
+  const amount=(player.cost||0)*(player.percent||0)/100+annualBonus(player);
+  const role=root.Dynasty?.recruitProjection&&x.schools?
+   root.Dynasty.recruitProjection(x,{...p,entryYear:p.entryYear||ai.entryYear},ai.player,date).opportunity:
+   ai.teams[ai.player]?Math.min(1,fit(ai.teams[ai.player],p)/4):.5;
+  const score=offerPreference(x,p,ai.teams[ai.player],date,(player.cost||0)-amount,role)+
+   Math.min(2,Math.max(0,(player.calls||0)-2))*OFFER_CALL_WEIGHT*(player.recruitingQuality??1)+next(ai)*OFFER_RANDOM_WEIGHT;
+  compare(ai.player,score);
+ }
+ ai.decisions[id]=choice.id;
+ if(own!==undefined&&root.PlaytestFocus)root.PlaytestTrace?.({kind:'recruit-decision',date,year:ai.entryYear,
+  team:root.PlaytestFocus,person:id,name:p.name,destination:choice.id,margin:Math.round((own-other)*1000)/1000});
+ for(const {t,o} of entries){o.status=t.id===choice.id?'accepted':'released';if(o.status==='released'){t.pool+=o.amount;for(const y of aidYears(ai))t.years[y]+=o.amount;continue}t.commits.push({person:id,date,percent:o.percent,amount:o.amount});if(o.reserved){for(const r of o.reserved){let g=t.gaps[r.event]||[],j=g.indexOf(r.threshold);if(j>=0)g.splice(j,1)}}else{for(const [e,time] of Object.entries(best(p))){let g=t.gaps[e]||[],j=g.findIndex(v=>time<=v);if(j>=0)g.splice(j,1)}}x.commitments??={};x.commitments[t.id]??={};x.commitments[t.id][id]={id:'recruit-'+id,personId:id,ranking2028:p.ranking2028,name:p.name,profile:p.profile,datahubProfile:p.datahubProfile,locationState:p.locationState,entryYear:ai.entryYear||2028,entryDate:(ai.entryYear||2028)+'-09-01',committedOn:date,fullCost:o.cost,aid:o.amount,bonus:o.bonus||0,marks:p.marks};root.Dynasty?.addCommitmentAffinity?.(x,x.commitments[t.id][id],t.id);ai.log.push({date,person:id,team:t.id,percent:o.percent,bonus:o.bonus||0})}if(player?.offered&&player.visit&&player.visit<=date&&(!player.deadline||player.deadline>=date)){player.offered=false;if(choice.id===ai.player){player.committed=true;player.committedOn=date;player.interest='committed';x.commitments??={};x.commitments[ai.player]??={};x.commitments[ai.player][id]={id:'recruit-'+id,personId:id,ranking2028:p.ranking2028,name:p.name,profile:p.profile,datahubProfile:p.datahubProfile,locationState:p.locationState,entryYear:ai.entryYear||2028,entryDate:(ai.entryYear||2028)+'-09-01',committedOn:date,fullCost:player.cost,aid:(player.cost||0)*(player.percent||0)/100+annualBonus(player),bonus:player.bonus||0,marks:p.marks};root.Dynasty?.addCommitmentAffinity?.(x,x.commitments[ai.player][id],ai.player);ai.log.push({date,person:id,team:ai.player,percent:player.percent,bonus:player.bonus||0})}else player.interest='unsure'}}
 // A lightweight outside-school opportunity, independent of modeled-team offers.
 // These probabilities are provisional gameplay parameters, not observed placements.
 function outsideRoll(seed,id,date){let h=(Number(seed)>>>0)||1;for(const c of String(id)+'|'+date)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return (h>>>0)/4294967296}
@@ -361,6 +402,26 @@ function promoteBackups(ai,date,world,rankingCache=new Map()){
  }
  }
 }
+// Use only the school's live offers and its own conversations. The first two
+// calls are the existing slots for delegated work or head-coach supervision.
+function targetedFollowups(followups,team,world){
+ const options=[];
+ for(const row of followups){
+  const {p,offer}=row;
+  if(!(offer?.amount>0))continue;
+  const cost=offer.cost-offer.amount;
+  const direct=team.calls[p.id]<4;
+  if(!direct){
+   // After the direct call term saturates, prioritize only a fully funded
+   // offer with room to build affinity. Regular follow-up remains possible.
+   const last=world.recruitAffinity?.[p.id]?.[team.id]?.callHistory?.at(-1);
+   if(cost>0||last&&last.affinityAfter<=last.affinityBefore)continue;
+  }
+  options.push({row,cost,direct});
+ }
+ return options.sort((a,b)=>b.direct-a.direct||a.cost-b.cost||b.row.score-a.row.score)
+  .slice(0,2).map(item=>item.row);
+}
 function stepInternal(x,date,playerState){
  let ai=x.recruitAI;
  if(!ai||ai.processed.includes(date)||date<seasonDate(ai,'06-15')||date>seasonDate(ai,'12-07'))return;
@@ -382,27 +443,33 @@ function stepInternal(x,date,playerState){
  const limit=Math.min(strategy==='baseline'?8:16,Math.max(0,t.capacity-16));
  const calls=prospects.slice(0,limit);
  const followups=[];
+ const activeOffers=new Map(t.offers.filter(o=>o.status==='pending'&&(!o.date||o.date<=date)&&
+  (!o.deadline||o.deadline>=date)).map(o=>[o.person,o]));
  for(const p of ai.people){
   const count=t.calls[p.id]||0;
   if(ai.decisions[p.id]||count<2)continue;
   const visited=t.visits.some(v=>v.person===p.id);
-  const pending=t.offers.some(o=>o.person===p.id&&o.status==='pending');
+  const pending=activeOffers.get(p.id);
   if(!pending&&!visited&&!(grade(p)<=100&&(insurance||strategy==='focus')&&reservations(t,p,true).length))continue;
   const affinity=root.Dynasty?.recruitAffinity?.(x,p,t.id)??50;
   const score=(priorityScore(p)+(pending?6:0)+(visited?2:0))*Math.exp(-count/3)*(100-affinity)/50;
-  followups.push({p,score});
+  followups.push({p,score,offer:pending});
  }
  followups.sort((a,b)=>b.score-a.score);
- const capacity=strategy==='focus'?6:4;
- calls.push(...followups.slice(0,capacity));
+ const first=strategy==='focus'?targetedFollowups(followups,t,x):[];
+ const remaining=first.length?followups.filter(row=>!first.includes(row)):followups;
+ const capacity=(strategy==='focus'?6:4)-first.length;
+ calls.unshift(...first);
+ calls.push(...remaining.slice(0,capacity));
  const extra=x.extraRecruiting;
  if(extra?.team===t.id&&extra.date===date){
-  const more=[...followups.slice(capacity),...prospects.slice(limit)].slice(0,extra.calls);
-  calls.push(...more.map(({p})=>({p,additional:true})));
+  const more=[...remaining.slice(capacity),...prospects.slice(limit)].slice(0,extra.calls);
+  calls.push(...more.map(row=>({...row,additional:true})));
  }
  const role=x.schools?.[t.id]?.delegation;
  let routed=0;
- for(const {p,additional} of calls){
+ for(const row of calls){
+ const {p,additional,offer}=row;
  const previous=w.work,priority=role&&routed++<2,host=w.hosting||0;
  const pool=priority?staff(t).filter(c=>(c.id==='head')===(role==='head')):staff(t);
  const context={school:t.id,world:x,athlete:p};
@@ -412,7 +479,22 @@ function stepInternal(x,date,playerState){
  if(head&&!w.supervision&&(updated.head||0)+(host.head||0)+1<=head.capacity){updated.head=(updated.head||0)+1;w.supervision=1}
  if(w.supervision)quality*=1+Math.min(.2,(head?.ability?.management??75)/650);
 }
-quality=contactQuality(x,t.id,date,p,quality);if(root.Dynasty?.recordRecruitTopicCall){const topic=root.Dynasty.suggestedRecruitTopic(x,p,t.id);root.Dynasty.recordRecruitTopicCall(x,{...p,entryYear:p.entryYear||ai.entryYear},t.id,date,topic,quality)}else root.Dynasty?.recordRecruitAffinityCall?.(x,p,t.id,quality);w.work=updated;t.calls[p.id]=(t.calls[p.id]||0)+1;t.recruitingQuality??={};t.recruitingQuality[p.id]=((t.recruitingQuality[p.id]??1)*(t.calls[p.id]-1)+quality)/t.calls[p.id]}}
+ quality=contactQuality(x,t.id,date,p,quality);
+ const prior=t.calls[p.id]||0,priorityOffer=first.includes(row);
+ if(root.Dynasty?.recordRecruitTopicCall){
+  const topic=root.Dynasty.suggestedRecruitTopic(x,p,t.id);
+  root.Dynasty.recordRecruitTopicCall(x,{...p,entryYear:p.entryYear||ai.entryYear},t.id,date,topic,quality,
+   offer?{prior,priority:priorityOffer}:null);
+ }else root.Dynasty?.recordRecruitAffinityCall?.(x,p,t.id,quality);
+ w.work=updated;
+ t.calls[p.id]=prior+1;
+ t.recruitingQuality??={};
+ t.recruitingQuality[p.id]=((t.recruitingQuality[p.id]??1)*prior+quality)/(prior+1);
+ if(offer&&root.PlaytestFocus===t.id)root.PlaytestTrace?.({kind:'recruit-followup',date,year:ai.entryYear,
+  team:t.id,person:p.id,name:p.name,prior,priority:priorityOffer,worker:worker?.id,
+  supervised:!!(priority&&w.supervision&&worker?.id!=='head'),strategy});
+ }
+ }
  if(date<seasonDate(ai,'08-31'))return;planGroupWeekends(x,ai,date);let d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(6-d.getUTCDay()+7)%7);let visitDate=d.toISOString().slice(0,10);if(visitDate>seasonDate(ai,'11-30')){settleWeek(x,ai,date,date,playerState);return}
  let eligible=Object.values(ai.teams).filter(t=>t.id!==ai.player);for(let i=eligible.length-1;i>0;i--){let j=Math.floor(next(ai)*(i+1));[eligible[i],eligible[j]]=[eligible[j],eligible[i]]}const invited=groupInvitations(x,ai,visitDate);let visitedThisWeek=new Set();for(const t of eligible){
  const trace=root.PlaytestFocus===t.id&&root.PlaytestTrace;

@@ -499,7 +499,12 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
   }
  }
  self.PlaytestFocus=focus;
- self.PlaytestTrace=event=>{if(event.kind==='visit-audit'||event.kind==='recruit-week'||(event.team===focus&&['flip-offer','flip'].includes(event.kind)))diagnostics.push(event);else if(!['commit-affinity','flip-offer','flip'].includes(event.kind))output.push(event)};
+ self.PlaytestTrace=event=>{
+  if(event.kind==='visit-audit'||event.kind==='recruit-week')diagnostics.push(event);
+  else if(['flip-offer','flip','recruit-followup','recruit-decision'].includes(event.kind)){
+   if(event.team===focus)diagnostics.push(event);
+  }else if(event.kind!=='commit-affinity')output.push(event);
+ };
  const reportedCredit=new Set(),recruits=new Set();
  let count=0,sent=0,debugSent=0,watchSent=0;
  function flush(date,type='events'){
@@ -642,7 +647,7 @@ function run(dataBundle,focus,strategy,seed,{origin,targetWeek,takeover,profileT
    if(offerStates.get(key)===signature)continue;
    offerStates.set(key,signature);
    const person=season.people.find(p=>p.id===offer.person);
-   diagnostics.push({kind:'recruit-offer',date,year:season.entryYear,offerDate:offer.date,
+   diagnostics.push({kind:'recruit-offer',date,year:season.entryYear,person:offer.person,offerDate:offer.date,
     name:person?.name??offer.person,percent:offer.percent,annualAid:offer.amount,bonus:offer.bonus??0,
     status:offer.status,destination:season.decisions[offer.person],
     visitDate:season.teams[focus].visits.find(v=>v.person===offer.person)?.date,
