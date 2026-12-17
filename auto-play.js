@@ -40,6 +40,19 @@ if(el('research')?.parentElement&&typeof Option!=='undefined'){
  for(const [v,zh,en] of [['','常规','Standard'],['prep','加强备课','Preparation'],['study','加强研究','Research'],['solo','针对性指导','Individual coaching'],['mix','统一强化','Combined'],['adaptive','因人调整','Individualized']])plan.add(new Option(tr(zh,en),v));
  label.append(tr('训练投入','Training resources'),plan);
  field.after(label);
+ const load=document.createElement('select'),loadLabel=document.createElement('label');
+ load.id='trainingLoad';
+ load.add(new Option(tr('常规','Standard'),'standard'));
+ load.add(new Option(tr('加量','Increased'),'increased'));
+ loadLabel.append(tr('全队默认负荷','Default team load'),load);
+ const hint=document.createElement('small');
+ hint.id='load-hint';
+ hint.textContent=tr('备课提升训练质量。加量能提高训练刺激，也会加重疲劳。个人安排优先。','Preparation improves coaching. Extra load adds stimulus and fatigue. Individual plans take priority.');
+ hint.style.flexBasis='100%';
+ load.setAttribute('aria-describedby',hint.id);
+ plan.setAttribute('aria-describedby',hint.id);
+ label.after(loadLabel);
+ runButton.parentElement.append(hint);
 }
 const pickers={recruit:strategyPicker,training:el('training'),management:el('management'),research:el('research')};
 const optionName=(kind,value)=>tr(...optionLabels[kind][value]);
@@ -50,9 +63,10 @@ function selectDefaults(){
 }
 
 let bundle;
-const trainingSettings=[el('trainingPlan'),el('delegation')].filter(Boolean);
+const trainingSettings=[el('trainingPlan'),el('trainingLoad'),el('delegation')].filter(Boolean);
 const controls=[runButton,schoolPicker,...Object.values(pickers),...trainingSettings];
 function setRunControls(running,spectating){
+ if(el('load-hint'))el('load-hint').hidden=!!spectating;
  for(const control of controls)control.disabled=running;
  for(const control of trainingSettings){
   control.disabled=running||spectating;
@@ -71,7 +85,7 @@ async function loadBundle(){
   setRunControls(false,!!career);
   if(career){
    schoolPicker.value=career.team;
-   el('career-status').textContent=careerText(career.departure)+' · '+tr('观战沿用原进度的训练投入和教练分工。','Spectating keeps the saved training resources and coach assignments.');
+   el('career-status').textContent=careerText(career.departure)+' · '+tr('观战沿用原进度的训练投入、全队负荷和教练分工。','Spectating keeps the saved training resources, team load and coach assignments.');
    runButton.textContent=tr('继续观战','Continue as spectator');
   }
  }catch(error){
@@ -255,11 +269,19 @@ function eventRow(event,focus){
   details=document.createElement('div');
   if(event.plan)details.append(text('p',tr('校方签约目标 / 教练计划（含缓冲）','Signing target / coach plan including buffer')+' '+event.plan.target+' / '+event.plan.desired));
   details.append(text('p',tr('6 月 15 日起至秋招结束，每通 1 小时。好感度含口头承诺加成。','Since June 15, one hour per call. Affinity includes verbal commitments.')));
+  const afterOffer=event.rows.flatMap(row=>row.callHistory||[]).filter(call=>call.offerCall);
+  if(afterOffer.length){
+   const priority=afterOffer.filter(call=>call.offerCall.priority).length;
+   const early=afterOffer.filter(call=>call.offerCall.prior<4).length;
+   details.append(text('p',tr('待定报价跟进 ','Calls on pending offers ')+afterOffer.length+
+    tr(' · 其中第 3–4 通 ',' · Third or fourth calls ')+early+tr(' · 优先安排 ',' · Prioritized ')+priority));
+  }
   for(const row of event.rows){
    const person=document.createElement('details');
    person.append(text('summary',row.name+' · '+tr('电话 ','Calls ')+row.count+' · '+tr('工时 ','Hours ')+row.count+' · '+tr('访校 ','Visit ')+(row.visit??'—')+' · '+tr('访校前通话 ','Pre-visit calls ')+(row.prior??'—')+' · '+tr('秋招结束好感度 ','Fall affinity ')+(row.affinity??'—')));
    const calls=row.callHistory||[];
-   person.append(calls.length?table([tr('日期','Date'),tr('话题','Topic'),tr('队员反应','Response'),tr('本校好感度','Our affinity')],calls.map(call=>[call.date,callTopics[call.topic]?tr(...callTopics[call.topic]):'—',callReactions[call.reaction]?tr(...callReactions[call.reaction]):'—',(call.affinityBefore??'—')+' → '+(call.affinityAfter??'—')])):text('p',tr('没有保存逐次电话记录。','Individual call records were not saved.')));
+   person.append(calls.length?table([tr('日期','Date'),tr('报价跟进','Offer follow-up'),tr('话题','Topic'),tr('队员反应','Response'),tr('本校好感度','Our affinity')],calls.map(call=>[call.date,
+    call.offerCall?(call.offerCall.priority?tr('优先','Priority'):tr('跟进','Follow-up')):'—',callTopics[call.topic]?tr(...callTopics[call.topic]):'—',callReactions[call.reaction]?tr(...callReactions[call.reaction]):'—',(call.affinityBefore??'—')+' → '+(call.affinityAfter??'—')])):text('p',tr('没有保存逐次电话记录。','Individual call records were not saved.')));
    details.append(person);
   }
   break;
@@ -404,6 +426,9 @@ function eventRow(event,focus){
    row.append(text('summary',week.date+' · '+(week.rest?tr('休息','Rest'):optionName('training',week.strategy))));
    if(week.tutored?.length)row.append(text('p',tr('个别指导（每人 2 小时）','Individual coaching (2 h each) ')+week.tutored.join(', ')));
    if(!week.rest&&week.prep!=null)row.append(text('p',tr('教练组备课 ','Staff preparation ')+week.prep+tr(' 小时 · 特技研究 ',' h · Skill research ')+week.study+tr(' 小时',' h')));
+   if(!week.rest&&week.trainingLoad)row.append(text('p',tr('全队默认负荷','Default team load')+' · '+
+    (week.trainingLoad==='increased'?tr('加量','Increased'):tr('常规','Standard'))+
+    tr(' · 实际加量人数 ',' · Swimmers on increased load ')+week.increased+' / '+week.trained));
    if(week.conversations?.length){
     const reasons={lineup:tr('落选','Missed lineup'),fatigue:tr('训练压力','Training strain'),trust:tr('承诺落空','Broken promise')};
     const change=pair=>pair.map(v=>v.toFixed(1)).join(' → ');
@@ -578,7 +603,8 @@ runButton.onclick=async()=>{
  const career=readCareer();
  const focus=career?.team??schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
  const trainingPlan=career?null:el('trainingPlan')?.value||'',delegation=career?null:el('delegation')?.value||'';
- report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,delegation,trainingSettingsSource:career?'saved-career':'selected',status:'running',weeks:0,events:[],recruiting:[],workload:[]};
+ const trainingLoad=career?null:el('trainingLoad')?.value||'standard';
+ report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,trainingLoad,delegation,trainingSettingsSource:career?'saved-career':'selected',status:'running',weeks:0,events:[],recruiting:[],workload:[]};
  copyButton.disabled=false;
  copyStatus.hidden=true;
  copyStatus.replaceChildren();
@@ -587,7 +613,7 @@ runButton.onclick=async()=>{
  try{if(career)origin=await SaveManager.capture()}
  catch(error){status.textContent=error.message;setRunControls(false,!!career);return}
  let profileTemplates;if(!origin)try{profileTemplates=JSON.parse(localStorage.getItem('sd.profile.defaults.v1'))||undefined}catch{}
- runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan,delegation};
+ runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan,trainingLoad,delegation};
  watchPicker.value=schoolPicker.value;
  watchControls.hidden=false;
  weekPicker.replaceChildren();

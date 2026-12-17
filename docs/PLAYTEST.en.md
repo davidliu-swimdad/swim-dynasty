@@ -150,7 +150,11 @@ Autoplay diagnostics record all schools by settled week and coach in `workload`.
 
 ### Training preparation
 
-Autoplay schedules two preparation hours per training week, or ten with extra preparation. The multiplier 1 + 0.38 × h / (6 + h) boosts gains or reduces losses. Planning directly reduces fatigue buildup, but spending more than two hours also raises training load. Extra preparation can therefore raise overall fatigue or strain compared with standard preparation. In-season development uses 58% of summer pace. Research accelerates teaching and specialty practice. Rest weeks pause training and research.
+Choose **Training resources** and **Default team load** independently on the home page. Autoplay schedules two staff hours per training week for standard preparation or ten for extra preparation, subject to available hours. Paid preparation of h hours applies a multiplier of 1 + 0.38 × h / (6 + h) to increase gains or reduce losses and slows fatigue buildup. It no longer raises load. In-season development uses 58% of summer pace. Rest weeks pause training and research.
+
+The default is **Standard**. **Increased** uses the existing individual push plan. It adds 0.13 to load and multiplies the training gain term by 1.2, with extra fatigue and overload risk. It changes intensity within the scheduled hours. Scheduled prevention and rehab take precedence, then individual choices, then reviewed recommendations under Individualized, then the team default. Increased load applies once. Pick **Standard** for a swimmer to opt out or **Follow team plan** to resume the default.
+
+Under **Coaching staff → This week**, changing the team default restarts the review period only for swimmers who follow it. Spectating and takeover use the saved load. Older saves default to Standard. The weekly autoplay log separates paid preparation, the default load and the number on increased load among swimmers who actually trained. Missed weeks due to injury or rehab do not count as training.
 
 New swimmers may regress during their first ten training weeks. Steady progress, plateaus and breakthroughs vary by swimmer. On the staff page, schedule preparation or one two-hour individual session per swimmer per week. Automatic individual instruction targets up to four swimmers, prioritizing plateaus and adjustment while accounting for recent sessions. Coaching during a plateau gives a 35% chance of a breakthrough for the next four training weeks. These are game assumptions.
 
@@ -181,7 +185,7 @@ Potential, adaptation and recovery are stable fictional traits keyed to swimmer 
 ### Championship coaching styles
 
 Automatic decisions use a title-first, development, cautious or flexible style. The default is stable for a school and head coach ID. Contract rank targets, open concerns, replacement searches and available projection shortfalls influence risk taking. Missing forecasts add no rank pressure. Flexible coaches respond more strongly to school pressure. Explicit choices to continue or reduce load override automatic decisions. Major injury costs 10 loyalty and 5 trust for missed or unchecked warnings, 12 and 7 for an unfunded care session due to limited hours, or 18 and 12 for knowingly continuing. The last deliberate override in the episode takes precedence. Charge once per injury. Title-first coaches focus outreach, immediate transfers, breakthrough coaching and relay exchanges. Development coaches broaden outreach and emphasize adaptation and turns. Cautious coaches restrict transfer and fifth-year offers and rotate research. Development and cautious coaches allow one additional weekly support session. Flexible coaches follow annual plans. Hours and budget still apply. These are simulation assumptions.
-After a coach leaves, **Continue as spectator** uses the saved training resources and coach assignments. These are not editable in spectator mode; copied diagnostics marks their source as `saved-career` instead of listing new selections. To make changes, take over in a separate manual save.
+After a coach leaves, **Continue as spectator** uses the saved training resources, team load and coach assignments. These are not editable in spectator mode; copied diagnostics marks their source as `saved-career` instead of listing new selections. To make changes, take over in a separate manual save.
 
 On a phone, open a swimmer’s row under **This week** to change her training load. The row stays open after you select a plan, so you can check the saved choice before moving on.
 
@@ -198,3 +202,24 @@ In Recruiting → Department credit, select a purpose and enter the full current
 Automatic coaches protect travel for twice the signing plan plus two additional visitors. Only completed visits cost money. Coaches can request a shortfall draw based on contacted prospects, subject to trust, time and next-year repayment capacity. Title-focused individual instruction prioritizes competitive swimmers on a plateau.
 
 If the 16-school download fails, the cached demo remains playable offline. Reconnect and reload the home page. Verify all 16 schools appear before disconnecting.
+
+### Late takeover and training groups
+
+Take over after 64 settled autoplay weeks. The training page replays the branch through September 6, 2027, shows progress and enables group changes when ready. Check summer breaks, arrivals, departures and accepted fifth years. Move a swimmer by keyboard and reload. The group change should persist and past weekly results should stay unchanged. The spectator timeline remains separate.
+
+### Matched playtests
+
+Use the bundled 16-school pack and seeds 11, 37, 101, 65537 and 98765. Advance 169 weeks from June 15, 2026 to September 10, 2029 with assistants under head coach review. These are game simulations. Each comparison held the other policy constant to separate training effects from changes in call order.
+
+**Training choices (#41)** Run five seeds each for Stanford, Virginia and Tennessee, giving 15 runs per row. Moving from two to ten planned hours of preparation per training week raised paid hours per run from 322 to 1,610. Fix each opening swimmer's best event relative to the opening field leader and compare the 599 NCAA starts common to all four settings. A PB must beat that swimmer's prior valid SCY best and earlier simulated championship times. Count new transitions to injury absence and missed swimmer-weeks including rehab over three complete seasons. Points are means per school per championship. Weekly work averages use coach-weeks at the selected schools, counting assistants individually.
+
+| Plan | PBs | Injuries per 1,000 swimmer-weeks | Missed swimmer-weeks | NCAA points | Weekly hours, head / assistant |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standard | 573 | 1.36 | 438 | 403.64 | 26.79 / 27.04 |
+| Preparation only | 581 | 1.18 | 381 | 430.61 | 27.83 / 28.59 |
+| Increased load only | 545 | 1.47 | 474 | 404.27 | 26.83 / 27.07 |
+| Both | 569 | 1.42 | 459 | 426.89 | 27.91 / 28.67 |
+
+**Targeted follow-ups (#45)** Across 15 pairs for Michigan, Georgia and Stanford, the two classes that reached signing (2028 and 2029) used identical weekly call hours within each pair, totaling 13,612 hours per policy. Calls on pending offers rose from 490 to 512. Third or fourth calls went from 201 to 202 and later calls from 289 to 310. Both policies signed 101 swimmers, with 94 qualifying for school targets and 75 event gaps filled at signing. That gives 0.742 signings and 0.551 gaps filled per 100 call hours. Moving follow-ups earlier did not improve signings in this sample. Check actual decision margins alongside hours.
+
+**Week 64 takeover (#46)** With Stanford, Broad and seed 65537, the same fork took 61.59 seconds before the fix and 2.55 seconds afterward to show the first roster card in single offline Chromium runs at 390 px in English. Unified save reads fell from 1,086 to 11. The 320 px Chinese run took 2.60 seconds. Both showed 23 swimmers including two accepted fifth years and retained 61 weeks of timed tests. Hardware and concurrent activity affect timing.
