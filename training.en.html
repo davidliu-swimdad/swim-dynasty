@@ -370,7 +370,9 @@ function difference(seconds){
  return '<span class="'+(seconds<0?'faster':seconds>0?'slower':'')+'">'+signed(seconds)+'  s</span>';
 }
 function renderWeekly(){
- el('eventTabs').innerHTML=events.map(event=>'<button data-event="'+event+'" aria-pressed="'+(event===activeEvent)+'">'+eventLabel(event)+'</button>').join('');
+ const eventTabs=el('eventTabs');
+ if(!eventTabs.firstElementChild)eventTabs.innerHTML=events.map(event=>'<button data-event="'+event+'">'+eventLabel(event)+'</button>').join('');
+ for(const button of eventTabs.querySelectorAll('[data-event]'))button.setAttribute('aria-pressed',String(button.dataset.event===activeEvent));
  const rows=game.weekly?.[game.week]?.[activeEvent];
  const legacy=game.races?.[game.week-1];
  const previous=game.weekly?.[game.week-1]?.[activeEvent]??(legacy?.event===activeEvent?legacy.rows:[]);
