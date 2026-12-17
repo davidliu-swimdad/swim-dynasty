@@ -98,4 +98,3 @@ test('autoplay load survives a manual fork and spectator settings cannot overwri
  const save=playWorker('increased');
  playWorker('standard',save);
 });
-

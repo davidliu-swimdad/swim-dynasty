@@ -206,3 +206,20 @@ If the 16-school download fails, the cached demo remains playable offline. Recon
 ### Late takeover and training groups
 
 Take over after 64 settled autoplay weeks. The training page replays the branch through September 6, 2027, shows progress and enables group changes when ready. Check summer breaks, arrivals, departures and accepted fifth years. Move a swimmer by keyboard and reload. The group change should persist and past weekly results should stay unchanged. The spectator timeline remains separate.
+
+### Matched playtests
+
+Use the bundled 16-school pack and seeds 11, 37, 101, 65537 and 98765. Advance 169 weeks from June 15, 2026 to September 10, 2029 with assistants under head coach review. These are game simulations. Each comparison held the other policy constant to separate training effects from changes in call order.
+
+**Training choices (#41)** Run five seeds each for Stanford, Virginia and Tennessee, giving 15 runs per row. Moving from two to ten planned hours of preparation per training week raised paid hours per run from 322 to 1,610. Fix each opening swimmer's best event relative to the opening field leader and compare the 599 NCAA starts common to all four settings. A PB must beat that swimmer's prior valid SCY best and earlier simulated championship times. Count new transitions to injury absence and missed swimmer-weeks including rehab over three complete seasons. Points are means per school per championship. Weekly work averages use coach-weeks at the selected schools, counting assistants individually.
+
+| Plan | PBs | Injuries per 1,000 swimmer-weeks | Missed swimmer-weeks | NCAA points | Weekly hours, head / assistant |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standard | 573 | 1.36 | 438 | 403.64 | 26.79 / 27.04 |
+| Preparation only | 581 | 1.18 | 381 | 430.61 | 27.83 / 28.59 |
+| Increased load only | 545 | 1.47 | 474 | 404.27 | 26.83 / 27.07 |
+| Both | 569 | 1.42 | 459 | 426.89 | 27.91 / 28.67 |
+
+**Targeted follow-ups (#45)** Across 15 pairs for Michigan, Georgia and Stanford, the two classes that reached signing (2028 and 2029) used identical weekly call hours within each pair, totaling 13,612 hours per policy. Calls on pending offers rose from 490 to 512. Third or fourth calls went from 201 to 202 and later calls from 289 to 310. Both policies signed 101 swimmers, with 94 qualifying for school targets and 75 event gaps filled at signing. That gives 0.742 signings and 0.551 gaps filled per 100 call hours. Moving follow-ups earlier did not improve signings in this sample. Check actual decision margins alongside hours.
+
+**Week 64 takeover (#46)** With Stanford, Broad and seed 65537, the same fork took 61.59 seconds before the fix and 2.55 seconds afterward to show the first roster card in single offline Chromium runs at 390 px in English. Unified save reads fell from 1,086 to 11. The 320 px Chinese run took 2.60 seconds. Both showed 23 swimmers including two accepted fifth years and retained 61 weeks of timed tests. Hardware and concurrent activity affect timing.

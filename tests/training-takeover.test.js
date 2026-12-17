@@ -73,4 +73,3 @@ for(const lang of ['zh','en'])test('one read per replay, roster changes and comp
  assert.equal(ctx.game.week,65);
  assert.deepEqual(roster.map(a=>a.id).sort(),['fixed-2027','transfer']);
 });
-
