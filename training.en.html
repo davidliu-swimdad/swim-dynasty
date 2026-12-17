@@ -588,7 +588,9 @@ function showDryCapacity(plan){
 }
 el('drylandPlan').onclick=e=>{
  const b=e.target.closest('[data-dry-group]');
- if(b){selectedGroup=Number(b.dataset.dryGroup);renderDryland()}
+ if(!b)return;
+ selectedGroup=Number(b.dataset.dryGroup);renderDryland();
+ if(e.detail===0)el('drylandPlan').querySelector('[data-dry-group][aria-pressed="true"]')?.focus();
 };
 el('drylandPlan').oninput=e=>{
  const slider=e.target,key=slider.dataset.dry;
