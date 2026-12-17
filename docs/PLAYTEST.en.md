@@ -198,3 +198,7 @@ In Recruiting → Department credit, select a purpose and enter the full current
 Automatic coaches protect travel for twice the signing plan plus two additional visitors. Only completed visits cost money. Coaches can request a shortfall draw based on contacted prospects, subject to trust, time and next-year repayment capacity. Title-focused individual instruction prioritizes competitive swimmers on a plateau.
 
 If the 16-school download fails, the cached demo remains playable offline. Reconnect and reload the home page. Verify all 16 schools appear before disconnecting.
+
+### Late takeover and training groups
+
+Take over after 64 settled autoplay weeks. The training page replays the branch through September 6, 2027, shows progress and enables group changes when ready. Check summer breaks, arrivals, departures and accepted fifth years. Move a swimmer by keyboard and reload. The group change should persist and past weekly results should stay unchanged. The spectator timeline remains separate.

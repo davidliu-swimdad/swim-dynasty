@@ -21,7 +21,7 @@ assert.deepEqual(JSON.parse(checkStamp()),['2026-06-22','stanford']);
 storedWorld='{';assert.deepEqual(JSON.parse(checkStamp()),['2026-06-15',null]);
 assert.match(recruit,/let action=e\.target\.dataset\.action;if\(!action\|\|!currentTab\(\)\)return;/);
 const html=fs.readFileSync('training.zh.html','utf8');
-const add=html.slice(html.indexOf('function addEnrolledRecruits(date){'),html.indexOf('\nfunction catchUpTraining(){'));
+const add=html.slice(html.indexOf('function addEnrolledRecruits(date,'),html.indexOf('\nfunction* replayTraining(world){'));
 const snapshot={id:'stanford',name:'Stanford',commitments:[{athleteId:'a',name:'A',entryYear:2027,openingEvidence:{marks:[{event:'100 Free',seconds:50,date:'2026-01-01',course:'SCY',relay:true,relayLeadOff:true},{event:'100 Fly',seconds:55,date:'2028-01-01',course:'SCY'}]}},{athleteId:'b',name:'B',entryYear:2028,openingEvidence:{marks:[]}}],results:[]};
 const ctx={snapshot,roster:[],ids:[],names:{},nameById:{},coachEvidence:{},coachEvents:new Set(['100 Free']),eventMedians:{},raceEvents:new Set(['100 Free']),events:[],game:{athletes:{},affinities:{},training:{assignment:{}}},Dynasty:{state:()=>({}),recruitsAt:()=>[]},stats:['speed'],skills:[],rand:()=>50,pair:(a,b)=>a+':'+b};vm.createContext(ctx);vm.runInContext(add,ctx);ctx.addEnrolledRecruits('2027-08-31');assert.equal(ctx.ids.length,0);ctx.addEnrolledRecruits('2027-09-18');assert.equal(ctx.ids.length,1);assert.equal(ctx.ids[0],'fixed-a');assert.equal(ctx.snapshot.results.length,1);assert.equal(ctx.snapshot.results[0].relayLeadOff,true);ctx.addEnrolledRecruits('2027-09-18');assert.equal(ctx.ids.length,1);assert.equal(ctx.snapshot.results.length,1);
 assert.match(html,/game\.week=Math\.max\(0,Math\.ceil\(\(Date\.parse\(Dynasty\.state\(\)\.date\)/);

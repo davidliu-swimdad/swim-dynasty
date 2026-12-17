@@ -11,7 +11,8 @@
 </head><body>
 <nav style="padding: .7rem 1rem" aria-label="Language"><a href="./index.html">主菜单</a> · <a href="./training.zh.html" lang="zh-CN">中文</a> · <a href="./training.en.html" lang="en">English</a> · <a href="./docs/design.zh.html">设计文档</a></nav>
 <header><p id="teamTitle">SWIM DYNASTY DEMO</p><h1>Swim Dynasty</h1><p id="seasonTitle">2026–27 女队 · 泳池 / 训练计划</p></header>
-<main>
+<p id="trainingProgress" role="status" class="panel">正在恢复训练记录…</p>
+<main inert>
 <div class="panel row"><strong id="date" class="date"></strong><button class="primary" id="advance">推进一周</button><button id="advanceFour">逐周推进四周</button><button id="reset">重置训练</button><small>训练结算消耗教练体力</small><strong id="coachEnergy"></strong></div>
 <div id="msg" role="status"></div>
 <nav id="views" class="row" aria-label="泳池页面"><button data-view="squads">分组</button><button data-view="training">泳池训练</button><button data-view="dryland">陆上训练</button><button data-view="weekly">周报</button><button data-view="meet">比赛</button><button data-view="packs">数据包</button></nav>
@@ -124,8 +125,10 @@ function upgradeSeason(game){
   }
  }
 }
-function advance(game){
- const mentalRoster=window.Dynasty?.state?.().schools?.[snapshot.id]?.athletes||{};
+function advance(game,mentalRoster){
+ const school=snapshot.id??'demo',date=dateFor(game.week);
+ const head=(window.SchoolOffice?.headAt(school,date).ability.training??75)/75;
+ const assistants=window.AssistantTeam?.trainingFactor(school,date)??1;
  const changes=roster.map(p=>{
   const a=game.athletes[p.id],before=a.current.fatigue,formBefore=a.current.form??65;
   const delta={endurance:0,speed:0,technique:0};
@@ -152,7 +155,7 @@ function advance(game){
      pacing[plan.event]=round(clamp(prior+dose*quality*(1-before/125)*(1-prior/16),0,16));
     }
    }
-   const effective=dose*coachLevel*(window.DynastySkills?.readiness?.(mentalRoster[p.id])??1)*((window.SchoolOffice?.headAt(snapshot.id??'demo',dateFor(game.week)).ability.training??75)/75)*(window.AssistantTeam?.trainingFactor(snapshot.id??'demo',dateFor(game.week))??1)*a.talent.adaptation[key]*(1-before/125);
+   const effective=dose*coachLevel*(window.DynastySkills?.readiness?.(mentalRoster[p.id])??1)*head*assistants*a.talent.adaptation[key]*(1-before/125);
    delta[key]+=3*effective*drill.gain*Math.sqrt(demand)*(1-a.base[key]/100);
    if(drill.component){
     const prior=components[drill.component]||0;
@@ -173,8 +176,7 @@ function advance(game){
  });
  game.report={week:game.week,changes,groups:game.training?.groups.map((g,i)=>({number:i+1,set:g.load.interval>0?g.set:null}))};game.week++;game.plans=[];
 }
-function simulate(game,event){
- const teamAthletes=window.Dynasty?.state?.().schools?.[snapshot.id]?.athletes||{};
+function simulate(game,event,teamAthletes=Dynasty.state().schools?.[snapshot.id]?.athletes||{}){
  if(game.week===0||game.races[game.week])return false;
  const rows=[];
  for(const p of roster){
@@ -319,9 +321,11 @@ let game;
 try{game=await seasonStore('get',null,key)??JSON.parse(gameStorage.getItem(key))}catch{}
 if(game?.version!==1)game=newSave();
 upgradeSeason(game);
-for(const [id,athlete] of Object.entries(game.athletes||{})){const edit=Dynasty.state().profileBase?.[String(id).replace(/^(?:(?:fixed|recruit)-)+/,'')];if(edit){const revisions=athlete.profileBaseRevisions??={};for(const key of ['endurance','speed','technique'])if(Number.isFinite(edit[key])&&revisions[key]!==edit.revisions?.[key]){athlete.base[key]=edit[key];revisions[key]=edit.revisions[key]}}}
 Dynasty.syncDate(dateFor(game.week));
-const inheritedMeets=(Dynasty.state().autoplayMeets||[]).filter(meet=>meet.standings.some(row=>row.id===snapshot.id));
+{
+const world=Dynasty.state();
+for(const [id,athlete] of Object.entries(game.athletes||{})){const edit=world.profileBase?.[String(id).replace(/^(?:(?:fixed|recruit)-)+/,'')];if(edit){const revisions=athlete.profileBaseRevisions??={};for(const key of ['endurance','speed','technique'])if(Number.isFinite(edit[key])&&revisions[key]!==edit.revisions?.[key]){athlete.base[key]=edit[key];revisions[key]=edit.revisions[key]}}}
+const inheritedMeets=(world.autoplayMeets||[]).filter(meet=>meet.standings.some(row=>row.id===snapshot.id));
 if(inheritedMeets.length){
  const journal=document.createElement('details');
  const summary=document.createElement('summary');
@@ -333,6 +337,7 @@ if(inheritedMeets.length){
   journal.append(row);
  }
  el('date').after(journal);
+}
 }
 
 async function remember(){
@@ -357,11 +362,11 @@ function render(){
  for(const id of ['squads','training','dryland','weekly','meet','packs'])el(id).hidden=id!==activeView;
  el('views').querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===activeView)));
 }
-function snapshotWeek(){
+function snapshotWeek(athletes){
  const races={};
  for(const event of events){
   const sandbox={...game,races:{}};
-  if(simulate(sandbox,event))races[event]=sandbox.races[game.week].rows;
+  if(simulate(sandbox,event,athletes))races[event]=sandbox.races[game.week].rows;
  }
  game.weekly??={};game.weekly[game.week]=races;
 }
@@ -383,27 +388,38 @@ function renderWeekly(){
  ])):'<p class="muted">推进一周后，所有项目会自动生成成绩。旧存档从下一次结算开始记录完整周榜。</p>';
 }
 function renderProfile(){
- const id=activeAthlete;if(!id){el('profile').innerHTML='';return}const a=game.athletes[id];
+ const id=activeAthlete;if(!id){el('profile').innerHTML='';return}const a=game.athletes[id],world=Dynasty.state();
  el('profile').innerHTML='<h3>'+esc(names[id])+'</h3><p class="muted">'+coachEvidence[id].slice(0,3).map(p=>eventLabel(p.event)+' '+time(p.seconds)).join(' · ')+'</p>'+table(['属性层','当前值'],[
  ['基础能力',stats.map(k=>attr[k]+' '+num(a.base[k])).join('　')+Object.entries(a.base.stroke||{}).map(([k,n])=>'　'+strokes[k]+'专项 '+num(n)).join('')],
  ['天赋与性格',stats.map(k=>attr[k]+'适应性 '+Math.round(a.talent.adaptation[k]*100)+'%').join('　')+'　性格待定'],
- ['当前状态','疲劳 '+num(a.current.fatigue)+'　赛季状态 '+Math.round(a.current.form)+'　士气 '+Math.round(Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.mind?.morale??a.current.morale)+'　自信 '+Math.round(Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.mind?.confidence??65)+'　忠诚度 '+(Object.values(Dynasty.state().commitments?.[snapshot.id]||{}).find(p=>p.id===id)?.loyalty??Dynasty.state().schools?.[snapshot.id]?.athletes?.[id]?.loyalty??a.current.loyalty)],
+ ['当前状态','疲劳 '+num(a.current.fatigue)+'　赛季状态 '+Math.round(a.current.form)+'　士气 '+Math.round(world.schools?.[snapshot.id]?.athletes?.[id]?.mind?.morale??a.current.morale)+'　自信 '+Math.round(world.schools?.[snapshot.id]?.athletes?.[id]?.mind?.confidence??65)+'　忠诚度 '+(Object.values(world.commitments?.[snapshot.id]||{}).find(p=>p.id===id)?.loyalty??world.schools?.[snapshot.id]?.athletes?.[id]?.loyalty??a.current.loyalty)],
  ['后天特技',skills.join('、')+' · 待研究与专项培养'],
  ['身份与诉求',esc(a.identity.team)+' · '+esc(a.identity.role)+'　教练相性 '+a.identity.coachAffinity+'　个人诉求待定']
  ])+'<details><summary>队友相性</summary>'+table(['队友','相性'],ids.filter(other=>other!==id).map(other=>[esc(names[other]),game.affinities[pair(id,other)]]))+'</details>';
 }
 function summerRest(date){return Dynasty.rest(date)}
-function removeGraduated(date){
- const year=Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0);let decisions={};try{decisions=JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'{}').members?.[snapshot.id]||{}}catch{}
- const grades={'Fr.':1,'Freshman':1,'1st Year':1,'So.':2,'Sophomore':2,'2nd Year':2,'R-So.':2,'Jr.':3,'Junior':3,'3rd Year':3,'Sr.':4,'Senior':4,'4th Year':4,'Gr.':5,'Fifth Year':5,'5th Year':5};
- const world=Dynasty.state(), recorded=world.schools?.[snapshot.id]?.athletes||{};
- const enrolled=new Map(Object.values(world.commitments?.[snapshot.id]||{}).map(p=>[p.id,p]));
- for(let i=roster.length-1;i>=0;i--){const a=roster[i],departure=recorded[a.id]?.departedOn;if((!departure||date<departure)&&a.entryDate){const p=enrolled.get(a.id);if(p?Dynasty.recruitEligible(p,date):year-Number(a.entryDate.slice(0,4))<4)continue}else if(!departure||date<departure){const grade=grades[a.year];if(!grade)continue;const limit=grade===5?5:decisions[a.id]?.retention==='retain'?5:4;if(grade+year-2026<=limit)continue;}roster.splice(i,1);const n=ids.indexOf(a.id);if(n>=0)ids.splice(n,1);if(game.training?.assignment)delete game.training.assignment[a.id]}
+function retentionDecisions(){
+ try{return JSON.parse(gameStorage.getItem('swim-dynasty-recruit-v2')||'{}').members?.[snapshot.id]||{}}catch{return {}}
 }
-function addEnrolledRecruits(date){
+function removeGraduated(date,world=Dynasty.state(),decisions=retentionDecisions()){
+ const recorded=world.schools?.[snapshot.id]?.athletes||{};
+ const enrolled=new Map(Object.values(world.commitments?.[snapshot.id]||{}).map(p=>[p.id,p]));
+ for(let i=roster.length-1;i>=0;i--){
+  const a=roster[i],current=recorded[a.id],recruit=enrolled.get(a.id);
+  // Autoplay writes accepted fifth years on the athlete. Manual decisions can also live in members.
+  const swimmer=current||{openingYear:a.year,entryDate:a.entryDate};
+  if((!current?.departedOn||date<current.departedOn)&&
+     (a.entryDate&&recruit?Dynasty.recruitEligible(recruit,date):Dynasty.eligible(swimmer,date,decisions[a.id])))continue;
+  roster.splice(i,1);
+  const index=ids.indexOf(a.id);
+  if(index>=0)ids.splice(index,1);
+  if(game.training?.assignment)delete game.training.assignment[a.id];
+ }
+}
+function addEnrolledRecruits(date,world=Dynasty.state()){
  const fixed=(snapshot.commitments||[]).filter(p=>p.entryYear===2027&&date>=p.entryYear+'-09-01'&&Number(date.slice(0,4))-(date.slice(5)<'06-15'?1:0)-p.entryYear<4).map(p=>({id:'fixed-'+p.athleteId,name:p.name,entryDate:p.entryYear+'-09-01',marks:(p.openingEvidence?.marks||[]).filter(m=>m.date&&m.date<=date&&(!m.relay||m.relayLeadOff)&&!m.flag&&m.course==='SCY'&&Number.isFinite(m.seconds)&&m.seconds>0)}));
- const recorded=Dynasty.state().schools?.[snapshot.id]?.athletes||{};
- for(const p of [...fixed,...Dynasty.recruitsAt(snapshot.id,date)]){
+ const recorded=world.schools?.[snapshot.id]?.athletes||{};
+ for(const p of [...fixed,...Dynasty.recruitsAt(snapshot.id,date,world)]){
   if(recorded[p.id]?.departedOn&&date>=recorded[p.id].departedOn)continue;
   const existing=roster.find(a=>a.id===p.id);
   if(existing)existing.latestAidCut=p.latestAidCut;
@@ -412,21 +428,41 @@ function addEnrolledRecruits(date){
   const marks=(p.marks||[]).map(m=>({...m,id:p.id}));snapshot.results.push(...marks);coachEvidence[p.id]=marks.filter(m=>coachEvents.has(m.event)).map(m=>({...m,relative:m.seconds/(eventMedians[m.event]||m.seconds),stroke:m.event.split(' ')[1]})).sort((a,b)=>a.relative-b.relative);
   for(const m of marks)if(raceEvents.has(m.event)&&!events.includes(m.event))events.push(m.event);
   if(!game.athletes[p.id]){game.athletes[p.id]={base:{pb:marks,endurance:50,speed:50,technique:50,stroke:{}},talent:{adaptation:Object.fromEntries(stats.map(k=>[k,rand(75,125)/100])),personality:null},current:{fatigue:rand(10,25),morale:rand(55,75),loyalty:rand(65,85),form:65},skills:Object.fromEntries(skills.map(s=>[s,{unlocked:false,progress:0}])),identity:{team:snapshot.name??'Swim Dynasty Demo',role:'队员',coachAffinity:rand(35,80),aspirations:[]}};for(const other of ids)if(other!==p.id)game.affinities[pair(p.id,other)]=rand(35,80)}
-  const edit=Dynasty.state().profileBase?.[String(p.id).replace(/^(?:(?:fixed|recruit)-)+/,'')];if(edit){const revisions=game.athletes[p.id].profileBaseRevisions??={};for(const key of ['endurance','speed','technique'])if(Number.isFinite(edit[key])&&revisions[key]!==edit.revisions?.[key]){game.athletes[p.id].base[key]=edit[key];revisions[key]=edit.revisions[key]}}
+  const edit=world.profileBase?.[String(p.id).replace(/^(?:(?:fixed|recruit)-)+/,'')];if(edit){const revisions=game.athletes[p.id].profileBaseRevisions??={};for(const key of ['endurance','speed','technique'])if(Number.isFinite(edit[key])&&revisions[key]!==edit.revisions?.[key]){game.athletes[p.id].base[key]=edit[key];revisions[key]=edit.revisions[key]}}
   if(game.training)game.training.assignment[p.id]??=0;
  }
 }
-function catchUpTraining(){
- const target=Dynasty.state().date;let steps=0;
+// One immutable view per replay. The next calendar action reads a fresh world.
+function* replayTraining(world){
+ const target=world.date,athletes=world.schools?.[snapshot.id]?.athletes||{},decisions=retentionDecisions();
+ const syncRoster=date=>{removeGraduated(date,world,decisions);addEnrolledRecruits(date,world)};
+ let steps=0;
  while(dateFor(game.week)<target&&steps++<400){
-  removeGraduated(dateFor(game.week));addEnrolledRecruits(dateFor(game.week));
-  if(summerRest(dateFor(game.week))){for(const a of Object.values(game.athletes))a.current.fatigue=round(clamp(a.current.fatigue*0.55,0,100));game.report=null;game.week++;game.plans=[];continue}
+  syncRoster(dateFor(game.week));
+  if(summerRest(dateFor(game.week))){for(const a of Object.values(game.athletes))a.current.fatigue=round(clamp(a.current.fatigue*0.55,0,100));game.report=null;game.week++;game.plans=[];yield game.week;continue}
   if(!game.plans.length){const t=training();if(t.groups.every(g=>!groupTotal(g)&&!dryTotal(g.dryland||{})))game.training=autoTraining(game);game.plans=groupPlans()}
-  const plan=game.training,taper=plan?.taperWeek===game.week;advance(game);
+  const plan=game.training,taper=plan?.taperWeek===game.week;advance(game,athletes);
   if(taper){for(const g of plan.groups)g.load.recovery=0;delete plan.taperWeek}
-  snapshotWeek();
+  snapshotWeek(athletes);
+  yield game.week;
  }
- removeGraduated(dateFor(game.week));addEnrolledRecruits(dateFor(game.week));
+ syncRoster(dateFor(game.week));
+}
+function catchUpTraining(){
+ const replay=replayTraining(Dynasty.state());
+ while(!replay.next().done){ /* Complete one calendar action before saving. */ }
+}
+async function restoreTraining(){
+ const world=Dynasty.state();
+ let lastPaint=performance.now();
+ for(const week of replayTraining(world)){
+  if(performance.now()-lastPaint<40)continue;
+  el('trainingProgress').textContent='正在恢复训练记录 · '+dateFor(week)+' / '+world.date;
+  await new Promise(resolve=>setTimeout(resolve,0));
+  lastPaint=performance.now();
+ }
+ el('trainingProgress').hidden=true;
+ document.querySelector('main').inert=false;
 }
 el('advance').onclick=()=>{
  const result=Dynasty.advance();
@@ -1276,7 +1312,7 @@ el('packList').onclick=async e=>{
  }
 };
 
-catchUpTraining();
+await restoreTraining();
 if(quick){
  document.querySelectorAll('nav a[lang]').forEach(a=>a.href+='?quick=1');
  document.querySelector('[data-view=packs]').hidden=true;

@@ -972,7 +972,7 @@ window.Dynasty=(()=>{
  function recruitEligible(p,date){
   return (p.arrivalOn||p.entryDate)<=date&&(!p.departedOn||date<p.departedOn)&&seasonOf(date)<p.entryYear+(p.fifthYear?5:4);
  }
- function recruitsAt(team,date){return Object.values(load().commitments?.[team]||{}).filter(p=>p.committedOn<=date&&recruitEligible(p,date))}
+ function recruitsAt(team,date,world=load()){return Object.values(world.commitments?.[team]||{}).filter(p=>p.committedOn<=date&&recruitEligible(p,date))}
  const grades={'Fr.':1,Freshman:1,'1st Year':1,'So.':2,Sophomore:2,'2nd Year':2,'R-So.':2,'Jr.':3,Junior:3,'3rd Year':3,'Sr.':4,Senior:4,'4th Year':4,'Gr.':5,'Fifth Year':5,'5th Year':5};
  function eligible(a,date,member){if(a.departedOn&&date>=a.departedOn)return false;const year=seasonOf(date);if(a.entryDate)return recruitEligible({...a,entryYear:Number(a.entryDate.slice(0,4))},date);const grade=grades[a.openingYear];return !grade||grade+year-2026<=(grade===5||a.fifthYear||member?.retention==='retain'?5:4)}
  function raceMorale(recruit,date){

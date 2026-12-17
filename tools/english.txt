@@ -342,3 +342,4 @@
 主教练|Head coach
 助教|Assistant coach
 按住 Ctrl 或 Command 多选|Hold Ctrl or Command to select multiple swimmers
+正在恢复训练记录|Restoring training history
