@@ -592,12 +592,27 @@ function renderTransferContacts(world,year,team){
  }
  el('roster').append(box);
 }
-el('expense-spend').onclick=()=>{if(!currentTab())return;const amount=Number(el('expense-amount').value),category=el('expense-category').value,year=CoachFinance.period(state.date);if(!CoachFinance.spend(state.school,state.date,category,amount,CoachEnergy.assistantCount(),aidFor(year),annualReserved(year),buffer(year))){fail('金额无效或球队预算不足。','Invalid amount or insufficient team budget.');return}const labels={travel:['差旅','travel'],equipment:['设备','equipment']};
+el('expense-spend').onclick=()=>{
+ if(!currentTab())return;
+ const input=el('expense-amount'),status=el('expense-status');
+ if(input.value===''&&!input.validity.badInput&&status.dataset.paid==='true')return;
+ const amount=Number(input.value),category=el('expense-category').value,year=CoachFinance.period(state.date);
+ if(!CoachFinance.spend(state.school,state.date,category,amount,CoachEnergy.assistantCount(),aidFor(year),annualReserved(year),buffer(year))){
+  delete status.dataset.paid;
+  status.textContent=T('金额无效或球队预算不足。','Invalid amount or insufficient team budget.');
+  return;
+ }
+ const labels={travel:['差旅','travel'],equipment:['设备','equipment']};
  const [zhCategory,enCategory]=labels[category]||[category,category];
  const zh='已支付'+zhCategory+'开支 $'+amount+'。',en='Paid $'+amount+' for '+enCategory+'.';
- note(zh,en);save();render();el('status').textContent=T(zh,en)};
+ note(zh,en);save();render();
+ input.value='';
+ status.dataset.paid='true';
+ status.textContent=T(zh,en);
+};
+el('expense-amount').addEventListener('input',()=>{const status=el('expense-status');delete status.dataset.paid;status.textContent=''});
 el('reestimate-aid').onclick=()=>{if(!currentTab())return;if(!confirm(T('重新计算本队全部队员的估算资助，并覆盖手动修改；第五年预测保留。继续吗？','Recalculate all estimated aid for this team and overwrite manual aid edits; fifth-year projections are kept. Continue?')))return;let estimates=initialAid();for(const a of school().roster.filter(a=>a.discipline==='swimming'))Object.assign(ms(a),{aid:estimates[a.id]||0,aidSource:'estimated'});note('已按当前规则重新估算球队资助。','Re-estimated team aid under current rules.');save();render()};
-el('school').onchange=()=>{if(!currentTab())return;state.school=el('school').value;save();render()};el('search').oninput=render;el('close').onclick=()=>el('dialog').close();
+el('school').onchange=()=>{if(!currentTab())return;state.school=el('school').value;const expense=el('expense-status');delete expense.dataset.paid;expense.textContent='';save();render()};el('search').oninput=render;el('close').onclick=()=>el('dialog').close();
 el('dialog').addEventListener('close',()=>{
  if(!candidateOpener||el('dialog').open)return;
  const {id,source}=candidateOpener;candidateOpener=null;

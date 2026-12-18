@@ -157,7 +157,7 @@ Advancing a week in either training or recruiting uses the same date and coachin
 
 Assistant salaries, scholarships, recruiting, travel and equipment use the same simulated annual team budget, negotiated with the school, with initial pay of $70,000 per assistant and $95,000 per associate, adjustable by the head coach. Explicit diving-only coaches are excluded. Shared men's and women's staff are not yet apportioned, and these figures are not actual salaries. Every season automatically includes $30,000 equipment and $75,000 team travel; each recruiting visit adds $1,500; calls have no separate monetary charge. These are game assumptions, not actual costs. Opening aid estimates are no longer capped at $1,200,000, and existing fifth-year athletes are included in the current year. The game caches local pages when first opened so pages can be switched and reloaded offline; school and recruiting packs must first be imported. The main menu can export and restore a single archive containing both progress and imported data.
 
-On the Recruiting page, use **Pay expense** to record extra equipment or travel costs. A successful payment shows a confirmation and appears in **Recent activity**; invalid or unaffordable amounts do not change the budget.
+On the Recruiting page, use **Pay expense** to record extra equipment or travel costs. A successful payment shows a confirmation next to the button, clears the amount, and appears in **Recent activity**; invalid or unaffordable amounts do not change the budget.
 
 ### Shared team budget
 
