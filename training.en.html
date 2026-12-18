@@ -603,7 +603,11 @@ el('planList').onclick=e=>{
   update('Taper applied. You can still make adjustments. ');return;
  }
  if(b.dataset.stroke)training().groups[selectedGroup].stroke=b.dataset.stroke;
- else if(b.dataset.group!==undefined)selectedGroup=Number(b.dataset.group);
+ else if(b.dataset.group!==undefined){
+  selectedGroup=Number(b.dataset.group);update();
+  if(e.detail===0)el('planList').querySelector('[data-group][aria-pressed="true"]')?.focus();
+  return;
+ }
  else return;update();
 };
 
