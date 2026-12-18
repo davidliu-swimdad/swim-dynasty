@@ -546,7 +546,10 @@ el('groupControls').onclick=e=>{
    const same=previous.find(p=>p.stroke===group.stroke);
    if(same?.dryland)group.dryland=same.dryland;
   }
-  selectedGroup=0;update('Automatic plan applied. ');return;
+  const keyboard=e.detail===0;
+  selectedGroup=0;update('Automatic plan applied. ');
+  if(keyboard)el('groupControls').querySelector('[data-auto]')?.focus({preventScroll:true});
+  return;
  }
  if(!b.dataset.count)return;
  const n=Number(b.dataset.count);
