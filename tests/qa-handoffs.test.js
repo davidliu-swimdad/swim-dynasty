@@ -3,8 +3,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const recruit=fs.readFileSync('recruit.js','utf8');
 const guard=recruit.slice(recruit.indexOf('function currentTab()'),recruit.indexOf('function note('));
 let value='old',stamp='June 15/demo',message='',charges=0;
-const tab={localStorage:{getItem:()=>value},storage:'save',savedRevision:'old',shownCalendar:null,Dynasty:{calendarStamp:()=>stamp},fail:(zh,en)=>message=en};
+const tab={state:undefined,localStorage:{getItem:()=>value},storage:'save',savedRevision:'old',shownCalendar:null,Dynasty:{calendarStamp:()=>stamp},fail:(zh,en)=>message=en};
 vm.createContext(tab);vm.runInContext(guard,tab);
+assert.equal(tab.currentTab(),false);
+tab.state={date:'2026-06-15'};
 assert.equal(tab.currentTab(),true);
 tab.shownCalendar=stamp;
 value='new';if(tab.currentTab())charges++;assert.equal(charges,0);assert.match(message,/another tab/);
