@@ -207,7 +207,7 @@ If the 16-school download fails, the cached demo remains playable offline. Recon
 
 ### Late takeover and training groups
 
-Take over after 64 settled autoplay weeks. The training page replays the branch through September 6, 2027, shows progress and enables group changes when ready. Check summer breaks, arrivals, departures and accepted fifth years. Move a swimmer by keyboard and reload. The group change should persist and past weekly results should stay unchanged. The spectator timeline remains separate.
+Take over after 64 settled autoplay weeks. The training page replays the branch through September 6, 2027, shows progress and enables group changes when ready. Check summer breaks, arrivals, departures and accepted fifth years. Move a swimmer by keyboard and reload. The group change should persist and past weekly results should stay unchanged. The spectator timeline remains separate. Spectator tabs show the run’s seed in their title and heading so two runs for the same school are easy to tell apart.
 
 ### Matched playtests
 

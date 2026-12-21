@@ -549,6 +549,7 @@ el('watch-open').onclick=()=>{
  if(!tab){status.textContent=tr('浏览器阻止了新标签页。','The browser blocked the new tab.');return}
  const doc=tab.document;
  doc.title=teamName(view)+' · '+tr('观战日志','Spectator log');
+ if(runInput?.seed)doc.title+=' · '+tr('种子 ','Seed ')+runInput.seed;
  doc.documentElement.lang=document.documentElement.lang;
  const viewport=doc.createElement('meta');viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';doc.head.append(viewport);
  const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('menu.css',location.href).href;doc.head.append(css);
