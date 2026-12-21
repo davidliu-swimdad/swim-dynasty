@@ -46,7 +46,7 @@ The dataset is a work in progress: the top 300 prospects in the 2028 class each 
 
 The bundle can contain more prospects than a live save uses. For high-school recruiting, autoplay and the live opponent AI use only recruits ranked 300 or better in each class. A larger source list does not expand that AI pool.
 
-To test the JavaScript game rules locally, run `for f in tests/*.test.js; do node "$f" || break; done` with Node.js installed. For an AI tester, ask it to clone the project, download the release bundle, serve the game locally, import the single ZIP, and report reproducible findings without changing the game rules.
+To test the JavaScript game rules locally, run `node --test tests/*.test.js` with Node.js installed. For an AI tester, ask it to clone the project, download the release bundle, serve the game locally, import the single ZIP, and report reproducible findings without changing the game rules.
 
 ## Play with AI — or coach the team yourself
 
