@@ -605,14 +605,15 @@ runButton.onclick=async()=>{
  const focus=career?.team??schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
  const trainingPlan=career?null:el('trainingPlan')?.value||'',delegation=career?null:el('delegation')?.value||'';
  const trainingLoad=career?null:el('trainingLoad')?.value||'standard';
- report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,trainingLoad,delegation,trainingSettingsSource:career?'saved-career':'selected',status:'running',weeks:0,events:[],recruiting:[],workload:[]};
- copyButton.disabled=false;
- copyStatus.hidden=true;
- copyStatus.replaceChildren();
  setRunControls(true,!!career);
  let origin;
  try{if(career)origin=await SaveManager.capture()}
  catch(error){status.textContent=error.message;setRunControls(false,!!career);return}
+ // Keep the previous report paired with its timeline until the new save is ready.
+ report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,trainingLoad,delegation,trainingSettingsSource:career?'saved-career':'selected',status:'running',weeks:0,events:[],recruiting:[],workload:[]};
+ copyButton.disabled=false;
+ copyStatus.hidden=true;
+ copyStatus.replaceChildren();
  let profileTemplates;if(!origin)try{profileTemplates=JSON.parse(localStorage.getItem('sd.profile.defaults.v1'))||undefined}catch{}
  runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan,trainingLoad,delegation};
  watchPicker.value=schoolPicker.value;
