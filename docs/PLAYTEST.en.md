@@ -139,7 +139,7 @@ Spring recruiting counts reflect the cycle run during that school year. Only the
 
 The launch budget for Virginia was $2.063 million after negotiation in the ranked scenario and $2.025 million in the control. The first cycle produced 6.67 commitments per ranked run and zero in the control. The rollover now applies the correct year's operating balance, and a later signed budget updates the recruiting ledger once.
 
-In Groups, using Enter or Space on a group button moves the swimmer and puts keyboard focus on their name in the destination group. The new assignment stays after a reload.
+In Groups, using Enter or Space on a group button moves the swimmer and puts keyboard focus on their name in the destination group. The new assignment stays after a reload. When changing the number of groups with the keyboard, focus remains on the chosen group count. Reducing the count moves swimmers from removed groups into Group 1; confirm if any of those groups had pool or dryland allocations.
 # Weekly recruiting performance
 
 `node tools/benchmark-weekly.cjs 26 /tmp/swim-weekly-state.json` runs the bundled 16-school pack with seed 20261201, reporting each `Dynasty.advance()` duration and a SHA-256 state hash. Use the same pack and command on both revisions. The snapshot (and its hash) captures recruiting AI, commitments, and school state on December 7, 2026, if the run reaches that date. The 26-week example measures through December 14, but compares only that December 7 checkpoint. If the run ends before December 7, the snapshot contains the full state at the end of the run. Compare matching dates and scopes, not just the hashes. It uses the automatic-play worker in Node; browser timing can differ.

@@ -553,11 +553,12 @@ el('groupControls').onclick=e=>{
  }
  if(!b.dataset.count)return;
  const n=Number(b.dataset.count);
- if(t.groups.slice(n).some(g=>groupTotal(g)>0||dryTotal(g.dryland||{})>0)&&!confirm('缩减组数会移除被撤销组的泳池和陆上训练比例。继续？'))return;
+ if(t.groups.slice(n).some(g=>groupTotal(g)>0||dryTotal(g.dryland||{})>0)&&!confirm('缩减组数会移除被撤销组的泳池和陆上训练比例，并将这些组的队员移至第一组。继续？'))return;
  while(t.groups.length<n)t.groups.push(defaultGroup());
  t.groups.length=n;
  for(const id of ids)if(t.assignment[id]>=n)t.assignment[id]=0;
  selectedGroup=Math.min(selectedGroup,n-1);update();
+ if(e.detail===0)el('groupControls').querySelector('[data-count="'+n+'"]')?.focus({preventScroll:true});
 };
 function moveMember(id,dest){
  const t=training();if(!ids.includes(id)||!t.groups[dest])return;
