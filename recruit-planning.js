@@ -30,3 +30,19 @@ function annualReserved(year){
 function budgetFor(year){const date=state.date&&CoachFinance.period(state.date)===year?state.date:year+'-06-15';return CoachFinance.summary(state.school,date,CoachEnergy.assistantCount(),aidFor(year),annualReserved(year),buffer(year))}
 
 function gaps(){let world=typeof Dynasty!=='undefined'?Dynasty.state():{},ai=world.recruitAI;if((ai?.entryYear||world.recruitSolo?.entryYear||2028)>2028){const entry=ai?.entryYear||world.recruitSolo.entryYear,depth=ai?.teams[state.school]?.gaps||Dynasty.futureDepth(world,state.school,state.date,entry,state.members[state.school]).gaps;const result=Object.fromEntries(Object.entries(depth).map(([event,rows])=>[event,rows.map(t=>({t}))]));for(const p of (ai?.people||data.people)){const x=state.people[state.school]?.[p.id];if(!x?.offered&&!x?.committed)continue;for(const m of Object.values(best(p.marks))){const list=result[m.event]||[],i=list.findIndex(v=>m.seconds<=v.t*1.03);if(i>=0)list.splice(i,1)}}return result}let s=school(),result={},times={};const events=new Set(['50 Free','100 Free','200 Free','500 Free','1650 Free','100 Back','200 Back','100 Breast','200 Breast','100 Fly','200 Fly','200 IM','400 IM']);const roster=new Map(s.roster.filter(a=>a.discipline==='swimming').map(a=>[a.id,a]));for(const r of s.history||[]){if(!events.has(r.event)||!roster.has(r.id)||!r.date||r.date>state.date||(r.relay&&!r.relayLeadOff)||r.flag||(r.course&&r.course!=='SCY')||!Number.isFinite(r.seconds))continue;let k=r.id+'|'+r.event;if(!times[k]||r.seconds<times[k])times[k]=r.seconds}let byEvent={};for(const [k,t] of Object.entries(times)){let [id,event]=k.split('|');(byEvent[event]??=[]).push({id,t})}for(const [event,rows] of Object.entries(byEvent)){rows.sort((a,b)=>a.t-b.t);const departs=x=>{let a=roster.get(x.id),grade=years[a.year];return grade>=3&&!(grade===3&&ms(a).retention==='retain')};let original=rows.slice(0,4),departed=original.filter(departs),bench=rows.slice(4).filter(x=>years[roster.get(x.id).year]&&!departs(x));result[event]=[];for(const lost of [...departed].reverse()){let i=bench.findLastIndex(x=>x.t<=lost.t*1.03);if(i>=0)bench.splice(i,1);else result[event].push(lost)}result[event].sort((a,b)=>a.t-b.t)}const cover=(marks,requiresThreshold)=>{for(const m of Object.values(best(marks))){let list=result[m.event]||[],i=list.findIndex(x=>m.seconds<=x.t*(requiresThreshold?1:1.03));if(i>=0)list.splice(i,1)}};for(const p of s.recruits2027||[])cover(p.marks,false);for(const p of data.people){let x=state.people[state.school]?.[p.id];if(x?.offered||x?.committed)cover(p.marks,true)}return result}
+
+// Restore only completed visit evidence, not calls, offers, or candidate decisions.
+function retainCompletedVisitsAfterReset(next,world,schools){
+ next.date=world.date;
+ const allowed=new Set(schools.map(s=>s.id));
+ for(const [id,visits] of Object.entries(world.recruitVisits||{})){
+  const completed=visits.filter(v=>allowed.has(v.school)&&v.date<=world.date);
+  if(!completed.length)continue;
+  next.visits[id]=completed.map(v=>({...v}));
+  for(const v of completed){
+   next.people[v.school]??={};
+   next.people[v.school][id]={calls:0,interest:'new',offered:false,committed:false,visit:v.date};
+  }
+ }
+ return next;
+}
