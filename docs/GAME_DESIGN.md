@@ -243,13 +243,13 @@ When talks fail or the school opens a replacement search, it first considers a c
 
 ## 教练人才市场 / Coaching market
 
-学校页可模拟虚构待业主教练、其他学校在职主教练或副教练主动报价。报价包含年薪、球队预算、NCAA 目标和招募、阵容延续目标。公开招聘沿用代理及四周搜索流程。校方可以拒绝报价，也可安排中途换帅。中途换帅按交接日至合同到期日的天数结算剩余工资，由体育部承担并在学校页单独列账。校方比较新方案、目标和补偿金额，评分是初版游戏参数。
+学校页可模拟虚构待业主教练、其他学校在职主教练或副教练主动报价。报价包含年薪、球队预算、NCAA 目标和招募、阵容延续目标。所有报价字段均须填写，承诺人数和阵容延续目标若为零须明确输入 0；空白不会自动按零提交。公开招聘沿用代理及四周搜索流程。校方可以拒绝报价，也可安排中途换帅。中途换帅按交接日至合同到期日的天数结算剩余工资，由体育部承担并在学校页单独列账。校方比较新方案、目标和补偿金额，评分是初版游戏参数。
 
 在职教练可提前谈妥下一站，最早在原合同到期后的可用周一上任。当前以年度赛历作为副教练合同边界。预约期继续履行原岗位，同一候选人不能同时接受两个岗位。主教练离开后，原学校开启招聘并优先考虑副主教练代理。
 
 后续需要确定合同续签和已预约岗位冲突怎么办，谁承担主动离职后的临时交接成本，以及新教练提出的目标过高时学校怎样评估兑现能力。还可以为报价设置有效期，建立真正的自由教练名单与对手主动求职逻辑。
 
-From the School page, simulate an approach by a fictional free agent, a head coach at another school, or another school's associate or assistant. Offers include salary, team budget, NCAA finish, and recruiting and continuity goals. Public searches use the existing interim process and four-week window. The school can reject offers or schedule a mid-contract replacement. It records remaining salary from the handover date through contract expiry as an athletics department expense. The school weighs the new terms, targets and termination pay using provisional game parameters.
+From the School page, simulate an approach by a fictional free agent, a head coach at another school, or another school's associate or assistant. Offers include salary, team budget, NCAA finish, and recruiting and continuity goals. Complete every offer field; enter 0 explicitly for a zero commitment or continuity target. Blank fields are not submitted as zero. Public searches use the existing interim process and four-week window. The school can reject offers or schedule a mid-contract replacement. It records remaining salary from the handover date through contract expiry as an athletics department expense. The school weighs the new terms, targets and termination pay using provisional game parameters.
 
 Employed candidates can agree in advance and start on the first available Monday after their current contract expires. Staff contracts currently use the annual season boundary. Candidates stay at their current job until the handover and cannot accept two appointments at once. A departing head coach's school opens a search and first considers an associate as interim.
 
