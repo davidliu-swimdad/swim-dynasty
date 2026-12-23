@@ -151,4 +151,15 @@ $('form').onsubmit=e=>{
  }catch(error){status.textContent=T('保存失败：','Could not save: ')+error.message}
 };
 $('school').onchange=list;$('kind').onchange=list;$('person').onchange=render;selectSchool();list();
-BundleImport.loadComplete().then(bundle=>{catalog=bundle.recruiting;packs=bundle.schools.map(s=>s.pack);selectSchool();list()}).catch(()=>{if(!chosen.length)status.textContent=T('无法加载球队数据包。','Could not load the team bundle.')});
+// The catalog refresh rebuilds the profile form. Do not accept edits that
+// would be discarded when the asynchronous bundle load completes.
+for(const control of document.querySelectorAll('#school,#kind,#person,#form input,#form select,#form button'))control.disabled=true;
+status.textContent=T('正在载入球队数据，请稍候再编辑。','Loading team data. Please wait before editing.');
+function finishLoading(){
+ for(const id of ['school','kind','person'])$(id).disabled=false;
+ selectSchool();list();
+}
+BundleImport.loadComplete().then(bundle=>{catalog=bundle.recruiting;packs=bundle.schools.map(s=>s.pack);finishLoading()}).catch(()=>{
+ finishLoading();
+ status.textContent=chosen.length?T('无法加载完整球队包；仍可编辑当前存档中已有的档案。','Could not load the complete team bundle. Existing saved profiles are still editable.'):T('无法加载球队数据包。','Could not load the team bundle.');
+});

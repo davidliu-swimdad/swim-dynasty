@@ -259,7 +259,7 @@ The automated coach now cultivates portal targets who fill important gaps and ha
 
 ## Profile editor
 
-Go to Manual coaching → Profile editor. Select a school, category and person. Values are game settings. Historical marks, contracts and medical records remain intact.
+Go to Manual coaching → Profile editor. Wait until team data finishes loading, then select a school, category and person. If the bundle cannot load, existing saved profiles remain editable. Values are game settings. Historical marks, contracts and medical records remain intact.
 
 - **Save to current game** updates this save. Active swimmers also have loyalty, morale, confidence, fatigue, form, readiness, cumulative injury risk and individual coach bonds. Editing risk does not cure an injury.
 - **Set new-game defaults only** stores this person's long-term settings and initial affinity for the selected school. New manual and autoplay games on the same browser and site use them. Coaches match by school and opening role. Status, coach bonds, history and contracts stay with the save. Exported saves do not carry the separate browser preset. Removing a default leaves existing games intact.
