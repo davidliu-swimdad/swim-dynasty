@@ -172,7 +172,7 @@ The opening scholarship percentage for each returning swimmer is independent of 
 
 The public v0.3.0 bundle predates the tuition-residency audit and does not include the hometown or residency evidence used in the later playtest. With that bundle, the dashboard uses the out-of-state estimate for returning swimmers at public schools; an unknown label does not mean the swimmer was classified as a nonresident.
 
-Saved manual aid adjustments take priority. Older unmarked values that match the previous estimate are treated as estimates. “Re-estimate team aid” replaces the selected team's manual amounts with the current estimates and keeps fifth-year decisions. When a recruiting class closes, the game releases unaccepted offers. Accepted commitments continue to reserve aid for their four planned seasons.
+Saved manual aid adjustments take priority. Enter 0 explicitly for no aid; clearing an amount or entering a negative value keeps the previous amount. Older unmarked values that match the previous estimate are treated as estimates. “Re-estimate team aid” replaces the selected team's manual amounts with the current estimates and keeps fifth-year decisions. When a recruiting class closes, the game releases unaccepted offers. Accepted commitments continue to reserve aid for their four planned seasons.
 
 Pending AI offers reserve both budget and relevant event needs, releasing them if the recruit chooses another school. Prospects without opening results are excluded from opponent AI recruiting until data is available, rather than assumed to be walk-ons.
 
