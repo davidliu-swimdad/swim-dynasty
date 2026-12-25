@@ -76,11 +76,22 @@
   const phases={adapt:T('适应期','Adjustment'),plateau:T('平台期','Plateau'),break:T('突破期','Breakthrough'),normal:T('稳定期','Steady')};
   training.innerHTML='<h3>'+T('本周训练','This week')+'</h3><button type="button">'+T('备课 +2 小时','Prepare +2 hours')+'</button> '+(club.preparation?.date===date?club.preparation.hours:0)+'/10 h <select aria-label="'+T('个别指导','Individual coaching')+'">'+athletes.filter(a=>Dynasty.eligible(a,date,null)).map(a=>option(a.id,a.name+' · '+phases[Dynasty.phaseFor(a)]+(club.tutors?.date===date&&club.tutors.ids.includes(a.id)?' ✓':''))).join('')+'</select><button type="button">'+T('个别指导 2 小时','Coach individually for 2 hours')+'</button>';
   const tutorChoice=training.querySelector('select');
-  training.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
-   if(showStale(Dynasty.state()))return;
-   const id=tutorChoice.value;
-   if((i&&!id)||!Dynasty.planTraining(team,date,i?id:null))notice().textContent=T('请检查休息周、剩余工时或重复安排。','Check rest weeks, available time or duplicate assignments.');
-   else drawSkills(new FormData(editor));
+  tutorChoice.dataset.tutorChoice='';
+  training.querySelectorAll('button').forEach((b,i)=>{
+   const action=i?'tutor':'prepare';
+   b.dataset.trainingAction=action;
+   b.onclick=()=>{
+    if(showStale(Dynasty.state()))return;
+    const id=tutorChoice.value,focused=document.activeElement===b;
+    if((i&&!id)||!Dynasty.planTraining(team,date,i?id:null))notice().textContent=T('请检查休息周、剩余工时或重复安排。','Check rest weeks, available time or duplicate assignments.');
+    else{
+     drawSkills(new FormData(editor));
+     const choice=panel.querySelector('[data-tutor-choice]');
+     if(choice&&Array.from(choice.options).some(option=>option.value===id))choice.value=id;
+     if(focused)panel.querySelector('[data-training-action="'+action+'"]')?.focus({preventScroll:true});
+     notice().textContent=i?T('已安排个别指导（2 小时）。','Individual coaching scheduled (2 hours).'):T('已安排备课（2 小时）。','Preparation scheduled (2 hours).');
+    }
+   };
   });
   const loadField=document.createElement('label'),load=document.createElement('select');
   load.id='trainingLoad';
