@@ -77,19 +77,23 @@
   training.innerHTML='<h3>'+T('本周训练','This week')+'</h3><button type="button">'+T('备课 +2 小时','Prepare +2 hours')+'</button> '+(club.preparation?.date===date?club.preparation.hours:0)+'/10 h <select aria-label="'+T('个别指导','Individual coaching')+'">'+athletes.filter(a=>Dynasty.eligible(a,date,null)).map(a=>option(a.id,a.name+' · '+phases[Dynasty.phaseFor(a)]+(club.tutors?.date===date&&club.tutors.ids.includes(a.id)?' ✓':''))).join('')+'</select><button type="button">'+T('个别指导 2 小时','Coach individually for 2 hours')+'</button>';
   const tutorChoice=training.querySelector('select');
   tutorChoice.dataset.tutorChoice='';
+  const trainingStatus=document.createElement('p');
+  trainingStatus.id='training-action-status';trainingStatus.className='note';trainingStatus.setAttribute('role','status');
+  training.append(trainingStatus);
+  const trainingNotice=()=>el('training-action-status');
   training.querySelectorAll('button').forEach((b,i)=>{
    const action=i?'tutor':'prepare';
    b.dataset.trainingAction=action;
    b.onclick=()=>{
     if(showStale(Dynasty.state()))return;
     const id=tutorChoice.value,focused=document.activeElement===b;
-    if((i&&!id)||!Dynasty.planTraining(team,date,i?id:null))notice().textContent=T('请检查休息周、剩余工时或重复安排。','Check rest weeks, available time or duplicate assignments.');
+    if((i&&!id)||!Dynasty.planTraining(team,date,i?id:null))trainingNotice().textContent=T('请检查休息周、剩余工时或重复安排。','Check rest weeks, available time or duplicate assignments.');
     else{
      drawSkills(new FormData(editor));
      const choice=panel.querySelector('[data-tutor-choice]');
      if(choice&&Array.from(choice.options).some(option=>option.value===id))choice.value=id;
      if(focused)panel.querySelector('[data-training-action="'+action+'"]')?.focus({preventScroll:true});
-     notice().textContent=i?T('已安排个别指导（2 小时）。','Individual coaching scheduled (2 hours).'):T('已安排备课（2 小时）。','Preparation scheduled (2 hours).');
+     trainingNotice().textContent=i?T('已安排个别指导（2 小时）。','Individual coaching scheduled (2 hours).'):T('已安排备课（2 小时）。','Preparation scheduled (2 hours).');
     }
    };
   });
@@ -182,7 +186,7 @@
    training.append(line);
   }
   panel.prepend(training);
-  const editor=el('skill-plan'), notice=()=>panel.querySelector('[role="status"]');
+  const editor=el('skill-plan'), notice=()=>panel.querySelector('#skill-plan + [role="status"]');
   if(selection){
    for(const key of ['coach','domain','athlete'])editor.elements[key].value=selection.get(key);
    editor.elements.supervised.checked=selection.has('supervised');
