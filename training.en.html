@@ -388,7 +388,7 @@ function renderWeekly(){
  ])):'<p class="muted">Advance one week to generate times for every event. Older saves start full weekly tracking on the next advance. </p>';
 }
 function renderProfile(){
- const id=activeAthlete;if(!id){el('profile').innerHTML='';return}const a=game.athletes[id],world=Dynasty.state();
+ const id=activeAthlete;if(!id||!ids.includes(id)){activeAthlete=null;el('profile').innerHTML='';return}const a=game.athletes[id],world=Dynasty.state();
  el('profile').innerHTML='<h3>'+esc(names[id])+'</h3><p class="muted">'+coachEvidence[id].slice(0,3).map(p=>eventLabel(p.event)+' '+time(p.seconds)).join(' · ')+'</p>'+table(['Attribute layer','Current value'],[
  ['Base ability',stats.map(k=>attr[k]+' '+num(a.base[k])).join('　')+Object.entries(a.base.stroke||{}).map(([k,n])=>'　'+strokes[k]+'Specialty '+num(n)).join('')],
  ['Traits and personality',stats.map(k=>attr[k]+'Adaptability '+Math.round(a.talent.adaptation[k]*100)+'%').join('　')+'　Personality pending'],
