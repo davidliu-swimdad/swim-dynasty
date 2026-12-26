@@ -212,7 +212,7 @@ function meet(world,date,focus,kind,group){
    rows.filter(row=>row.place<=8).map(row=>({event,team:row.teamId,name:row.name,place:row.place,points:row.points})))};
 }
 function pursueFlip(focus,date,plans,output,diagnostics){
- if(date.slice(5)<'01-04'||date.slice(5)>'02-21')return;
+ if(Dynasty.recruitingClosed?.(date)||date.slice(5)<'01-04'||date.slice(5)>'02-21')return;
  const world=Dynasty.state(),year=Number(date.slice(0,4)),entryYear=year+1;
  const ledger=world.recruitAI.teams[focus];
  const room=Math.max(0,Math.min(...[0,1,2,3].map(offset=>ledger.years[entryYear+offset]??0)));
@@ -261,7 +261,7 @@ function pursueFlip(focus,date,plans,output,diagnostics){
 }
 
 function maintainCommitments(team,date){
- if(date.slice(5)<'01-04'||date.slice(5)>'02-21')return;
+ if(Dynasty.recruitingClosed?.(date)||date.slice(5)<'01-04'||date.slice(5)>'02-21')return;
  const world=Dynasty.state(),year=Number(date.slice(0,4))+1;
  const people=Object.values(world.commitments?.[team]||{}).filter(p=>p.entryYear===year&&!Dynasty.flipLocked(p,date));
  people.sort((a,b)=>Dynasty.recruitAffinity(world,a,team)-Dynasty.recruitAffinity(world,b,team));

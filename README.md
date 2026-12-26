@@ -73,3 +73,8 @@ The game code is licensed under [GNU AGPL v3.0](LICENSE). Offline data packs are
 ### Demo departures and signing conditions
 Accepting an interim agreement ends the demo tenure and returns you home even before week one advances. Choose a pack school for a separate autoplay run.
 New time conditions accept English and Chinese individual SCY event names (e.g. 100 Free or 100 自由泳). Invalid events cost no trust. Existing terms remain literal and settled signings are unchanged.
+
+### Training and offline help
+- Taper edits apply for one week. Settlement restores the prior groups, pool and dryland plans. Older saves without a backup cannot recover an overwritten plan.
+- Regular training uses a browser write lock. Refresh stale training tabs after changes, calendar advances, resets or imports elsewhere. Use a modern browser with Web Locks on localhost or HTTPS.
+- Recruiting, skills and playtesting guides are available offline. After editing Markdown, maintainers run `node tools/build-help.cjs` with markdown-it 15.2.1 and verify with `--check`. Players need no dependencies.

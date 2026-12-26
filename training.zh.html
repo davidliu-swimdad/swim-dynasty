@@ -30,6 +30,9 @@
 <script src="school-evidence.js"></script><script src="coach-strategy.js"></script><script src="school-office.js"></script><script src="career-gate.js"></script><script src="school-watch.js"></script><script src="coach-finance.js"></script><script src="recruit-season-ai.js"></script><script src="skills.js"></script><script src="dynasty-state.js"></script>
 <script type="module">
 const quick=new URLSearchParams(location.search).get('quick')==='1';
+const lockName='swim-training-write';
+const exclusive=fn=>quick||!navigator.locks?fn():navigator.locks.request(lockName,fn);
+await exclusive(async()=>{
 const gameStorage=quick?sessionStorage:localStorage;
 const quickId=quick?(sessionStorage.getItem('swim-dynasty-quick-id')||crypto.randomUUID()):'';
 if(quick)sessionStorage.setItem('swim-dynasty-quick-id',quickId);
@@ -340,7 +343,9 @@ if(inheritedMeets.length){
 }
 }
 
-async function remember(){
+let pendingWrite=Promise.resolve();
+function remember(){return pendingWrite=writeTraining()}
+async function writeTraining(){
  try{await seasonStore('put',structuredClone(game),key);gameStorage.removeItem(key);return true}catch{return false}
 }
 const notify=text=>el('msg').textContent=text;
@@ -442,7 +447,12 @@ function* replayTraining(world){
   if(summerRest(dateFor(game.week))){for(const a of Object.values(game.athletes))a.current.fatigue=round(clamp(a.current.fatigue*0.55,0,100));game.report=null;game.week++;game.plans=[];yield game.week;continue}
   if(!game.plans.length){const t=training();if(t.groups.every(g=>!groupTotal(g)&&!dryTotal(g.dryland||{})))game.training=autoTraining(game);game.plans=groupPlans()}
   const plan=game.training,taper=plan?.taperWeek===game.week;advance(game,athletes);
-  if(taper){for(const g of plan.groups)g.load.recovery=0;delete plan.taperWeek}
+  if(game.taperBackup?.week===game.week-1){
+   game.training=game.taperBackup.training;
+   delete game.taperBackup;
+   selectedGroup=Math.min(selectedGroup,game.training.groups.length-1);
+  }
+  else if(taper){for(const g of plan.groups)g.load.recovery=0;delete plan.taperWeek}
   snapshotWeek(athletes);
   yield game.week;
  }
@@ -598,7 +608,9 @@ el('planList').onclick=e=>{
  }
  if(b.hasAttribute('data-taper')){
   if(!upcomingTaperMeet())return;
-  if(!confirm('将各组泳池计划设为恢复、清空陆上负荷？应用后仍可手动调整。'))return;
+  if(!confirm('将各组泳池计划设为恢复、清空陆上负荷？只影响本周，可手动调整。下周恢复原计划。'))return;
+  const current=training();
+  if(game.taperBackup?.week!==game.week)game.taperBackup={week:game.week,training:structuredClone(current)};
   for(const g of training().groups){
    g.load=Object.fromEntries(Object.keys(types).map(key=>[key,key==='recovery'?100:0]));
    g.dryland={};
@@ -1328,7 +1340,40 @@ if(quick){
  if(!game.meet)loadMeet(builtinMeets[0]);
  activeView=game.week?'meet':'training';
  update('赛前一周试玩：先安排训练和比赛阵容，再推进一周结算比赛。试玩与正式存档分开。');
-}else update();
+ }else{
+ const revisionKey='training-write-revision';
+ const stamp=()=>JSON.stringify([localStorage.getItem(revisionKey),Dynasty.state().activeSchool,Dynasty.state().date]);
+ let seen=stamp();
+ // Serialize edits, calendar advances and pack changes with unified save restoration.
+ for(const node of document.querySelectorAll('main [id],header [id],body > [id]')){
+  for(const type of ['onclick','onchange','oninput','ondrop']){
+   const handle=node[type];
+   if(!handle||node.id==='views'||node.id==='eventTabs')continue;
+   node[type]=event=>{
+    if(type==='ondrop'){
+     event.preventDefault();
+     const value=event.dataTransfer.getData('text/plain');
+     event={target:event.target,preventDefault(){},dataTransfer:{getData:()=>value}};
+    }
+    return exclusive(async()=>{
+    if(seen!==stamp()){
+     document.querySelector('main').inert=true;
+     const msg=document.documentElement.lang==='en'?'Training or the active save changed elsewhere. Reload before editing.':'训练计划或当前存档已在别处更新，请刷新后再操作。';
+     el('trainingProgress').hidden=false;
+     el('trainingProgress').textContent=msg;
+     alert(msg);return;
+    }
+    localStorage.setItem(revisionKey,crypto.randomUUID());
+    try{await handle.call(node,event);await pendingWrite}
+    finally{seen=stamp()}
+   });
+   };
+  }
+ }
+ update();
+ await pendingWrite;
+}
+});
 
 </script>
 <script src="offline.js"></script></body></html>

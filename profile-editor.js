@@ -159,7 +159,17 @@ function finishLoading(){
  selectSchool();list();
  for(const id of ['school','kind','person'])$(id).disabled=!$('school').value;
 }
-BundleImport.loadComplete().then(bundle=>{catalog=bundle.recruiting;packs=bundle.schools.map(s=>s.pack);finishLoading()}).catch(()=>{
+Promise.allSettled([BundleImport.loadRecruiting?.(),BundleImport.loadComplete()]).then(([local,complete])=>{
+ const bundle=complete.value;
+ const imported=local.value;
+ if(imported?.schools?.length&&Array.isArray(imported.people)){
+  catalog=imported;
+  status.textContent=T('候选人来源：本机招募包和当前存档。','Candidates from the local recruiting pack and current save.');
+ }else if(bundle)catalog=bundle.recruiting;
+ else throw Error('Missing catalog');
+ packs=bundle?.schools?.map(s=>s.pack)||[];
+ finishLoading();
+}).catch(()=>{
  finishLoading();
  status.textContent=chosen.length?T('无法加载完整球队包；仍可编辑当前存档中已有的档案。','Could not load the complete team bundle. Existing saved profiles are still editable.'):T('无法加载球队数据包。','Could not load the team bundle.');
 });

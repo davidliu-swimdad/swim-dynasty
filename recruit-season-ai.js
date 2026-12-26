@@ -434,7 +434,7 @@ function stepInternal(x,date,playerState){
  for(const t of Object.values(ai.teams)){if(t.id===ai.player)continue;t.calls??={};
  t.classPlan=planClass(x,ai,t,date);
  const hours=coachTime(),w=workWeek(t,date);
- if(!root.Dynasty?.rest(date)){const trained=w.trained?w.work:hours.allocateGroup(staff(t),w.work,hours.trainingHours,w.hosting||0);if(trained){w.trained=true;w.work=trained;for(const coach of staff(t))if(coach.experience)coach.experience.training=(coach.experience.training||0)+hours.trainingHours}}let strategy=t.strategy||'baseline';if(strategy==='adaptive'){let gaps=Object.values(availableGaps(t)).reduce((n,v)=>n+v.length,0);strategy=(gaps<=12&&t.pool>=50000&&t.remaining27>=0)?'focus':'broad'}
+ if(!root.Dynasty?.rest(date)){const trained=w.trained?w.work:hours.allocateGroup(staff(t),w.work,hours.trainingHours,w.hosting||0);if(trained){w.trained=true;w.work=trained;for(const coach of staff(t))if(coach.experience)coach.experience.training=(coach.experience.training||0)+hours.trainingHours}}if(root.Dynasty?.recruitingClosed?.(date))continue;let strategy=t.strategy||'baseline';if(strategy==='adaptive'){let gaps=Object.values(availableGaps(t)).reduce((n,v)=>n+v.length,0);strategy=(gaps<=12&&t.pool>=50000&&t.remaining27>=0)?'focus':'broad'}
  const insurance=needsInsurance(t);
  const priorityScore=p=>reservations(t,p,true).length*2+(301-grade(p))/125+(insurance&&grade(p)<=100?2:0);
  const prospects=ai.people.filter(p=>p.marks.length&&!ai.decisions[p.id]&&(t.calls[p.id]||0)<2&&
