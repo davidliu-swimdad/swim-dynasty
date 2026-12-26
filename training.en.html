@@ -1339,7 +1339,7 @@ if(quick){
  el('meetFile').closest('details').hidden=true;
  if(!game.meet)loadMeet(builtinMeets[0]);
  activeView=game.week?'meet':'training';
- update('One-week demo: plan training and your lineup, then advance a week to race. This demo is separate from your main save.');
+ update('One-week demo: plan training and your lineup, advance one week, then choose Simulate and score meet on the Meet tab. This demo is separate from your main save.');
  }else{
  const revisionKey='training-write-revision';
  const stamp=()=>JSON.stringify([localStorage.getItem(revisionKey),Dynasty.state().activeSchool,Dynasty.state().date]);

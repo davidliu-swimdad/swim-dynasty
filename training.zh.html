@@ -359,7 +359,7 @@ function render(){
  el('date').textContent=dateFor(game.week)+' · '+weekLabel(game.week+1);
  const payroll=CoachFinance.settle(snapshot.id??'demo',dateFor(game.week),CoachEnergy.assistantCount());
  el('coachEnergy').textContent='本周可用工时：'+CoachEnergy.remaining(dateFor(game.week))+' / '+CoachEnergy.capacity()+' 小时 · 副教练 '+CoachEnergy.assistantCount()+' · 扣除助教工资后的预算（奖学金待招募页核算） $'+payroll.remaining.toLocaleString('en-US',{maximumFractionDigits:0});
- el('coachEnergy').textContent+=' · '+CoachEnergy.hours(dateFor(game.week)).map(c=>(c.name||(c.role==='head'?'主教练':'助教'))+' '+c.remaining+'/'+c.capacity).join(' · ');
+ el('coachEnergy').textContent+=' · '+CoachEnergy.hours(dateFor(game.week)).map(c=>(c.headIdentity==='player'&&c.name==='Head coach'?'主教练':c.name||(c.role==='head'?'主教练':'助教'))+' '+c.remaining+'/'+c.capacity).join(' · ');
  renderGroups();renderDryland();
  el('report').innerHTML=game.report?'<p>截至 '+dateFor(game.report.week+1)+'</p>'+table(['队员','耐力变化','速度变化','技术变化','疲劳变化','陆上净疲劳','赛季状态'],game.report.changes.map(p=>[esc(names[p.id]),...stats.map(k=>signed(p.delta[k])),num(p.before)+' → '+num(p.after),p.dryland===undefined?'—':signed(p.dryland),p.formBefore===undefined?'—':num(p.formBefore)+' → '+num(p.formAfter)])):'<p class="muted">推进一周后查看训练效果。</p>';
  renderProfile();
@@ -1339,7 +1339,7 @@ if(quick){
  el('meetFile').closest('details').hidden=true;
  if(!game.meet)loadMeet(builtinMeets[0]);
  activeView=game.week?'meet':'training';
- update('赛前一周试玩：先安排训练和比赛阵容，再推进一周结算比赛。试玩与正式存档分开。');
+ update('赛前一周试玩：先安排训练和比赛阵容，推进一周后，在比赛页点击「模拟并结算比赛」。试玩与正式存档分开。');
  }else{
  const revisionKey='training-write-revision';
  const stamp=()=>JSON.stringify([localStorage.getItem(revisionKey),Dynasty.state().activeSchool,Dynasty.state().date]);
