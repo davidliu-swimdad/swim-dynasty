@@ -48,6 +48,8 @@ The bundle can contain more prospects than a live save uses. For high-school rec
 
 To test the JavaScript game rules locally, run `node --test tests/*.test.js` with Node.js installed. For an AI tester, ask it to clone the project, download the release bundle, serve the game locally, import the single ZIP, and report reproducible findings without changing the game rules.
 
+**Public bug reports:** For a layout, keyboard or interaction problem, first try **Manual coaching → One-week match demo** in a fresh browser profile. It uses fictional data; Start autoplay may use the bundled 16-school data instead. Include the game version or short commit, language, browser and window size, keyboard or pointer, screen, short reproduction steps, expected and observed behavior, and whether the fictional demo reproduces the problem. A cropped screenshot of the fictional demo is optional. For a bug that only happens with a complete pack or an older save, say so without uploading the save, full diagnostic, or athlete-linked results.
+
 ## Play with AI — or coach the team yourself
 
 Swim Dynasty can also be played with the help of an AI coding agent such as Claude Code or Codex.
