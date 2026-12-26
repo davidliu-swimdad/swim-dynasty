@@ -51,3 +51,45 @@ assert.equal(athlete.entryDate,'2025-08-20');
 assert(D.eligible(athlete,'2029-06-15',null));
 assert(!D.eligible(athlete,'2030-06-15',null));
 console.log('PASS real outside transfer enrollment, graduation eligibility, legacy save repair');
+
+// A legacy swimmer can transfer twice while the source entry date is still
+// missing. Exercise the real packed save path, rather than only the live portal.
+const legacyDate='2029-06-14',departedOn='2028-09-01',originalArrival='2027-09-01',newArrival='2028-09-01';
+const marks=[{event:'100 Free',seconds:50,date:'2027-05-01',relay:false}];
+const history=[{date:'2028-09-04',rest:false,delta:0.001,fatigue:10}];
+function legacyPair(id,from,arrivalOn,extra={}){
+ const person={id,personId:id,name:'Synthetic '+id,entryYear:2025,arrivalOn,committedOn:arrivalOn,transferFrom:from,aid:40000,marks,...extra};
+ const athlete={id,name:person.name,arrivalOn,marks,history,...('entryDate' in extra?{entryDate:extra.entryDate}:{}),...('departedOn' in extra?{departedOn:extra.departedOn}:{})};
+ return {person,athlete};
+}
+const originalHop=legacyPair('two-hop','outside',originalArrival,{departedOn});
+const finalHop=legacyPair('two-hop','stanford',newArrival);
+const explicit=legacyPair('explicit','stanford',newArrival,{entryDate:'2025-08-20'});
+const unmatched=legacyPair('unmatched','stanford',newArrival);
+unmatched.athlete.arrivalOn=originalArrival;
+const notTransfer=legacyPair('not-transfer',undefined,newArrival);
+const invalidYear=legacyPair('invalid-year','stanford',newArrival,{entryYear:'2025'});
+const pairs=[finalHop,explicit,unmatched,notTransfer,invalidYear];
+const legacy={version:1,date:legacyDate,activeSchool:'cal',schools:{
+ stanford:{athletes:{'two-hop':originalHop.athlete},trained:[],rested:[]},
+ cal:{athletes:Object.fromEntries(pairs.map(({athlete})=>[athlete.id,athlete])),trained:[],rested:[]}},
+ commitments:{stanford:{'two-hop':originalHop.person},cal:Object.fromEntries(pairs.map(({person})=>[person.id,person]))}};
+storage.set(D.key,D.serialize(legacy));
+w=D.state();
+const transferred=w.schools.cal.athletes['two-hop'],term=w.commitments.cal['two-hop'];
+assert.equal(w.commitments.stanford['two-hop'].entryDate,'2025-09-01');
+assert.equal(term.entryDate,'2025-09-01');
+assert.equal(transferred.entryDate,'2025-09-01');
+assert(D.eligible(transferred,legacyDate,null));
+assert(!D.eligible(transferred,'2029-06-15',null));
+assert(D.recruitsAt('cal',legacyDate,w).some(a=>a.id==='two-hop'));
+assert(!D.recruitsAt('cal','2029-06-15',w).some(a=>a.id==='two-hop'));
+assert.equal(term.aid,40000);assert.equal(term.arrivalOn,newArrival);
+assert.equal(JSON.stringify(transferred.marks),JSON.stringify(marks));
+assert.equal(JSON.stringify(transferred.history),JSON.stringify(history));
+assert.equal(w.schools.cal.athletes.explicit.entryDate,'2025-08-20');
+assert.equal(w.commitments.cal.explicit.entryDate,'2025-08-20');
+assert.equal(w.commitments.cal.unmatched.entryDate,'2025-09-01');
+for(const id of ['unmatched','not-transfer','invalid-year'])assert.equal(w.schools.cal.athletes[id].entryDate,undefined);
+for(const id of ['not-transfer','invalid-year'])assert.equal(w.commitments.cal[id].entryDate,undefined);
+console.log('PASS two-hop legacy packed save and migration safeguards');
