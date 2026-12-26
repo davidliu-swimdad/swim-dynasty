@@ -226,7 +226,7 @@ window.Dynasty=(()=>{
  }
  function staffCare(team,date,respond=true,policy){
   const x=load(),club=x.schools[team];
-  if(!club||x.date!==date||rest(date)||x.activeSchool!==team)return;
+  if(!club||x.date!==date||rest(date)||(x.activeSchool||'demo')!==team)return;
   const staff=skillStaff(team,date);
   const rank=c=>recoveryProfile(c).management+(recoveryProfile(c).prevention?20:0);
   staff.sort((a,b)=>rank(b)-rank(a));

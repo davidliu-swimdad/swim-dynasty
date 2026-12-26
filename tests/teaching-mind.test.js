@@ -236,3 +236,23 @@ test('same alert responds to head style, annual target and renewal pressure',()=
  assert.ok(decision('flex',1,false).incentive>base.incentive);
  assert.ok(decision('flex',12,true).incentive>base.incentive);
 });
+
+test('staff review works for an implicit demo career but not an inactive team',()=>{
+ const game=setup(),D=game.Dynasty;
+ game.CoachEnergy.selectTeam('demo',[]);
+ D.register({id:'demo',roster:[{id:'a',name:'Demo Swimmer',year:'Freshman',discipline:'swimming'}]});
+ D.register({id:'stanford',roster:[{id:'b',name:'Fixture Swimmer',year:'Freshman',discipline:'swimming'}]});
+ for(let i=0;i<7;i++)D.advance();
+ const w=D.state(),date=w.date,remaining=()=>game.CoachEnergy.remaining(date),initial=remaining();
+ assert.equal(w.activeSchool??null,null);
+ assert.equal(w.schools.demo.athletes.a.planCycle.weeks,7);
+ D.staffCare('stanford',date);
+ assert.equal(remaining(),initial);
+ assert.equal(D.state().schools.stanford.athletes.b.session,undefined);
+ D.staffCare('demo',date);
+ assert.equal(remaining(),initial-1);
+ assert.equal(D.state().schools.demo.athletes.a.session.kind,'analysis');
+ assert.equal(D.state().activeSchool??null,null);
+ D.staffCare('demo',date);
+ assert.equal(remaining(),initial-1);
+});
