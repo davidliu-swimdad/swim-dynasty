@@ -605,29 +605,57 @@ runButton.onclick=async()=>{
  const focus=career?.team??schoolPicker.value, strategy=Object.fromEntries(Object.entries(pickers).map(([kind,picker])=>[kind,picker.value]));
  const trainingPlan=career?null:el('trainingPlan')?.value||'',delegation=career?null:el('delegation')?.value||'';
  const trainingLoad=career?null:el('trainingLoad')?.value||'standard';
+ const oldTakeoverDisabled=takeoverButton.disabled;
+ takeoverButton.disabled=true;
  setRunControls(true,!!career);
  let origin;
  try{if(career)origin=await SaveManager.capture()}
- catch(error){status.textContent=error.message;setRunControls(false,!!career);return}
- // Keep the previous report paired with its timeline until the new save is ready.
- report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,trainingLoad,delegation,trainingSettingsSource:career?'saved-career':'selected',status:'running',weeks:0,events:[],recruiting:[],workload:[]};
- copyButton.disabled=false;
- copyStatus.hidden=true;
- copyStatus.replaceChildren();
+ catch(error){status.textContent=error.message;takeoverButton.disabled=oldTakeoverDisabled;setRunControls(false,!!career);return}
+ // Keep the previous report and timeline until the worker returns actual run data.
  let profileTemplates;if(!origin)try{profileTemplates=JSON.parse(localStorage.getItem('sd.profile.defaults.v1'))||undefined}catch{}
- runInput={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan,trainingLoad,delegation};
- watchPicker.value=schoolPicker.value;
- watchControls.hidden=false;
- weekPicker.replaceChildren();
- settledWeek=0;takeoverButton.disabled=true;resumeLink.hidden=true;watchRows=[];watchTabs.clear();
- timeline.replaceChildren();
- status.textContent=tr('开始推进赛历…','Advancing the calendar…');
- const worker=new Worker('auto-play-worker.js');
+ const input={bundle,focus,strategy,seed,origin,profileTemplates,trainingPlan,trainingLoad,delegation};
+ let worker,started=false,finished=false;
+ const opening=[];
+ function beginReport(){
+  if(started)return;
+  started=true;
+  report={format:'swim-dynasty-autoplay-debug-v1',school:focus,seed,strategy,trainingPlan,trainingLoad,delegation,trainingSettingsSource:career?'saved-career':'selected',status:'running',weeks:0,events:[],recruiting:[],workload:[]};
+  runInput=input;
+  copyButton.disabled=false;
+  copyStatus.hidden=true;
+  copyStatus.replaceChildren();
+  watchPicker.value=schoolPicker.value;
+  watchControls.hidden=false;
+  weekPicker.replaceChildren();
+  settledWeek=0;takeoverButton.disabled=true;resumeLink.hidden=true;watchRows=[];watchTabs.clear();
+  timeline.replaceChildren();
+ }
  function unlock(){
-  worker.terminate();
+  finished=true;
+  worker?.terminate();
   setRunControls(false,!!career);
  }
- worker.onmessage=({data})=>{
+ function fail(message){
+  if(finished)return;
+  unlock();
+  const reason=message||tr('试玩失败','Autoplay failed');
+  if(started){report.status='failed';report.error=reason}
+  else takeoverButton.disabled=oldTakeoverDisabled;
+  status.textContent=reason;
+ }
+ function receive({data}){
+  if(finished)return;
+  if(data.type==='error'){fail(data.message);return}
+  if(!['progress','events','result'].includes(data.type))return;
+  if(!started){
+   if(data.type!=='result'&&!(data.count>0)){opening.push(data);return}
+   beginReport();
+   for(const entry of opening)apply(entry);
+   opening.length=0;
+  }
+  apply(data);
+ }
+ function apply(data){
   if(data.type==='progress'||data.type==='events'){
    if(data.date){report.date=data.date;status.textContent=tr('已推进 ','Advanced ')+data.date}
    report.weeks=data.count??report.weeks;
@@ -642,7 +670,6 @@ runButton.onclick=async()=>{
    return;
   }
   unlock();
-  if(data.type==='error'){report.status='failed';report.error=data.message;status.textContent=data.message;return}
   const result=data.result;
   report.status='complete';report.date=result.date;report.weeks=result.count;
   status.textContent=teamName(focus)+' · '+result.date+' · '+tr('已完成 ','Completed ')+result.count+tr(' 周',' weeks');
@@ -650,6 +677,11 @@ runButton.onclick=async()=>{
   const debug=document.createElement('details');debug.append(text('summary',tr('复盘信息','Replay information')),text('p',tr('系统种子 ','Generated seed ')+result.seed));
   timeline.append(debug);
  };
- worker.onerror=error=>{unlock();report.status='failed';report.error=error.message;status.textContent=error.message||tr('试玩失败','Autoplay failed')};
- worker.postMessage(runInput);
+ status.textContent=tr('开始推进赛历…','Advancing the calendar…');
+ try{
+  worker=new Worker('auto-play-worker.js');
+  worker.onmessage=receive;
+  worker.onerror=error=>fail(error.message);
+  worker.postMessage(input);
+ }catch(error){fail(error?.message)}
 };
