@@ -73,7 +73,15 @@ function setRunControls(running,spectating){
   control.parentElement.style.display=spectating?'none':'';
  }
 }
+function demoDeparture(){
+ try{
+  const w=JSON.parse(localStorage.getItem('swim-dynasty-unified-v1')||'null');
+  if((w?.activeSchool||'demo')==='demo')return SchoolOffice.departure('demo',w?.date||'2026-06-15');
+ }catch{}
+}
 async function loadBundle(){
+ const demo=demoDeparture();
+ if(demo)el('career-status').textContent=careerText(demo)+' · '+tr('演示队已离任。可另选学校自动试玩。','Demo tenure ended. Choose another school for autoplay.');
  status.textContent=tr('正在载入 16 校离线包…','Loading the 16-school offline bundle…');
  try{
   bundle=await BundleImport.loadComplete();
@@ -97,7 +105,7 @@ function readCareer(){
  try{
   const world=JSON.parse(localStorage.getItem('swim-dynasty-unified-v1')||'null');
   const team=world?.activeSchool;
-  const departure=team&&SchoolOffice.departure(team,world.date);
+  const departure=team&&team!=="demo"&&SchoolOffice.departure(team,world.date);
   return departure?{team,departure}:null;
  }catch{return null}
 }

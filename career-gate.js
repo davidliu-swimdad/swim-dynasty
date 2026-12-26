@@ -5,7 +5,7 @@
  function ended(){
   try{
    const current=JSON.parse(localStorage.getItem('swim-dynasty-unified-v1')||'null');
-   return !!SchoolOffice.departure(current?.activeSchool,current?.date);
+   return !!SchoolOffice.departure(current?.activeSchool||'demo',current?.date||'2026-06-15');
   }catch{return false}
  }
  function redirect(){if(ended())location.replace(home)}

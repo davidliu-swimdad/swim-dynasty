@@ -82,6 +82,22 @@ assert.equal(history[0].date,topicDate);assert.equal(history[1].affinityBefore,t
 assert.equal(D.state().recruitAffinity.p.michigan?.callHistory,undefined);
 assert(!('academicsWeight' in academics));
 let date=start(11);
+for(const event of ['100自由泳','100 Free SCY','100 freestyle','100free']){
+ assert.equal(D.signingEvent(event),'100 Free');
+}
+for(const event of ['400 Free','200 Relay','100 Free LCM','']){
+ const before=store.get(D.key);
+ assert.throws(()=>D.preSignAction('virginia','p','virginia',date,'condition',{event,seconds:50,deadline:'2027-11-30'}));
+ assert.equal(store.get(D.key),before);
+}
+const initial=JSON.parse(store.get(D.key));
+initial.commitments.virginia.p.marks=[{event:'100 Free',seconds:49,date:'2027-11-20'}];
+store.set(D.key,JSON.stringify(initial));
+D.preSignAction('virginia','p','virginia',date,'condition',{event:'100 自由泳',seconds:50,deadline:'2027-11-30'});
+assert.equal(D.state().commitments.virginia.p.preSigning.condition.event,'100 Free');
+assert(D.advance().ok);
+assert(D.state().commitments.virginia.p.signedOn);
+date=start(11);
 D.preSignAction('virginia','p','virginia',date,'condition',{event:'100 Free',seconds:42,deadline:'2027-11-30'});
 assert.equal(D.state().schoolTrust.length,1);
 assert(D.advance().ok);

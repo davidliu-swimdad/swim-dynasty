@@ -374,9 +374,14 @@ function renderPreSigning(world,team){
      if(action==='gap')opts.room=budgetFor(p.entryYear+4).remaining;
      if(action==='condition'){
       if(!confirm(T('单方面改条件会扣信用。继续吗？','Changing terms unilaterally costs trust. Continue?')))return;
-      opts.event=prompt(T('项目，例如 100 Breast','Event, e.g. 100 Breast'))||'';
+      const raw=prompt(T('短池码个人项目，例如 100 蛙泳','Individual SCY event, e.g. 100 Breast'));
+      if(raw===null)return;
+      opts.event=Dynasty.signingEvent(raw);
+      if(!opts.event){alert(T('无效的个人项目，未修改签约条件。','Invalid individual event. Signing terms unchanged.'));return}
       opts.seconds=Number(prompt(T('成绩门槛（秒）','Time standard in seconds')));
+      if(!opts.seconds)return;
       opts.deadline=prompt(T('截止日期','Deadline'),Dynasty.signingDate(p));
+      if(!opts.deadline)return;
      }
      const result=Dynasty.preSignAction(from,id,team,state.date,action,opts);
      render();

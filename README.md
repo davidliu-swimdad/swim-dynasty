@@ -69,3 +69,7 @@ Prefer to make the decisions yourself? Play directly in the browser and build yo
 ## License
 
 The game code is licensed under [GNU AGPL v3.0](LICENSE). Offline data packs are distributed separately as release assets.
+
+### Demo departures and signing conditions
+Accepting an interim agreement ends the demo tenure and returns you home even before week one advances. Choose a pack school for a separate autoplay run.
+New time conditions accept English and Chinese individual SCY event names (e.g. 100 Free or 100 自由泳). Invalid events cost no trust. Existing terms remain literal and settled signings are unchanged.

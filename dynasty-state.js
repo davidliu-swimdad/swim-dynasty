@@ -878,6 +878,14 @@ window.Dynasty=(()=>{
   const sorted=[...offers].sort((a,b)=>b.detail.total-a.detail.total||a.school.localeCompare(b.school));
   return sorted.find(o=>!canStay||o.detail.total>original.total);
  }
+ function signingEvent(value){
+  const key=String(value??'').trim().toLowerCase().replace(/\s+/g,'').replace(/scy$/,'');
+  const match=key.match(/^(50|100|200|400|500|1000|1650)(.+)$/);
+  if(!match)return null;
+  const stroke=new Map([['Free',['free','freestyle','自由泳']],['Back',['back','backstroke','仰泳']],['Breast',['breast','breaststroke','蛙泳']],['Fly',['fly','butterfly','蝶泳']],['IM',['im','individualmedley','混合泳','个人混合泳']]].flatMap(([s,n])=>n.map(k=>[k,s]))).get(match[2]);
+  const distances=stroke==='Free'?[50,100,200,500,1000,1650]:stroke==='IM'?[100,200,400]:[50,100,200];
+  return stroke&&distances.includes(+match[1])?match[1]+' '+stroke:null;
+ }
  function preSignAction(from,id,team,date,action,options={}){
   const x=load(), p=x.commitments?.[from]?.[id];
   if(!p||x.date!==date||(x.activeSchool||'demo')!==team||flipLocked(p,date))throw Error('Signing is locked');
@@ -912,9 +920,10 @@ window.Dynasty=(()=>{
   }else if(action==='sign'){
    state.confirmOriginal=true; delete state.condition;
   }else if(action==='condition'){
-   if(state.condition||!(options.event||'').trim()||!Number.isFinite(options.seconds)||options.seconds<=0||
+   const event=signingEvent(options.event);
+   if(state.condition||!event||!Number.isFinite(options.seconds)||options.seconds<=0||
       !(date<options.deadline&&options.deadline<=signingDate(p)))throw Error('Invalid condition');
-   state.condition={event:options.event,seconds:options.seconds,deadline:options.deadline};
+   state.condition={event,seconds:options.seconds,deadline:options.deadline};
    addCommitmentAffinity(x,p,from);
    updateAffinity(affinityRecord(x,p,from),-15);
    (x.schoolTrust??=[]).push({team,date,kind:'revoked',personId:id,coach:rootHead(team,date)});
@@ -1900,5 +1909,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPreferences,tutorEffect,defaultsKey,defaults,editAttributes,developmentTrait,baseFactor,creditLimit,phaseFor,coachingStyle,staffCare,recoveryProfile,planTraining,developmentPlan,chooseTraining,chooseTrainingLoad,coachRatings,creditQuote,financeTransfer,visitReserve,expenseQuote,financeExpense,strokePar,concernWeight,specialtyFit,counsel,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {swimmerPreferences,signingEvent,tutorEffect,defaultsKey,defaults,editAttributes,developmentTrait,baseFactor,creditLimit,phaseFor,coachingStyle,staffCare,recoveryProfile,planTraining,developmentPlan,chooseTraining,chooseTrainingLoad,coachRatings,creditQuote,financeTransfer,visitReserve,expenseQuote,financeExpense,strokePar,concernWeight,specialtyFit,counsel,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
 })();
