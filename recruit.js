@@ -728,8 +728,8 @@ el('demo').onclick=async()=>{if(!currentTab())return;if(!confirm(T('载入演示
 
 // This preview uses game budget and gap calculations and does not alter the save.
 el('ai-title').textContent=T('16 校 AI 招募试算','16-school AI recruiting simulation');
-el('ai-note').textContent=T('按开档资料和当前资助预测试算，不写入正式存档；2027 年赤字尚未解决的学校不能给出有奖学金的报价。','Uses opening data and current aid estimates without changing the save. Schools with an unresolved 2027 deficit cannot make funded offers.');
-el('ai-budget-label').prepend(document.createTextNode(T('年度预算 $ ','Annual budget $ ')));
+el('ai-note').textContent=T('按开档资料和当前资助预测试算，不写入正式存档；预算和策略只影响试算，随机种子也用于启用正式对手 AI。2027 年赤字尚未解决的学校不能给出有奖学金的报价。','Uses opening data and current aid estimates without changing the save. Budget and strategy are preview-only; the seed is also used to enable live opponent AI. Schools with an unresolved 2027 deficit cannot make funded offers.');
+el('ai-budget-label').prepend(document.createTextNode(T('试算年度预算 $ ','Preview annual budget $ ')));
 el('ai-seed-label').prepend(document.createTextNode(T('随机种子 ','Seed ')));
 el('ai-mode-label').prepend(document.createTextNode(T('试算策略 ','Preview strategy ')));
 el('ai-run').textContent=T('运行 AI 试算','Run AI simulation');
