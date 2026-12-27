@@ -34,7 +34,7 @@ If a custom start date leaves a school without opening swim times, the pack card
 
 Versioned offline packs can be attached to [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases). The data collection pipeline runs separately. This repository includes the game, its localization, design, and fictional demo.
 
-To update English UI copy, edit `tools/english.txt` and run `python3 tools/build_english.py` after changing the Chinese source page. The generated English training page ships with the game.
+**Maintaining both training languages:** Edit the checked-in `training.zh.html` and `training.en.html` together, keeping behavior and visible copy in sync. The old dictionary-based `tools/build_english.py` and `tools/english.txt` are not up to date with the shipped pages; the generator currently stops on missing translations. Do not use it to overwrite the reviewed English page or bypass its translation check. Run `node --test tests/*.test.js`, then open both training pages in a browser, switch languages, and verify the changed behavior and shared save.
 
 ## Recruiting and saves
 

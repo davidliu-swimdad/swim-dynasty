@@ -34,7 +34,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 后续可通过 [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases) 更新带版本的离线包。数据采集流程独立运行，仓库提供游戏代码、语言资源、设计和虚构演示数据。
 
-更新中文界面程序后，可以编辑 `tools/english.txt` 并运行 `python3 tools/build_english.py`，生成英文训练页面。
+**维护双语训练界面：** 请同时修改仓库中的 `training.zh.html` 和 `training.en.html`，保持功能与界面文案一致。旧版词典生成器 `tools/build_english.py` 及 `tools/english.txt` 尚未跟上当前页面；生成器目前会因缺少翻译而停止。不要用它覆盖已审核的英文页面，也不要绕过翻译检查。运行 `node --test tests/*.test.js`，再用浏览器打开两种训练页面、切换语言，核对改动和共用存档。
 
 ## 招募与存档
 
