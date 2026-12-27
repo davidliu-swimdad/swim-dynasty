@@ -271,3 +271,30 @@ test('pre-portal raises protect each component and reserve funds only on accepta
  }
  assert.equal(outcomes.size,2);
 });
+
+test('unselected built-in demo can negotiate retention without granting access to other schools',()=>{
+ const {D,E,team,CoachFinance:F,localStorage}=setup(11);
+ const date='2027-07-12',world=D.state();
+ world.date=date;
+ world.schools[team].baselineAwards={p:{amount:40000,fullCost:80000}};
+ world.schools.demo=JSON.parse(JSON.stringify(world.schools[team]));
+ delete world.activeSchool;
+ localStorage.setItem(D.key,JSON.stringify(world));
+ E.selectTeam('demo',[]);
+ assert(D.retentionCandidates('demo',date,{}).some(p=>p.id==='p'));
+ const hours=E.remaining(date),before=D.state();
+ assert.throws(()=>D.negotiateRetention(team,'p',date,40000,2000,50000),/unavailable/);
+ assert.throws(()=>D.negotiateRetention('demo','p','2027-07-05',40000,2000,50000),/unavailable/);
+ assert.throws(()=>D.negotiateRetention('demo','p',date,39999,2000,50000),/Protected aid/);
+ assert.equal(E.remaining(date),hours);
+ assert.deepEqual(D.state(),before);
+ const result=D.negotiateRetention('demo','p',date,40000,2000,50000);
+ assert.equal(E.remaining(date),hours-2);
+ assert.equal(D.state().schools.demo.retentionTalks[2027].p.increase,result.accepted?2000:0);
+ assert.equal(F.baselineTransferAid(D.state(),'demo',2027,'p'),result.accepted?2000:0);
+ assert.equal(D.state().activeSchool,undefined);
+ assert.deepEqual(D.state().schools[team],before.schools[team]);
+ assert.throws(()=>D.negotiateRetention('demo','p',date,40000,2000,50000),/unavailable/);
+ D.selectSchool(team);
+ assert.throws(()=>D.negotiateRetention('demo','p',date,40000,2500,50000),/unavailable/);
+});

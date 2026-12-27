@@ -1823,7 +1823,7 @@ window.Dynasty=(()=>{
  }
  function negotiateRetention(team,id,date,base,bonus,room,members){
   const x=load(),year=seasonOf(date);
-  if(x.date!==date||x.activeSchool!==team)throw Error('Retention negotiation unavailable');
+  if(x.date!==date||(x.activeSchool||'demo')!==team)throw Error('Retention negotiation unavailable');
   const candidate=returningAthletes(x,team,date,members).find(row=>row.id===id);
   if(!candidate)throw Error('Retention negotiation unavailable');
   if(!Number.isFinite(base)||base<candidate.base||base>Math.max(candidate.base,candidate.fullCost)||
