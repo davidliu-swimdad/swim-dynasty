@@ -4,16 +4,23 @@ const years={'Fr.':1,'Freshman':1,'1st Year':1,'So.':2,'Sophomore':2,'2nd Year':
 function best(marks){let out={};for(const m of marks||[]){if(!m.date||m.date>state.date||(m.relay&&!m.relayLeadOff)||m.flag||(m.course&&m.course!=='SCY')||!Number.isFinite(m.seconds))continue;let old=out[m.event],converted=m.kind==='converted';if(!old||(old.kind==='converted'&&!converted)||((old.kind==='converted')===converted&&m.seconds<old.seconds))out[m.event]=m}return out}
 const eventSearchStrokes={free:['freestyle','自由泳','自'],back:['backstroke','仰泳','仰'],breast:['breaststroke','蛙泳','蛙'],fly:['butterfly','蝶泳','蝶'],im:['individual medley','混合泳','混']};
 const normalizeSearch=text=>text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
-function matchesCandidateSearch(p,query){
- if(!query||normalizeSearch(p.name).includes(query))return true;
+function matchesEventSearch(event,query){
+ if(!query)return false;
  const distanceQuery=query.match(/^(\d+)\s*(?:(?:yards?|yds?|码)\s*)?(.*)$/);
  const needle=(distanceQuery?distanceQuery[2]:query).replace(/ /g,'');
- return Object.keys(best(p.marks)).some(event=>{
-  const raw=normalizeSearch(event),[distance,stroke]=raw.split(' ');
-  if(distanceQuery&&distance!==distanceQuery[1])return false;
-  return (!distanceQuery&&raw.includes(query))||[stroke,...(eventSearchStrokes[stroke]||[])]
-   .some(label=>label?.replace(/ /g,'').includes(needle));
- });
+ const raw=normalizeSearch(event),[distance,stroke]=raw.split(' ');
+ if(distanceQuery&&distance!==distanceQuery[1])return false;
+ return (!distanceQuery&&raw.includes(query))||[stroke,...(eventSearchStrokes[stroke]||[])]
+  .some(label=>label?.replace(/ /g,'').includes(needle));
+}
+function matchesCandidateSearch(p,query){
+ if(!query||normalizeSearch(p.name).includes(query))return true;
+ return Object.keys(best(p.marks)).some(event=>matchesEventSearch(event,query));
+}
+function candidateDisplayMarks(p,query){
+ const marks=Object.values(best(p.marks));
+ if(!query)return marks;
+ return marks.sort((a,b)=>Number(matchesEventSearch(b.event,query))-Number(matchesEventSearch(a.event,query)));
 }
 function initialAid(){return Object.fromEntries(Object.entries(CoachFinance.rosterAid(school(),data.schoolCosts?.[school().name])).map(([id,p])=>[id,p.amount]))}
 function ms(a){state.members[state.school]??={};return state.members[state.school][a.id]??={aidSource:'estimated',retention:'unknown'}}
