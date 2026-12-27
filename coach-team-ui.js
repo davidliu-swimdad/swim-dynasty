@@ -74,15 +74,25 @@
    athletes.filter(a=>a.skills||a.skillFocus).map(a=>'<p>'+esc(a.name)+' · '+(a.skillFocus?labels[S.domains.indexOf(a.skillFocus)]+' · ':'')+Object.entries(a.skills||{}).map(([d,v])=>labels[S.domains.indexOf(d)]+' '+v.toFixed(1)).join(' / ')+'</p>').join('');
   const training=document.createElement('section'),club=w.schools[team];
   const phases={adapt:T('适应期','Adjustment'),plateau:T('平台期','Plateau'),break:T('突破期','Breakthrough'),normal:T('稳定期','Steady')};
+  const restWeek=Dynasty.rest(date);
   const tutorEligible=athletes.filter(a=>Dynasty.eligible(a,date,null)&&!['out','rehab'].includes(a.health?.stage));
   training.innerHTML='<h3>'+T('本周训练','This week')+'</h3><button type="button">'+T('备课 +2 小时','Prepare +2 hours')+'</button> '+(club.preparation?.date===date?club.preparation.hours:0)+'/10 h <select aria-label="'+T('个别指导','Individual coaching')+'">'+(tutorEligible.length?tutorEligible.map(a=>option(a.id,a.name+' · '+phases[Dynasty.phaseFor(a)]+(club.tutors?.date===date&&club.tutors.ids.includes(a.id)?' ✓':''))).join(''):option('',T('暂无可指导队员','No swimmers available')))+'</select><button type="button">'+T('个别指导 2 小时','Coach individually for 2 hours')+'</button>';
   const tutorChoice=training.querySelector('select');
   tutorChoice.dataset.tutorChoice='';
-  tutorChoice.disabled=!tutorEligible.length;
-  tutorChoice.setAttribute('aria-describedby','tutor-availability');
-  training.querySelectorAll('button')[1].disabled=!tutorEligible.length;
+  tutorChoice.disabled=restWeek||!tutorEligible.length;
+  tutorChoice.setAttribute('aria-describedby',restWeek?'rest-week-training-note':'tutor-availability');
+  training.querySelectorAll('button')[0].disabled=restWeek;
+  training.querySelectorAll('button')[1].disabled=restWeek||!tutorEligible.length;
+  if(restWeek){
+   const note=document.createElement('p');
+   note.id='rest-week-training-note';
+   note.textContent=T('本周为休息周：暂停备课、个别指导及训练复核与伤病跟进；仍可进行招募。','Rest week: preparation, individual coaching, weekly training reviews and injury-care scheduling are paused. Recruiting is still available.');
+   training.querySelector('h3').after(note);
+   for(const control of [tutorChoice,...training.querySelectorAll('button')])control.setAttribute('aria-describedby',note.id);
+  }
   const tutorHelp=document.createElement('p');
   tutorHelp.id='tutor-availability';
+  tutorHelp.hidden=restWeek;
   tutorHelp.textContent=T('伤停和康复中的队员暂不能安排个别指导；请使用本周伤病跟进。','Swimmers who are injured or in rehab are unavailable for individual coaching; schedule weekly injury care instead.');
   training.append(tutorHelp);
   const trainingStatus=document.createElement('p');
@@ -170,7 +180,7 @@
    info.append(evidence,review,choice);training.append(info);
   }
   const care=document.createElement('button');
-  care.type='button';care.dataset.weeklyCare='';care.textContent=T('安排本周分析与伤病跟进','Schedule weekly reviews and injury care');
+  care.type='button';care.disabled=restWeek;if(restWeek)care.setAttribute('aria-describedby','rest-week-training-note');care.dataset.weeklyCare='';care.textContent=T('安排本周分析与伤病跟进','Schedule weekly reviews and injury care');
   const strategy=document.createElement('select');
   for(const [value,label] of Object.entries({adaptive:T('赛前按风险判断','Assess pre-meet risk'),reduce:T('赛前预警即减量','Reduce on pre-meet alert'),race:T('赛前预警仍备战','Continue on pre-meet alert')})){
    const option=document.createElement('option');option.value=value;option.textContent=label;strategy.append(option);
