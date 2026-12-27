@@ -319,9 +319,15 @@ function renderRelationships(world,team,year){
    choice.onchange();
    row.append(choice,label,button(T('心理支持（2 小时）','Support conversation (2 hours)'),'counsel',a.id,choice,review));
   }
-  if(!discussion?.roleOn)row.append(button(T('谈竞技定位（1 小时）','Discuss role (1 hour)'),'role',a.id));
+  const discussedThisWeek=discussion?.week===CoachEnergy.week(date);
+  if(discussedThisWeek){
+   const note=document.createElement('small');
+   note.textContent=T(' 本周已谈过竞技定位或离队；每名队员每周限一次。',' Role or departure discussed this week; one such conversation per swimmer per week.');
+   row.append(note);
+  }
+  if(!discussion?.roleOn&&!discussedThisWeek)row.append(button(T('谈竞技定位（1 小时）','Discuss role (1 hour)'),'role',a.id));
   if(cycle<entry+4&&discussion?.answer!=='accepted'&&(discussion?.requests||0)<2&&(recruits.get(a.id)??a).transferIntentFor!==cycle&&(recruits.get(a.id)??a).retentionReviews?.[cycle]===undefined&&
-     discussion?.week!==CoachEnergy.week(date))
+     !discussedThisWeek)
    row.append(button(T('协商自愿离队（2 小时）','Discuss voluntary departure (2 hours)'),'departure',a.id));
   box.append(row);
  }
