@@ -387,7 +387,7 @@ function renderWeekly(){
  const legacy=game.races?.[game.week-1];
  const previous=game.weekly?.[game.week-1]?.[activeEvent]??(legacy?.event===activeEvent?legacy.rows:[]);
  const last=Object.fromEntries(previous.map(r=>[r.id,r.total]));
- el('result').innerHTML=rows?.length?'<p class="muted">as of '+dateFor(game.week)+' · Simulated times. Viewing and scoring use no energy. </p>'+table(['Place / Swimmer','This week','Opening baseline','vs. season start','vs. last week'],rows.slice(0,8).map((r,i)=>[
+ el('result').innerHTML=rows?.length?'<p class="muted">as of '+dateFor(game.week)+' · Simulated times. Viewing and scoring use no energy. </p><p>All '+rows.length+' swimmers with a simulated time in this event.</p>'+table(['Place / Swimmer','This week','Opening baseline','vs. season start','vs. last week'],rows.map((r,i)=>[
   (i+1)+' · '+esc(names[r.id]),'<strong>'+time(r.total)+'</strong>',time(r.base)+(r.estimate?' <small>Converted</small>':''),difference(round(r.total-r.base)),
   difference(last[r.id]===undefined?undefined:round(r.total-last[r.id]))
  ])):'<p class="muted">Advance one week to generate times for every event. Older saves start full weekly tracking on the next advance. </p>';

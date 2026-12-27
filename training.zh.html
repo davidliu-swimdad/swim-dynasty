@@ -387,7 +387,7 @@ function renderWeekly(){
  const legacy=game.races?.[game.week-1];
  const previous=game.weekly?.[game.week-1]?.[activeEvent]??(legacy?.event===activeEvent?legacy.rows:[]);
  const last=Object.fromEntries(previous.map(r=>[r.id,r.total]));
- el('result').innerHTML=rows?.length?'<p class="muted">截至 '+dateFor(game.week)+' · 虚拟成绩，查看和结算均不消耗体力。</p>'+table(['名次 / 队员','本周','开档基准','较赛季初','较上周'],rows.slice(0,8).map((r,i)=>[
+ el('result').innerHTML=rows?.length?'<p class="muted">截至 '+dateFor(game.week)+' · 虚拟成绩，查看和结算均不消耗体力。</p><p>本项目有模拟成绩的全部 '+rows.length+' 名队员。</p>'+table(['名次 / 队员','本周','开档基准','较赛季初','较上周'],rows.map((r,i)=>[
   (i+1)+' · '+esc(names[r.id]),'<strong>'+time(r.total)+'</strong>',time(r.base)+(r.estimate?' <small>换算</small>':''),difference(round(r.total-r.base)),
   difference(last[r.id]===undefined?undefined:round(r.total-last[r.id]))
  ])):'<p class="muted">推进一周后，所有项目会自动生成成绩。旧存档从下一次结算开始记录完整周榜。</p>';
