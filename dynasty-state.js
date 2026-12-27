@@ -1730,7 +1730,7 @@ window.Dynasty=(()=>{
  }
  function counsel(team,id,date,worker=null,supervise=false){
   const x=load(),a=x.schools[team]?.athletes?.[id],p=a?.mind;
-  if(x.activeSchool!==team||date!==x.date||!p?.issue||!eligible(a,date,null)||p.talk===date)return false;
+  if((x.activeSchool||'demo')!==team||date!==x.date||!p?.issue||!eligible(a,date,null)||p.talk===date)return false;
   const staff=skillStaff(team,date),lead=staff[0];
   if(worker&&!staff.some(c=>c.worker===worker))return false;
   const prior=gameStorage.getItem('swim-dynasty-coach-hours-v3');
