@@ -271,6 +271,7 @@ function renderRelationships(world,team,year){
   const b=document.createElement('button');b.textContent=label;
   b.onclick=()=>{
    if(!currentTab())return;
+   const restoreDiscussionFocus=(action==='role'||action==='departure')&&document.activeElement===b;
    if(action==='promise'&&!confirm(T('承诺让队员在本赛季下一场实际结算的大赛出场。兑现加 5 点，跳票扣 7 点。继续？','Promise a lineup spot in the next scored major meet this season? Keeping it adds five loyalty points. Breaking it costs seven.')))return;
    try{
     let result;
@@ -286,6 +287,7 @@ function renderRelationships(world,team,year){
     if(result==='accepted')fail('队员同意在门户开放后寻求转会。名额和资助仍保留。','The swimmer agreed to seek a transfer when the portal opens. Her spot and aid stay reserved.');
     else if(result==='declined')fail('队员拒绝离队。','The swimmer declined to leave.');
     else fail('已记录。','Recorded.');
+    if(restoreDiscussionFocus)el('roster').querySelector('[data-discussion-status="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});
    }catch{fail('行动不可用。请检查工时、预算和使用次数。','Check coaching hours, budget and action limits.')}
   };
   return b;
@@ -322,6 +324,8 @@ function renderRelationships(world,team,year){
   const discussedThisWeek=discussion?.week===CoachEnergy.week(date);
   if(discussedThisWeek){
    const note=document.createElement('small');
+   note.dataset.discussionStatus=a.id;
+   note.tabIndex=-1;
    note.textContent=T(' 本周已谈过竞技定位或离队；每名队员每周限一次。',' Role or departure discussed this week; one such conversation per swimmer per week.');
    row.append(note);
   }
