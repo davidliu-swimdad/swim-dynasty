@@ -128,11 +128,12 @@ window.Dynasty=(()=>{
  // Older transfer pools could lack an entry date, including subsequent transfers.
  // Restore the eligibility metadata without touching historic results or awards.
  function repairTransferDates(x){
-  for(const [team,people] of Object.entries(x.commitments||{}))for(const p of Object.values(people)){
-   if(typeof p.transferFrom!=='string'||!p.transferFrom||!Number.isInteger(p.entryYear))continue;
-   p.entryDate??=p.entryYear+'-09-01';
+  for(const [team,people] of Object.entries(x.commitments||{}))for(const p of Object.values(people||{})){
+   if(typeof p?.transferFrom!=='string'||!p.transferFrom||!Number.isInteger(p.entryYear)||p.entryYear<1000||p.entryYear>9999)continue;
    const athlete=x.schools?.[team]?.athletes?.[p.id];
-   if(athlete&&athlete.arrivalOn===p.arrivalOn)athlete.entryDate??=p.entryDate;
+   const match=athlete&&p.arrivalOn&&athlete.arrivalOn===p.arrivalOn;
+   p.entryDate??=(match&&athlete.entryDate)||p.entryYear+'-09-01';
+   if(match)athlete.entryDate??=p.entryDate;
   }
   return x;
  }

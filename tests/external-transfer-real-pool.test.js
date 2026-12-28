@@ -69,7 +69,9 @@ const unmatched=legacyPair('unmatched','stanford',newArrival);
 unmatched.athlete.arrivalOn=originalArrival;
 const notTransfer=legacyPair('not-transfer',undefined,newArrival);
 const invalidYear=legacyPair('invalid-year','stanford',newArrival,{entryYear:'2025'});
-const pairs=[finalHop,explicit,unmatched,notTransfer,invalidYear];
+const rosterDated=legacyPair('dated','outside',newArrival);
+rosterDated.athlete.entryDate='2025-08-25';
+const pairs=[rosterDated,finalHop,explicit,unmatched,notTransfer,invalidYear];
 const legacy={version:1,date:legacyDate,activeSchool:'cal',schools:{
  stanford:{athletes:{'two-hop':originalHop.athlete},trained:[],rested:[]},
  cal:{athletes:Object.fromEntries(pairs.map(({athlete})=>[athlete.id,athlete])),trained:[],rested:[]}},
@@ -87,6 +89,7 @@ assert(!D.recruitsAt('cal','2029-06-15',w).some(a=>a.id==='two-hop'));
 assert.equal(term.aid,40000);assert.equal(term.arrivalOn,newArrival);
 assert.equal(JSON.stringify(transferred.marks),JSON.stringify(marks));
 assert.equal(JSON.stringify(transferred.history),JSON.stringify(history));
+assert.equal(w.commitments.cal.dated.entryDate,'2025-08-25');
 assert.equal(w.schools.cal.athletes.explicit.entryDate,'2025-08-20');
 assert.equal(w.commitments.cal.explicit.entryDate,'2025-08-20');
 assert.equal(w.commitments.cal.unmatched.entryDate,'2025-09-01');
