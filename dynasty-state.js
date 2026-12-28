@@ -125,7 +125,18 @@ window.Dynasty=(()=>{
  function researchValues(levels){
   return Object.fromEntries(Object.entries(levels).map(([k,n])=>[k,-160*Math.log(1-n/100)]));
  }
- function load(){if(inPlaytest&&playtestWorld)return playtestWorld;try{let x=JSON.parse(gameStorage.getItem(key));if(x?.version===1)return repairArchivedRecruiting(unpack(decodeHistories(decodePeople(expandSections(x)))))}catch{}return {...freshProfiles(),version:1,date:start,schools:Object.fromEntries(schoolIds.map(id=>[id,{trained:[],rested:[]}]))}}
+ // Older transfer pools could lack an entry date, including subsequent transfers.
+ // Restore the eligibility metadata without touching historic results or awards.
+ function repairTransferDates(x){
+  for(const [team,people] of Object.entries(x.commitments||{}))for(const p of Object.values(people)){
+   if(typeof p.transferFrom!=='string'||!p.transferFrom||!Number.isInteger(p.entryYear))continue;
+   p.entryDate??=p.entryYear+'-09-01';
+   const athlete=x.schools?.[team]?.athletes?.[p.id];
+   if(athlete&&athlete.arrivalOn===p.arrivalOn)athlete.entryDate??=p.entryDate;
+  }
+  return x;
+ }
+ function load(){if(inPlaytest&&playtestWorld)return playtestWorld;try{let x=JSON.parse(gameStorage.getItem(key));if(x?.version===1)return repairTransferDates(repairArchivedRecruiting(unpack(decodeHistories(decodePeople(expandSections(x))))))}catch{}return {...freshProfiles(),version:1,date:start,schools:Object.fromEntries(schoolIds.map(id=>[id,{trained:[],rested:[]}]))}}
  function serialize(x=load()){const data=encodeHistories(encodePeople(pack(x))),plain=JSON.stringify(data);return plain.length>4000000?JSON.stringify(compactSections(data)):plain}
  function save(x){if(inPlaytest){playtestWorld=x;return}gameStorage.setItem(key,serialize(x))}
  function rest(date){let y=Number(date.slice(0,4)),d=new Date(Date.UTC(y,7,24,12));d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);let first=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+7);return date===first||date===d.toISOString().slice(0,10)}
@@ -1474,7 +1485,7 @@ window.Dynasty=(()=>{
   }
   const commitments=(x.commitments??={})[team]??={};
   commitments[portal.personId]={id:source.id,personId:portal.personId,name:source.name,entryYear:source.entryYear,
-   entryDate:source.entryDate,arrivalOn,committedOn:arrivalOn,fullCost,aid:amount,annualBonus,marks:source.marks,
+   entryDate:source.entryDate??source.entryYear+'-09-01',arrivalOn,committedOn:arrivalOn,fullCost,aid:amount,annualBonus,marks:source.marks,
    locationState:source.locationState,fifthYear:!!portal.fifthYear,transferFrom:portal.from};
 
  }
