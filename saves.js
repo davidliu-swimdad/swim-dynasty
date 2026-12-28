@@ -1,11 +1,15 @@
 'use strict';
 const english=new URLSearchParams(location.search).get('lang')==='en',T=(zh,en)=>english?en:zh,el=id=>document.getElementById(id);
-document.documentElement.lang=english?'en':'zh-CN';el('home').href=english?'en.html':'index.html';el('home').textContent=T('主菜单','Main menu');el('title').textContent=T('统一存档','Game saves');el('description').textContent=T('导出包含赛历、训练、招募、工资、工时以及已导入球队和招募数据。导入会替换当前浏览器中的游戏进度。存档可能包含运动员姓名和模拟招募决定，请勿公开上传。','Export the calendar, training, recruiting, payroll, coaching hours and imported school and recruiting data together. Import replaces the current game in this browser. A save may contain athlete names and simulated recruiting decisions; do not post it publicly.');el('export').textContent=T('导出当前存档','Export game');el('import-label').prepend(document.createTextNode(T('导入存档 ','Import game ')));
-el('export').onclick=async()=>{try{const archive=await SaveManager.capture();if(!archive.local['swim-dynasty-unified-v1']){el('status').textContent=T('还没有可导出的存档。请先从主菜单开始游戏。','No game to export yet. Start a game from the main menu first.');return;}SaveManager.validate(archive);const blob=new Blob([JSON.stringify(archive)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='swim-dynasty-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent=T('存档已生成。','Save generated.')}catch(e){el('status').textContent=T('导出失败：','Export failed: ')+e.message}};
+const maxImportBytes=100*1024*1024;
+const exportStatus=blob=>blob.size>maxImportBytes
+ ?T('存档已生成，但超过 100 MiB，当前版本无法导入。请保留原浏览器进度；此文件仅供归档。','Save generated, but it exceeds 100 MiB and cannot be imported by this version. Keep your original browser progress; this file is for archival use only.')
+ :T('存档已生成。','Save generated.');
+document.documentElement.lang=english?'en':'zh-CN';el('home').href=english?'en.html':'index.html';el('home').textContent=T('主菜单','Main menu');el('title').textContent=T('统一存档','Game saves');el('description').textContent=T('导出包含赛历、训练、招募、工资、工时以及已导入球队和招募数据。导入上限为 100 MiB（104,857,600 字节），导入会替换当前浏览器中的游戏进度。存档可能包含运动员姓名和模拟招募决定，请勿公开上传。','Export the calendar, training, recruiting, payroll, coaching hours and imported school and recruiting data together. Import accepts files up to 100 MiB (104,857,600 bytes) and replaces the current game in this browser. A save may contain athlete names and simulated recruiting decisions; do not post it publicly.');el('export').textContent=T('导出当前存档','Export game');el('import-label').prepend(document.createTextNode(T('导入存档 ','Import game ')));
+el('export').onclick=async()=>{try{const archive=await SaveManager.capture();if(!archive.local['swim-dynasty-unified-v1']){el('status').textContent=T('还没有可导出的存档。请先从主菜单开始游戏。','No game to export yet. Start a game from the main menu first.');return;}SaveManager.validate(archive);const blob=new Blob([JSON.stringify(archive)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='swim-dynasty-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent=exportStatus(blob)}catch(e){el('status').textContent=T('导出失败：','Export failed: ')+e.message}};
 el('import').onchange=async e=>{
  const file=e.target.files[0],status=el('status');if(!file)return;
  try{
-  if(file.size>100*1024*1024){status.textContent=T('存档超过 100 MB，无法导入。','This save is over 100 MB and cannot be imported.');return;}
+  if(file.size>maxImportBytes){status.textContent=T('存档超过 100 MiB，当前版本无法导入。','This save is over 100 MiB and cannot be imported by this version.');return;}
   let archive;
   try{archive=SaveManager.validate(JSON.parse(await file.text()));}
   catch{status.textContent=T('无法读取存档。请选择从「统一存档」导出的 JSON 文件。','Cannot read this save. Choose a JSON file exported from Game saves.');return;}
@@ -33,9 +37,10 @@ SaveManager.previousBranches().then(keys=>{
  button.onclick=async()=>{
   try{
    const branch=await SaveManager.previousBranch(selected.value);
-   const url=URL.createObjectURL(new Blob([JSON.stringify(branch)],{type:'application/json'}));
+   const blob=new Blob([JSON.stringify(branch)],{type:'application/json'}),url=URL.createObjectURL(blob);
    const link=document.createElement('a');link.href=url;link.download='swim-dynasty-before-takeover.json';link.click();
    setTimeout(()=>URL.revokeObjectURL(url),30000);
+   el('status').textContent=exportStatus(blob);
   }catch(error){el('status').textContent=error.message}
  };
  el('export').after(selected,button);
