@@ -1741,7 +1741,7 @@ window.Dynasty=(()=>{
  }
  function counsel(team,id,date,worker=null,supervise=false){
   const x=load(),a=x.schools[team]?.athletes?.[id],p=a?.mind;
-  if(x.activeSchool!==team||date!==x.date||!p?.issue||!eligible(a,date,null)||p.talk===date)return false;
+  if((x.activeSchool||'demo')!==team||date!==x.date||!p?.issue||!eligible(a,date,null)||p.talk===date)return false;
   const staff=skillStaff(team,date),lead=staff[0];
   if(worker&&!staff.some(c=>c.worker===worker))return false;
   const prior=gameStorage.getItem('swim-dynasty-coach-hours-v3');
@@ -1834,7 +1834,7 @@ window.Dynasty=(()=>{
  }
  function negotiateRetention(team,id,date,base,bonus,room,members){
   const x=load(),year=seasonOf(date);
-  if(x.date!==date||x.activeSchool!==team)throw Error('Retention negotiation unavailable');
+  if(x.date!==date||(x.activeSchool||'demo')!==team)throw Error('Retention negotiation unavailable');
   const candidate=returningAthletes(x,team,date,members).find(row=>row.id===id);
   if(!candidate)throw Error('Retention negotiation unavailable');
   if(!Number.isFinite(base)||base<candidate.base||base>Math.max(candidate.base,candidate.fullCost)||

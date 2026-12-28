@@ -256,3 +256,30 @@ test('staff review works for an implicit demo career but not an inactive team',(
  D.staffCare('demo',date);
  assert.equal(remaining(),initial-1);
 });
+
+test('default demo counseling uses the same active-team fallback without authorizing other schools',()=>{
+ const db=new Map(),c=setup(db),D=c.Dynasty,E=c.CoachEnergy;
+ for(const team of ['demo','stanford']){
+  D.register({id:team,roster:[{id:'a',name:'Fictional swimmer',discipline:'swimming',year:'Freshman'}]});
+  D.recordMajorLineup(team,'conference',D.state().date,['a'],[]);
+ }
+ const date=D.state().date;
+ E.selectTeam('demo',[]);
+ const before=D.state(),hours=E.remaining(date);
+ assert.equal(before.activeSchool,undefined);
+ assert.equal(D.counsel('stanford','a',date),false);
+ assert.equal(D.counsel('demo','a','2026-06-22'),false);
+ assert.deepEqual(D.state(),before);
+ assert.equal(E.remaining(date),hours);
+ assert.equal(D.counsel('demo','a',date,'head'),true);
+ const after=D.state();
+ assert.equal(after.schools.demo.athletes.a.mind.sessions,1);
+ assert.equal(after.schools.demo.athletes.a.mind.issue,undefined);
+ assert.equal(E.remaining(date),hours-2);
+ assert.deepEqual(after.schools.stanford,before.schools.stanford);
+ assert.equal(after.activeSchool,undefined);
+ assert.equal(D.counsel('demo','a',date),false);
+ D.selectSchool('stanford');
+ assert.equal(D.counsel('demo','a',date),false);
+ assert.equal(setup(db).Dynasty.state().schools.demo.athletes.a.mind.sessions,1);
+});
