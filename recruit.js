@@ -617,7 +617,13 @@ el('expense-spend').onclick=()=>{
  if(!currentTab())return;
  const input=el('expense-amount'),status=el('expense-status');
  if(input.value===''&&!input.validity.badInput&&status.dataset.paid==='true')return;
- const amount=Number(input.value),category=el('expense-category').value,year=CoachFinance.period(state.date);
+ const amount=input.valueAsNumber,category=el('expense-category').value,year=CoachFinance.period(state.date);
+ if(!Number.isSafeInteger(amount)||amount<1||!input.validity.valid){
+  delete status.dataset.paid;
+  status.textContent=T('金额无效：请输入至少 1 美元的整数金额。','Invalid amount: enter a whole-dollar amount of at least $1.');
+  input.focus();
+  return;
+ }
  if(!CoachFinance.spend(state.school,state.date,category,amount,CoachEnergy.assistantCount(),aidFor(year),annualReserved(year),buffer(year))){
   delete status.dataset.paid;
   status.textContent=T('金额无效或球队预算不足。','Invalid amount or insufficient team budget.');
