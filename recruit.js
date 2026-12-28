@@ -546,11 +546,20 @@ function renderTransfers(world,year,team){
     if(input.value===''){
      feedback.textContent=T('请填写年度奖学金；没有奖学金时填 0。','Enter an annual scholarship. Enter 0 if offering none.');input.focus();return;
     }
-    if(Number(input.value)<0||Number(input.value)>full){
+    if(!Number.isFinite(input.valueAsNumber)||input.valueAsNumber<0||input.valueAsNumber>full){
      feedback.textContent=T('年度奖学金必须介于 $0 与 '+money(full)+' 之间。','Annual scholarship must be between $0 and '+money(full)+'.');input.focus();return;
     }
-    if(Number(bonus.value)<protectedExtra||Number(bonus.value)>10000){
+    if(input.validity.stepMismatch){
+     feedback.textContent=T('年度奖学金金额请精确到美分。','Enter the annual scholarship in cents, with at most two decimal places.');input.focus();return;
+    }
+    if(bonus.value===''){
+     feedback.textContent=T('请填写年度额外补贴；不提供补贴时填 0（须满足受保护资助下限）。','Enter an annual allowance. Enter 0 if offering none, subject to protected aid minimums.');bonus.focus();return;
+    }
+    if(!Number.isFinite(bonus.valueAsNumber)||bonus.valueAsNumber<protectedExtra||bonus.valueAsNumber>10000){
      feedback.textContent=T('年度额外补贴必须介于 '+money(protectedExtra)+' 与 $10,000 之间。','Annual allowance must be between '+money(protectedExtra)+' and $10,000.');bonus.focus();return;
+    }
+    if(bonus.validity.stepMismatch){
+     feedback.textContent=T('年度额外补贴金额请精确到美分。','Enter the annual allowance in cents, with at most two decimal places.');bonus.focus();return;
     }
     try{
      const room=Math.max(0,Math.min(...Array.from({length:p.entryYear+(p.fifthYear?5:4)-year},(_,i)=>budgetFor(year+i).remaining)))+

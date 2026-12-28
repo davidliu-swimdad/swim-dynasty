@@ -101,7 +101,7 @@ All 180 opening swimmers stayed in both the untouched and role-discussion-only c
 
 In Recruiting, scroll to the roster below the budget to find Swimmer relationships, Pre-signing commitments, Private transfer contacts and the Transfer portal. Panels appear when there are eligible swimmers or current entries. Outside entries labeled “simulated transfer” use roster context, but their portal status, offers, and destinations are fictional.
 
-Enter an annual scholarship amount, using 0 if you are offering only an allowance. The two amounts together must fit the budget in every remaining season; errors appear beside the offer.
+Enter both the annual scholarship and annual allowance, to the nearest cent. Enter 0 explicitly if offering none, subject to protected aid minimums. The two amounts together must fit the budget in every remaining season; errors appear beside the offer.
 
 Swimmer Relationships offers one-on-one talks, individual support and team building. Talks cost one hour and no money, up to once a week and four per season, with direct gains of 2, 1, 0 and 0. A coach can promise a lineup spot in the next scored major meet that season. A kept promise adds five points and a broken one costs seven, with one promise per swimmer per season. Individual support costs two hours and $2,500, adds four points and is available once per swimmer per season. Team building costs four hours per coach and $15,000 once per half-season, adding two points and temporary morale. These actions can restore loyalty up to 95, leaving higher existing values intact. Annual retention is decided at the first weekly settlement on or after July 13.
 
