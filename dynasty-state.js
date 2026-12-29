@@ -1838,9 +1838,15 @@ window.Dynasty=(()=>{
   if(x.date!==date||(x.activeSchool||'demo')!==team)throw Error('Retention negotiation unavailable');
   const candidate=returningAthletes(x,team,date,members).find(row=>row.id===id);
   if(!candidate)throw Error('Retention negotiation unavailable');
+  const cents=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<1e-6;
+  if(!cents(base)||!cents(bonus))throw Error('Invalid retention precision');
+  base=Math.round(base*100)/100;
+  bonus=Math.round(bonus*100)/100;
   if(!Number.isFinite(base)||base<candidate.base||base>Math.max(candidate.base,candidate.fullCost)||
      !Number.isFinite(bonus)||bonus<candidate.bonus||bonus>transferBonusLimit)throw Error('Protected aid cannot be reduced');
-  const increase=base+bonus-candidate.award;
+  const total=(Math.round(base*100)+Math.round(bonus*100))/100;
+  // Preserve an old fractional estimate rather than rewriting historical aid.
+  const increase=cents(candidate.award)?(Math.round(total*100)-Math.round(candidate.award*100))/100:total-candidate.award;
   const years=Array.from({length:candidate.p.entryYear+4-year},(_,i)=>year+i);
   const ledger=x.recruitAI?.teams?.[team];
   const limits=ledger?years.map(y=>y===year?ledger.remaining26:y===year+1?ledger.remaining27:ledger.years[y]):[];
@@ -1869,7 +1875,7 @@ window.Dynasty=(()=>{
     (record.retentionReviews??={})[year]={date,outcome:'staying',chance:0};
     record.annualBonus=bonus;
     if(athlete)(athlete.retentionRaises??={})[year]={team,increase,endYear:p.entryYear+4};
-    else (p.annualAid??={})[year]=base+bonus;
+    else (p.annualAid??={})[year]=total;
     adjustRecruitLedger(x,team,y=>years.includes(y),increase);
    }
    save(x);
