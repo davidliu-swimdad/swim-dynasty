@@ -190,14 +190,25 @@
   strategy.disabled=date.slice(5)<'02-01'||date.slice(5)>'03-25';
   strategy.setAttribute('aria-label',T('本周大赛备战','Meet preparation this week'));
   care.onclick=()=>{
-   if(showStale(Dynasty.state()))return;
+   const current=Dynasty.state();
+   if(showStale(current))return;
    const focused=document.activeElement===care;
-   Dynasty.staffCare(team,date,true,meetCarePolicy);drawSkills(new FormData(editor));
+   const previous=new Set(Object.values(current.schools[team]?.athletes||{}).filter(a=>a.session?.date===date).map(a=>a.id));
+   const hours=CoachEnergy.remaining(date);
+   Dynasty.staffCare(team,date,true,meetCarePolicy);
+   const added=Object.values(Dynasty.state().schools[team]?.athletes||{}).filter(a=>a.session?.date===date&&!previous.has(a.id)).length;
+   const spent=hours-CoachEnergy.remaining(date);
+   drawSkills(new FormData(editor));
    if(focused)panel.querySelector('[data-weekly-care]')?.focus({preventScroll:true});
+   el('weekly-care-status').textContent=added
+    ?T('本次新增安排 '+added+' 人，共使用 '+spent+' 小时。','New sessions: '+added+' swimmer(s), '+spent+' h used.')
+    :T('本次没有新增安排。请查看队员详情和剩余工时。','No new sessions scheduled. Check swimmer details and available hours.');
   };
   const help=document.createElement('p');
   help.textContent=T('每人复核 1 小时，预警处置 2 小时，康复及复出跟进每周 1 小时。','Per swimmer: 1 h for review, 2 h for a warning, 1 h per week for rehab or return.');
-  training.prepend(help,strategy,care);
+  const careStatus=document.createElement('p');
+  careStatus.id='weekly-care-status';careStatus.className='note';careStatus.setAttribute('role','status');
+  training.prepend(help,strategy,care,careStatus);
   for(const coach of staff){
    const p=Dynasty.recoveryProfile(coach),line=document.createElement('p');
    line.textContent=coach.name+' · '+T('恢复管理 ','Recovery ')+p.management+(p.prevention?T(' · 伤病预防',' · Injury prevention'):'');
