@@ -848,7 +848,7 @@ function renderMeet(){
  el('meetPicker').innerHTML=list.length?'<div class="row">'+list.map((b,i)=>{
   const key=meetKey(b),selected=m&&meetKey(m.bundle)===key;
   const saved=selected?m:game.meetLibrary?.[key];
-  return '<button data-meet-choice="'+i+'" aria-pressed="'+Boolean(selected)+'">'+esc(b.meet.date)+' · '+esc(b.meet.name)+(saved?.settled?' · Scored':'')+'</button>';
+  return '<button data-meet-choice="'+i+'" aria-pressed="'+Boolean(selected)+'">'+esc(b.meet.date)+' · '+esc(b.meet.name)+' · v'+esc(b.version)+(saved?.settled?' · Scored':'')+'</button>';
  }).join('')+'</div>':'<p>No meets are available to line up or simulate for this team. The complete offline bundle includes school schedules, which are separate from playable meet data. Import a separate meet ZIP below if available.</p>'
   +(snapshot.schedule?.length?'<h3>Team schedule (reference only)</h3>'+table(['Date','Meet'],snapshot.schedule.map(item=>[esc(item.date),esc(item.name)])):'');
  if(!m){el('meetBody').innerHTML='<p class="muted">Select a meet to set the lineup. </p>';return}
@@ -898,19 +898,20 @@ function renderMeet(){
  }
  el('meetBody').innerHTML=html;
 }
-function loadMeet(bundle){
+function loadMeet(bundle,imported=false){
  if(!matchesTeam(bundle))throw Error('This meet does not match the active team. ');
  game.meetLibrary??={};
  const key=bundle.id+':'+bundle.version;
  if(game.meet)game.meetLibrary[game.meet.bundle.id+':'+game.meet.bundle.version]=game.meet;
- game.meet=game.meetLibrary[key]??{bundle,lineups:{},settled:null};
- meetEvent=null;meetSlot=0;meetRound=1;activeView='meet';update('Offline meet loaded. ');
+ const existing=game.meetLibrary[key];
+ game.meet=existing??{bundle,lineups:{},settled:null};
+ meetEvent=null;meetSlot=0;meetRound=1;activeView='meet';update(imported&&existing?'Existing meet version '+bundle.version+' retained with saved progress and reference results. Import a new version if the pack has changed.':'Offline meet loaded. ');
 }
 el('meetFile').onchange=async e=>{
  const input=e.target,file=input.files[0];if(!file)return;
  try{
   const bundle=await readMeetZip(file);
-  loadMeet(bundle);
+  loadMeet(bundle,true);
  }catch(err){notify('Import failed. '+err.message)}
  finally{input.value=''}
 };
@@ -1342,7 +1343,7 @@ el('packList').onclick=async e=>{
   if(b.dataset.loadPack===undefined)return;
   const {member,pack}=packFiles[Number(b.dataset.loadPack)];
   if(member==='season.json'){const date=document.querySelector('[data-start-date="'+b.dataset.loadPack+'"]')?.value||pack.start;const selected=seasonForStart(pack,date);validateSeason(selected);await seasonStore('put',selected);location.reload();return}
-  loadMeet(pack);
+  loadMeet(pack,true);
  }catch(err){
   const message='Could not load pack. '+err.message;
   if(feedback){feedback.textContent=message;feedback.scrollIntoView({block:'nearest'});}
