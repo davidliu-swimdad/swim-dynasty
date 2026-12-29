@@ -230,6 +230,8 @@ function renderAnnualAid(world){
   const fifth=year===p.entryYear+4, review=p.retentionReviews?.[year];
   const allowance=Dynasty.protectedBonus(p);
   const previous=CoachFinance.annualRecruitAid(p,year-1)-allowance;
+  const roundUpCent=n=>Math.ceil(n*100-1e-7)/100;
+  const offerBase=roundUpCent(previous),offerAllowance=roundUpCent(allowance);
   const history=world.schools[team]?.athletes?.[p.id]?.history||[];
   const last=history.filter(w=>CoachFinance.period(w.date)===year-1&&!w.rest);
   const improvement=100*last.reduce((sum,w)=>sum+w.delta,0);
@@ -239,7 +241,7 @@ function renderAnnualAid(world){
    T('忠诚度','Loyalty')+' '+(p.loyalty??100)+' / 100 · '+
    (fifth&&!review&&(p.loyalty??100)<70?T('留队意愿低，通常不建议发邀约。','Low interest in returning. Usually skip the invitation.')+' · ':'')+
    (review?esc(outcome)+' · '+(fifth?T('拒绝邀约概率','Chance to decline offer'):T('转出概率','Transfer-out chance'))+' '+Math.round(review.chance*100)+'%':
-    p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+previous+'" step="0.01" value="'+previous+'" aria-label="'+T('年度基本奖学金','Annual base scholarship')+'"> <label>'+T('年度额外补贴','Annual allowance')+' <input type="number" min="'+allowance+'" max="10000" step="0.01" value="'+allowance+'"></label> <button>'+(fifth?T('提出第五年报价','Offer a fifth year'):T('确认本年资助','Confirm annual aid'))+'</button>');
+    p.annualAid?.[year]!=null?money(p.annualAid[year]):'<input type="number" min="'+offerBase+'" step="0.01" value="'+offerBase+'" aria-label="'+T('年度基本奖学金','Annual base scholarship')+'"> <label>'+T('年度额外补贴','Annual allowance')+' <input type="number" min="'+offerAllowance+'" max="10000" step="0.01" value="'+offerAllowance+'"></label> <button>'+(fifth?T('提出第五年报价','Offer a fifth year'):T('确认本年资助','Confirm annual aid'))+'</button>');
   const button=row.querySelector('button');
   if(button)button.onclick=()=>{
    if(!currentTab())return;
@@ -248,6 +250,9 @@ function renderAnnualAid(world){
     const prices=data.schoolCosts?.[school().name];
     const [base, bonus]=row.querySelectorAll('input');
     if(base.value===''||bonus.value==='')throw Error('Missing award');
+    const cents=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<1e-6;
+    if(!cents(base.valueAsNumber)){fail('年度基本奖学金金额请精确到美分。','Enter the annual base scholarship in cents, with at most two decimal places.');base.focus();return}
+    if(!cents(bonus.valueAsNumber)){fail('年度额外补贴金额请精确到美分。','Enter the annual allowance in cents, with at most two decimal places.');bonus.focus();return}
     const annualBonus=Number(bonus.value);
     Dynasty.renewRecruitAid(team,id,state.date,Number(base.value)+annualBonus,room,p.annualFullCost??p.fullCost??prices?.nonresident,annualBonus);
     render();

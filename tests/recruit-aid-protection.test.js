@@ -51,3 +51,12 @@ const fifthDate='2032-06-21';
 write({...original,date:fifthDate});
 assert.throws(()=>renew(49999,90000,fifthDate),{code:'PROTECTED_AID'},'same-school fifth-year invitation protects base aid');
 assert.equal(Dynasty.state().commitments.demo.swimmer.annualAid,undefined);
+
+// Reject fractions of a cent without changing the record, but permit exact cents.
+write(original);
+const precBefore=localStorage.getItem(Dynasty.key);
+assert.throws(()=>renew(52500.005),{code:'AWARD_PRECISION'});
+assert.throws(()=>Dynasty.renewRecruitAid('demo','swimmer',date,52501,30000,70000,2500.005),{code:'AWARD_PRECISION'});
+assert.equal(localStorage.getItem(Dynasty.key),precBefore);
+renew(52500.01);
+assert.equal(reserve(2029),52500.01);
