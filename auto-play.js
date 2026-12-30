@@ -121,7 +121,7 @@ function text(tag,value){
  node.textContent=value;
  return node;
 }
-const dollars=value=>Number.isFinite(value)?(value<0?'−':'')+'$'+Math.round(Math.abs(value)).toLocaleString('en-US'):'—';
+function dollars(value){return Number.isFinite(value)?(value<0?'−':'')+'$'+Math.round(Math.abs(value)).toLocaleString('en-US'):'—'}
 const teamName=id=>id==='outside'?tr('其他学校','Outside program'):bundle.recruiting.schools.find(s=>s.id===id)?.name??id;
 function scholarshipOffer(amount,cost,bonus=0,percent,allowanceLabel=tr('年补贴','annual allowance')){
  const fraction=percent??(cost>0?amount/cost*100:0);
