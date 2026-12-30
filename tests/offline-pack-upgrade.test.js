@@ -3,9 +3,11 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const src=fs.readFileSync('offline-worker.js','utf8'),current=/const CACHE='([^']+)'/.exec(src)[1];
 const scope='https://qa.example/game/',pack=new URL('packs/complete-16.zip',scope).href,shell=new URL('index.html',scope).href;
 const old='swim-dynasty-shell-v1',unrelated='other-app-cache';
-// Two independently valid, tiny synthetic ZIP archives; no player or athlete data.
-const oldZip=Buffer.from('UEsDBBQAAAAAAAAAIVzl1F0/AwAAAAMAAAALAAAAZml4dHVyZS50eHRvbGRQSwECFAMUAAAAAAAAACFc5dRdPwMAAAADAAAACwAAAAAAAAAAAAAAgAEAAAAAZml4dHVyZS50eHRQSwUGAAAAAAEAAQA5AAAALAAAAAAA','base64');
-const newZip=Buffer.from('UEsDBBQAAAAAAAAAIVxFRONrAwAAAAMAAAALAAAAZml4dHVyZS50eHRuZXdQSwECFAMUAAAAAAAAACFcRUTjawMAAAADAAAACwAAAAAAAAAAAAAAgAEAAAAAZml4dHVyZS50eHRQSwUGAAAAAAEAAQA5AAAALAAAAAAA','base64');
+// Actual checked-in complete pack, with a harmless local ZIP timestamp change
+// for the replacement. The standalone fixture is a valid ZIP, not a bundle.
+const oldZip=fs.readFileSync('packs/complete-16.zip'),newZip=Buffer.from(oldZip);
+newZip[10]^=1;
+const unrelatedZip=Buffer.from('UEsDBBQAAAAAAAAAIVxFRONrAwAAAAMAAAALAAAAZml4dHVyZS50eHRuZXdQSwECFAMUAAAAAAAAACFcRUTjawMAAAADAAAACwAAAAAAAAAAAAAAgAEAAAAAZml4dHVyZS50eHRQSwUGAAAAAAEAAQA5AAAALAAAAAAA','base64');
 const key=r=>typeof r==='string'?new URL(r,scope).href:r.url;
 function harness(){
  let network='unavailable',listeners={},stores=new Map(),packRequests=0;
@@ -14,6 +16,7 @@ function harness(){
    if(network==='offline')throw Error('offline');
    if(network==='unavailable')return new Response('unavailable',{status:503});
    if(network==='malformed')return new Response('truncated');
+   if(network==='wrong-bundle')return new Response(unrelatedZip);
    return new Response(newZip);
   }
   if(network==='offline')throw Error('offline');
@@ -32,7 +35,10 @@ function harness(){
  };
  const self={registration:{scope},location:{origin:new URL(scope).origin},
   addEventListener:(k,f)=>(listeners[k]??=[]).push(f),skipWaiting:async()=>{},clients:{claim:async()=>{}}};
- vm.runInNewContext(src,{URL,Response,Headers,Uint8Array,Request:class{constructor(url,opts){this.url=key(url);this.method=opts?.method||'GET'}},self,caches,fetch});
+ const context=vm.createContext({URL,Response,Headers,Uint8Array,DataView,TextDecoder,Blob,DecompressionStream,crypto:require('node:crypto').webcrypto,
+  Request:class{constructor(url,opts){this.url=key(url);this.method=opts?.method||'GET'}},self,caches,fetch});
+ context.importScripts=path=>vm.runInContext(fs.readFileSync(path,'utf8'),context);
+ vm.runInContext(src,context);
  const phase=async k=>{let promises=[];for(const cb of listeners[k])cb({waitUntil:p=>promises.push(p)});await Promise.all(promises)};
  const request=async url=>{let promise;for(const cb of listeners.fetch)cb({request:{url,method:'GET'},respondWith:p=>promise=p});return promise};
  return {caches,stores,setNetwork:v=>network=v,requests:()=>packRequests,
@@ -44,36 +50,58 @@ test('failed pack refresh during shell upgrade preserves the previous pack, but 
  const h=harness();await h.seed();await h.caches.open(unrelated);await h.install();
  h.setNetwork('offline');
  const fallback=await h.request(pack);
- assert.deepEqual(await bytes(fallback),oldZip);assert.equal(fallback.headers.get('X-Swim-Dynasty-Pack-Fallback'),'1');
+ assert.ok((await bytes(fallback)).equals(oldZip), "Expected complete bundle bytes");assert.equal(fallback.headers.get('X-Swim-Dynasty-Pack-Fallback'),'1');
  assert.equal(await (await h.request(shell)).text(),'new shell');
  assert.ok(h.stores.has(current));assert.ok(h.stores.has(unrelated));
  h.setNetwork('available');
- const fresh=await h.request(pack);assert.deepEqual(await bytes(fresh),newZip);
+ const fresh=await h.request(pack);assert.ok((await bytes(fresh)).equals(newZip), "Expected complete bundle bytes");
  assert.equal(fresh.headers.get('X-Swim-Dynasty-Pack-Fallback'),null);
  assert.ok(!h.stores.has(old));assert.ok(h.stores.has(unrelated));
- h.setNetwork('offline');assert.deepEqual(await bytes(await h.request(pack)),newZip);
+ h.setNetwork('offline');assert.ok((await bytes(await h.request(pack))).equals(newZip), "Expected complete bundle bytes");
 });
 test('successful refresh does not retain an old shell cache',async()=>{
  const h=harness();await h.seed();await h.caches.open(unrelated);h.setNetwork('available');await h.install();
  assert.ok(!h.stores.has(old));assert.ok(h.stores.has(unrelated));h.setNetwork('offline');
- assert.deepEqual(await bytes(await h.request(pack)),newZip);
+ assert.ok((await bytes(await h.request(pack))).equals(newZip), "Expected complete bundle bytes");
 });
 test('first installation with no pack still serves the cached demo shell and retries later',async()=>{
  const h=harness();await h.install();h.setNetwork('offline');
  assert.equal(await (await h.request(shell)).text(),'new shell');
  await assert.rejects(h.request(pack));
- h.setNetwork('available');assert.deepEqual(await bytes(await h.request(pack)),newZip);
+ h.setNetwork('available');assert.ok((await bytes(await h.request(pack))).equals(newZip), "Expected complete bundle bytes");
 });
 test('malformed new ZIP is not cached and the previous bundle remains a fallback',async()=>{
  const h=harness();await h.seed();h.setNetwork('malformed');await h.install();
- const fallback=await h.request(pack);assert.deepEqual(await bytes(fallback),oldZip);
+ const fallback=await h.request(pack);assert.ok((await bytes(fallback)).equals(oldZip), "Expected complete bundle bytes");
  assert.equal(fallback.headers.get('X-Swim-Dynasty-Pack-Fallback'),'1');
- h.setNetwork('available');assert.deepEqual(await bytes(await h.request(pack)),newZip);
+ h.setNetwork('available');assert.ok((await bytes(await h.request(pack))).equals(newZip), "Expected complete bundle bytes");
+});
+test('well-formed unrelated ZIP cannot replace or prune a valid 16-school pack',async()=>{
+ const h=harness();await h.seed();h.setNetwork('wrong-bundle');await h.install();
+ assert.ok(h.stores.has(old));assert.equal(await (await h.caches.open(current)).match(pack),undefined);
+ const fallback=await h.request(pack);assert.ok((await bytes(fallback)).equals(oldZip), "Expected complete bundle bytes");
+ assert.equal(fallback.headers.get('X-Swim-Dynasty-Pack-Fallback'),'1');
+ h.setNetwork('available');assert.ok((await bytes(await h.request(pack))).equals(newZip), "Expected complete bundle bytes");
+ assert.ok(!h.stores.has(old));
+});
+test('invalid cached current pack does not block retry, fallback, or successful replacement',async()=>{
+ const h=harness();await h.seed();await h.seed(current,unrelatedZip);
+ h.setNetwork('wrong-bundle');await h.install();assert.ok(h.stores.has(old));
+ h.setNetwork('offline');assert.ok((await bytes(await h.request(pack))).equals(oldZip), "Expected complete bundle bytes");
+ h.setNetwork('available');assert.ok((await bytes(await h.request(pack))).equals(newZip), "Expected complete bundle bytes");
+ assert.ok(!h.stores.has(old));h.setNetwork('offline');
+ assert.ok((await bytes(await h.request(pack))).equals(newZip), "Expected complete bundle bytes");
+});
+test('fallback skips newer ZIP with no complete bundle manifest',async()=>{
+ const h=harness();await h.seed();await h.seed('swim-dynasty-shell-v2',unrelatedZip);
+ await h.install();h.setNetwork('offline');
+ assert.ok((await bytes(await h.request(pack))).equals(oldZip), "Expected complete bundle bytes");
+ assert.ok(!h.stores.has('swim-dynasty-shell-v2'));
 });
 test('on repeated failed upgrades retain only the newest previous cache containing a pack',async()=>{
  const h=harness();await h.seed('swim-dynasty-shell-v0',newZip);await h.seed(old,oldZip);
  await h.caches.open('swim-dynasty-shell-v2');await h.caches.open(unrelated);await h.install();h.setNetwork('offline');
- assert.deepEqual(await bytes(await h.request(pack)),oldZip);
+ assert.ok((await bytes(await h.request(pack))).equals(oldZip), "Expected complete bundle bytes");
  assert.ok(h.stores.has(old));assert.ok(!h.stores.has('swim-dynasty-shell-v0'));assert.ok(!h.stores.has('swim-dynasty-shell-v2'));assert.ok(h.stores.has(unrelated));
 });
 
