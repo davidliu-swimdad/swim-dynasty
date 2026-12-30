@@ -77,6 +77,10 @@ async function checkCareer(browser,url,lang){
  await expand();await btn.waitFor();
  const h1=await hours(p);
  const bonus=btn.locator('..').locator('input').nth(1);
+ await bonus.fill('1000.005');await btn.click();
+ assert.match(await btn.locator('..').locator('[role=status]').innerText(),/美分|in cents/);
+ assert.equal(await hours(p),h1);
+ assert.equal(await p.evaluate(()=>Object.keys(Dynasty.state().schools.demo.retentionTalks?.[2026]||{}).length),0);
  await bonus.fill('10001');await btn.click();assert.equal(await hours(p),h1);
  await bonus.fill('2000');await btn.click();assert.equal(await hours(p),h1-2);
  const getRetention=()=>p.evaluate(()=>Object.values(Dynasty.state().schools.demo.retentionTalks[2026])[0]);

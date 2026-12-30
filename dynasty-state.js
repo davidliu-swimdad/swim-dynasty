@@ -1086,7 +1086,7 @@ window.Dynasty=(()=>{
  function creditQuote(x,team,key,date,hours,bonus=0,balances){
   const p=x.transferPortal?.[key],o=p?.offers?.[team],y=seasonOf(date),t=x.recruitAI?.teams?.[team];
   if(!o||p.from===team||p.closed||p.to||o.accepted!==undefined||o.credit||date>=y+'-08-16'||seasonOf(p.openedOn)!==y||
-     ![2,4,8].includes(hours)||!Number.isFinite(bonus)||bonus<0||bonus>transferBonusLimit||bonus<(o.annualBonus||0))return null;
+     ![2,4,8].includes(hours)||!cents(bonus)||bonus<0||bonus>transferBonusLimit||bonus<(o.annualBonus||0))return null;
   if(bonus&&(!x.transferContacts?.[key]?.[team]?.count||!Object.entries(p.offers).some(([id,a])=>id!==team&&a.amount>=a.fullCost&&a.accepted===undefined)))return null;
   const delta=o.fullCost+bonus-o.amount;
   if(!(delta>0))return null;
@@ -1189,6 +1189,10 @@ window.Dynasty=(()=>{
    adjustRecruitLedger(x,team,y=>y===year,amount);
   }
  }
+ // Entered amounts must be whole cents. Preserve unrounded historical estimates.
+ const cents=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<1e-6;
+ const addMoney=(a,b)=>cents(a)&&cents(b)?(Math.round(a*100)+Math.round(b*100))/100:a+b;
+ const currency=Object.freeze({cents,add:addMoney,up:n=>Math.ceil(n*100-1e-7)/100,down:n=>Math.floor(n*100+1e-7)/100});
  const transferBonusLimit=10000;
  function protectedBonus(p){return Number(p?.annualBonus??((Number(p?.bonus)||0)/4))||0}
  function offerTransfer(key,team,date,amount,fullCost,room,annualBonus=0){
@@ -1197,24 +1201,27 @@ window.Dynasty=(()=>{
     x.date!==date||seasonOf(portal.openedOn)!==year||(date>=year+'-08-16'&&!(portal.playerReplacement?.date===date&&portal.playerReplacement.team===team))||year>=transferEnd(portal)||
     replacementStatus(x,team,key,year)==='waiting')
    throw Error('Transfer offer unavailable');
+  if(!cents(amount)||!cents(annualBonus))throw Error('Invalid transfer precision');
+  amount=Math.round(amount*100)/100;
+  annualBonus=Math.round(annualBonus*100)/100;
   if(!Number.isFinite(amount)||amount<0||!Number.isFinite(fullCost)||fullCost<=0||
     amount>fullCost||!Number.isFinite(room)||!Number.isFinite(annualBonus)||annualBonus<0||annualBonus>transferBonusLimit||
-    amount+annualBonus>Math.max(0,room))throw Error('Transfer offer exceeds budget');
+    addMoney(amount,annualBonus)>Math.max(0,room))throw Error('Transfer offer exceeds budget');
   const source=transferSource(x,portal);
   const athlete=x.schools[portal.from]?.athletes?.[portal.athleteId];
   if(!source||!x.schools[team]||(team!==portal.from&&x.commitments?.[team]?.[portal.personId]))throw Error('Transfer roster unavailable');
   if(team===portal.from){
    const oldBonus=protectedBonus(source);
-   if(annualBonus<oldBonus||fullCost-amount>(portal.priorFullCost??fullCost)-(portal.priorAward-oldBonus))throw Error('Protected aid cannot be reduced');
+   if(annualBonus<oldBonus||addMoney(fullCost,-amount)>addMoney(portal.priorFullCost??fullCost,-addMoney(portal.priorAward,-oldBonus)))throw Error('Protected aid cannot be reduced');
   }
-  amount+=annualBonus;
+  amount=addMoney(amount,annualBonus);
   const target=x.schools[team];
   const fall=year+'-09-01';
   const roster=Object.values(target.athletes||{}).filter(a=>eligible(a,fall,null));
   for(const p of Object.values(x.commitments?.[team]||{})){
    if(recruitEligible(p,fall)&&!roster.some(a=>a.id===p.id))roster.push(p);
   }
-  const reserved=team===portal.from&&!portal.fifthYear?Math.max(0,amount-portal.priorAward):amount;
+  const reserved=team===portal.from&&!portal.fifthYear?Math.max(0,addMoney(amount,-portal.priorAward)):amount;
   const depth=transferDepth(roster,athlete||source,date);
   portal.offers[team]={date,amount,fullCost,annualBonus,depth,opportunity:transferOpportunity(roster,athlete||source,date,depth),reserved};
   adjustRecruitLedger(x,team,y=>y>=year&&y<transferEnd(portal),reserved);
@@ -1838,15 +1845,14 @@ window.Dynasty=(()=>{
   if(x.date!==date||(x.activeSchool||'demo')!==team)throw Error('Retention negotiation unavailable');
   const candidate=returningAthletes(x,team,date,members).find(row=>row.id===id);
   if(!candidate)throw Error('Retention negotiation unavailable');
-  const cents=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<1e-6;
   if(!cents(base)||!cents(bonus))throw Error('Invalid retention precision');
   base=Math.round(base*100)/100;
   bonus=Math.round(bonus*100)/100;
   if(!Number.isFinite(base)||base<candidate.base||base>Math.max(candidate.base,candidate.fullCost)||
      !Number.isFinite(bonus)||bonus<candidate.bonus||bonus>transferBonusLimit)throw Error('Protected aid cannot be reduced');
-  const total=(Math.round(base*100)+Math.round(bonus*100))/100;
+  const total=addMoney(base,bonus);
   // Preserve an old fractional estimate rather than rewriting historical aid.
-  const increase=cents(candidate.award)?(Math.round(total*100)-Math.round(candidate.award*100))/100:total-candidate.award;
+  const increase=addMoney(total,-candidate.award);
   const years=Array.from({length:candidate.p.entryYear+4-year},(_,i)=>year+i);
   const ledger=x.recruitAI?.teams?.[team];
   const limits=ledger?years.map(y=>y===year?ledger.remaining26:y===year+1?ledger.remaining27:ledger.years[y]):[];
@@ -1925,15 +1931,14 @@ window.Dynasty=(()=>{
   const allowance=protectedBonus(p);
   annualBonus??=allowance;
   // Review amounts are currency, including the derived scholarship component.
-  const cents=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<1e-6;
   if(!cents(amount)||!cents(annualBonus))throw Object.assign(Error('Invalid annual award precision'),{code:'AWARD_PRECISION'});
   amount=Math.round(amount*100)/100;
   annualBonus=Math.round(annualBonus*100)/100;
   const priorCost=p.annualFullCost??p.fullCost??fullCost??0;
   const cost=fullCost??priorCost;
-  const maximum=Math.max(previous-allowance,cost)+annualBonus;
-  const increase=cents(previous)?(Math.round(amount*100)-Math.round(previous*100))/100:amount-previous;
-  if(annualBonus<allowance||(Number.isFinite(amount)&&cost-(amount-annualBonus)>priorCost-(previous-allowance)))throw Object.assign(Error('Protected aid cannot be reduced'),{code:'PROTECTED_AID'});
+  const maximum=addMoney(Math.max(addMoney(previous,-allowance),cost),annualBonus);
+  const increase=addMoney(amount,-previous);
+  if(annualBonus<allowance||(Number.isFinite(amount)&&addMoney(cost,-addMoney(amount,-annualBonus))>addMoney(priorCost,-addMoney(previous,-allowance))))throw Object.assign(Error('Protected aid cannot be reduced'),{code:'PROTECTED_AID'});
   if(!Number.isFinite(annualBonus)||annualBonus>transferBonusLimit||!Number.isFinite(amount)||amount<annualBonus||amount>maximum||!Number.isFinite(room)||(fifth?amount:increase)>Math.max(0,room))throw Error('Invalid annual award');
   (p.annualAid??={})[year]=amount;
   p.annualBonus=annualBonus;
@@ -1942,5 +1947,5 @@ window.Dynasty=(()=>{
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
- return {swimmerPreferences,recruitingClosed,signingEvent,tutorEffect,defaultsKey,defaults,editAttributes,developmentTrait,baseFactor,creditLimit,phaseFor,coachingStyle,staffCare,recoveryProfile,planTraining,developmentPlan,chooseTraining,chooseTrainingLoad,coachRatings,creditQuote,financeTransfer,visitReserve,expenseQuote,financeExpense,strokePar,concernWeight,specialtyFit,counsel,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key};
+ return {swimmerPreferences,recruitingClosed,signingEvent,tutorEffect,defaultsKey,defaults,editAttributes,developmentTrait,baseFactor,creditLimit,phaseFor,coachingStyle,staffCare,recoveryProfile,planTraining,developmentPlan,chooseTraining,chooseTrainingLoad,coachRatings,creditQuote,financeTransfer,visitReserve,expenseQuote,financeExpense,strokePar,concernWeight,specialtyFit,counsel,editSwimmerPreferences,editAthleteSkills,editRecruitSkills,editSwimmerBase,editCoachResearch,editCoachTemplate,applyProfileTemplates,transferSource,transferAffinity,recruitAffinity,recruitProjection,recordRecruitAffinityCall,recordManualAffinityCall,recruitConversation,suggestedRecruitTopic,recordRecruitTopicCall:talkRecruitTopic,addCommitmentAffinity,serialize,protectedBonus,regionalFit,eligible,expectedDevelopment,academicFit,registerTransferFunding,replaceableTransfer,prepareTransfer,transferReplacements,replacementStatus,firstTeamSeason,discussRole,relationshipAction,recordMajorLineup,signingDate,flipLocked,preSignAction,contactTransfer,offerTransfer,raceMorale,recruitEligible,retentionOdds,retentionCandidates,negotiateRetention,fifthYearCandidates,inviteFifthYear,renewRecruitAid,skillStaff,planSkills,state,futureDepth:futureGaps,ensureSoloClass,calendarStamp,selectSchool,syncDate,advance,configureRecruitAI,requestRecruitDecision,recordRecruitVisit,clearUpcomingRecruitVisits,rest,summerWeeks,factor,athleteFactor,register,commit,revokeCommitment,recruitsAt,start,key,currency};
 })();

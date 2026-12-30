@@ -382,12 +382,10 @@ function manageRoster(focus,date,strategy,output){
     const budgetRoom=Math.min(...years.map(y=>budgetFor(y).remaining),room());
     const before=budgetFor(year).remaining;
     // Offers are in cents. Preserve the historical allowance floor and never exceed full cost.
-    const base=Math.floor(candidate.fullCost*100+1e-7)/100;
-    const bonus=Math.ceil(candidate.bonus*100-1e-7)/100;
-    const total=(Math.round(base*100)+Math.round(bonus*100))/100;
-    const priorCents=Math.round(candidate.award*100);
-    const increase=Number.isSafeInteger(priorCents)&&Math.abs(candidate.award*100-priorCents)<1e-6?
-     (Math.round(total*100)-priorCents)/100:total-candidate.award;
+    const base=Dynasty.currency.down(candidate.fullCost);
+    const bonus=Dynasty.currency.up(candidate.bonus);
+    const total=Dynasty.currency.add(base,bonus);
+    const increase=Dynasty.currency.add(total,-candidate.award);
     if(base<candidate.base||bonus>10000||increase<=0||increase>budgetRoom||
        !CoachEnergy.hours(date).some(coach=>coach.remaining>=(Dynasty.rest(date)?0:CoachEnergy.trainingHours)+2))continue;
     try{

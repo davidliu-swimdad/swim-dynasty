@@ -2,6 +2,13 @@
 // Read a bounded ZIP without external dependencies. Full bundles contain stored
 // or deflated nested school ZIPs and one recruiting ZIP, all hash-verified.
 (function(root){
+ function checkIds(schools,recruiting){
+  const unique=items=>Array.isArray(items)&&items.every(x=>x?.id)&&new Set(items.map(x=>String(x.id))).size===items.length;
+  const ids=new Set(schools.map(item=>item.pack?.id));
+  if(schools.length!==16||ids.size!==16||!unique(recruiting.schools)||recruiting.schools.length!==16||
+     !recruiting.schools.every(team=>ids.has(team.id))||!unique(recruiting.people))
+   throw Error('Invalid or duplicate recruiting IDs / 招募编号无效或重复');
+ }
  const MAX=64*1024*1024, decoder=new TextDecoder('utf-8',{fatal:true});
  async function unzip(bytes){
   if(bytes.length>MAX)throw Error('Archive too large');let v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),off=0,out=new Map(),total=0;
@@ -24,7 +31,7 @@
    let nested=await unzip(content),member=name==='recruiting-2028.zip'?'recruiting.json':'season.json';if(nested.size!==1||!nested.has(member))throw Error('Invalid nested pack');let data=JSON.parse(decoder.decode(nested.get(member)));
    if(member==='recruiting.json'){if(!Array.isArray(data.people)||!Array.isArray(data.schools)||data.schools.length!==16)throw Error('Invalid recruiting data');recruiting=data}else schools.push({member,pack:data,file:name});
   }
-  if(schools.length!==16||!recruiting)throw Error('Incomplete bundle');return {schools,recruiting};
+  if(schools.length!==16||!recruiting)throw Error('Incomplete bundle');checkIds(schools,recruiting);return {schools,recruiting};
  }
  async function recruitingDatabase(){
   return new Promise((resolve,reject)=>{
@@ -71,8 +78,8 @@
       finally{db.close()}
      };
     });
-    const ids=new Set(schools.map(item=>item.pack?.id));
-    if(recruiting.schools.every(team=>ids.has(team.id)))return {schools,recruiting};
+    checkIds(schools,recruiting);
+    return {schools,recruiting};
    }
   }catch{}
   const response=await fetch('packs/complete-16.zip');

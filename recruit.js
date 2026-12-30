@@ -187,10 +187,9 @@ function renderRetainingSwimmers(world,team,year){
  }
  for(const candidate of candidates.filter(p=>p.base<p.fullCost||p.bonus<10000)){
   const row=document.createElement('div');
-  const roundUpCent=n=>Math.ceil(n*100-1e-7)/100;
   row.innerHTML=esc(candidate.name)+' · '+T('原年度资助','Prior annual aid')+' '+money(candidate.award)+
-   ' · <label>'+T('年度基本奖学金','Annual base scholarship')+' <input type="number" step="0.01" value="'+roundUpCent(candidate.base)+
-   '"></label> <label>'+T('年度补贴','Annual allowance')+' <input type="number" step="0.01" value="'+roundUpCent(candidate.bonus)+
+   ' · <label>'+T('年度基本奖学金','Annual base scholarship')+' <input type="number" step="0.01" value="'+Dynasty.currency.up(candidate.base)+
+   '"></label> <label>'+T('年度补贴','Annual allowance')+' <input type="number" step="0.01" value="'+Dynasty.currency.up(candidate.bonus)+
    '"></label> <button>'+T('提出留队方案（2 小时）','Offer retention terms (2 hours)')+'</button><p class="note" role="status"></p>';
   const status=row.querySelector('[role="status"]');
   row.querySelector('button').onclick=()=>{
@@ -198,10 +197,9 @@ function renderRetainingSwimmers(world,team,year){
    try{
     const [base,bonus]=row.querySelectorAll('input');
     if(base.value===''||bonus.value==='')throw Error('Missing offer');
-    const cents=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<1e-6;
-    if(!cents(base.valueAsNumber)||!cents(bonus.valueAsNumber)){
+    if(!Dynasty.currency.cents(base.valueAsNumber)||!Dynasty.currency.cents(bonus.valueAsNumber)){
      status.textContent=T('奖学金及补贴请精确到美分。','Enter scholarship and allowance in cents, with at most two decimal places.');
-     (!cents(base.valueAsNumber)?base:bonus).focus();
+     (!Dynasty.currency.cents(base.valueAsNumber)?base:bonus).focus();
      return;
     }
     const room=Math.min(...Array.from({length:candidate.years},(_,i)=>budgetFor(year+i).remaining));
@@ -238,8 +236,7 @@ function renderAnnualAid(world){
   const fifth=year===p.entryYear+4, review=p.retentionReviews?.[year];
   const allowance=Dynasty.protectedBonus(p);
   const previous=CoachFinance.annualRecruitAid(p,year-1)-allowance;
-  const roundUpCent=n=>Math.ceil(n*100-1e-7)/100;
-  const offerBase=roundUpCent(previous),offerAllowance=roundUpCent(allowance);
+  const offerBase=Dynasty.currency.up(previous),offerAllowance=Dynasty.currency.up(allowance);
   const history=world.schools[team]?.athletes?.[p.id]?.history||[];
   const last=history.filter(w=>CoachFinance.period(w.date)===year-1&&!w.rest);
   const improvement=100*last.reduce((sum,w)=>sum+w.delta,0);
@@ -258,11 +255,10 @@ function renderAnnualAid(world){
     const prices=data.schoolCosts?.[school().name];
     const [base, bonus]=row.querySelectorAll('input');
     if(base.value===''||bonus.value==='')throw Error('Missing award');
-    const cents=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<1e-6;
-    if(!cents(base.valueAsNumber)){fail('年度基本奖学金金额请精确到美分。','Enter the annual base scholarship in cents, with at most two decimal places.');base.focus();return}
-    if(!cents(bonus.valueAsNumber)){fail('年度额外补贴金额请精确到美分。','Enter the annual allowance in cents, with at most two decimal places.');bonus.focus();return}
+    if(!Dynasty.currency.cents(base.valueAsNumber)){fail('年度基本奖学金金额请精确到美分。','Enter the annual base scholarship in cents, with at most two decimal places.');base.focus();return}
+    if(!Dynasty.currency.cents(bonus.valueAsNumber)){fail('年度额外补贴金额请精确到美分。','Enter the annual allowance in cents, with at most two decimal places.');bonus.focus();return}
     const annualBonus=Number(bonus.value);
-    Dynasty.renewRecruitAid(team,id,state.date,Number(base.value)+annualBonus,room,p.annualFullCost??p.fullCost??prices?.nonresident,annualBonus);
+    Dynasty.renewRecruitAid(team,id,state.date,Dynasty.currency.add(Number(base.value),annualBonus),room,p.annualFullCost??p.fullCost??prices?.nonresident,annualBonus);
     render();
     fail('本年奖学金已确认。','Annual scholarship confirmed.');
    }catch(error){
@@ -555,9 +551,9 @@ function renderTransfers(world,year,team){
    const full=cost(source??world.schools[p.from]?.athletes?.[p.athleteId]??{});
    const protectedExtra=p.from===team?Dynasty.protectedBonus(source):0;
    row.innerHTML+=' <label>'+T('年度奖学金','Annual scholarship')+
-    ' <input data-transfer-aid type="number" min="0" max="'+full+'" value="'+Math.min(full,p.priorAward-protectedExtra)+'" step="0.01"></label>'+
-    ' <label>'+T('年度额外补贴','Annual allowance')+' <input data-transfer-bonus type="number" min="'+protectedExtra+
-    '" max="10000" value="'+protectedExtra+'" step="0.01"></label> <button>'+T('报价','Offer')+'</button> <span class="note" role="status" data-transfer-feedback></span>';
+    ' <input data-transfer-aid type="number" min="0" max="'+full+'" value="'+Math.min(Dynasty.currency.down(full),Dynasty.currency.up(p.priorAward-protectedExtra))+'" step="0.01"></label>'+
+    ' <label>'+T('年度额外补贴','Annual allowance')+' <input data-transfer-bonus type="number" min="'+Dynasty.currency.up(protectedExtra)+
+    '" max="10000" value="'+Dynasty.currency.up(protectedExtra)+'" step="0.01"></label> <button>'+T('报价','Offer')+'</button> <span class="note" role="status" data-transfer-feedback></span>';
    const input=row.querySelector('[data-transfer-aid]'), bonus=row.querySelector('[data-transfer-bonus]'), feedback=row.querySelector('[data-transfer-feedback]');
    row.querySelector('button').onclick=()=>{
     if(!currentTab())return;
@@ -568,7 +564,7 @@ function renderTransfers(world,year,team){
     if(!Number.isFinite(input.valueAsNumber)||input.valueAsNumber<0||input.valueAsNumber>full){
      feedback.textContent=T('年度奖学金必须介于 $0 与 '+money(full)+' 之间。','Annual scholarship must be between $0 and '+money(full)+'.');input.focus();return;
     }
-    if(input.validity.stepMismatch){
+    if(!Dynasty.currency.cents(input.valueAsNumber)){
      feedback.textContent=T('年度奖学金金额请精确到美分。','Enter the annual scholarship in cents, with at most two decimal places.');input.focus();return;
     }
     if(bonus.value===''){
@@ -577,7 +573,7 @@ function renderTransfers(world,year,team){
     if(!Number.isFinite(bonus.valueAsNumber)||bonus.valueAsNumber<protectedExtra||bonus.valueAsNumber>10000){
      feedback.textContent=T('年度额外补贴必须介于 '+money(protectedExtra)+' 与 $10,000 之间。','Annual allowance must be between '+money(protectedExtra)+' and $10,000.');bonus.focus();return;
     }
-    if(bonus.validity.stepMismatch){
+    if(!Dynasty.currency.cents(bonus.valueAsNumber)){
      feedback.textContent=T('年度额外补贴金额请精确到美分。','Enter the annual allowance in cents, with at most two decimal places.');bonus.focus();return;
     }
     try{

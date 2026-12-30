@@ -13,3 +13,14 @@ for(const lang of ['en','zh'])test('recruit import rejects duplicate stable IDs 
  assert.throws(()=>ctx.validate({...good,people:[{...person,id:1},{...person,id:'1'}]}),lang==='en'?/duplicate candidate IDs/:/重复的候选人 ID/);
  assert.throws(()=>ctx.validate({...good,people:[null]}),lang==='en'?/Unsupported data format/:/数据格式不受支持/);
 });
+
+test('complete bundles require distinct roster IDs matching the recruiting schools and distinct candidate IDs',async()=>{
+ const source=fs.readFileSync('bundle-import.js','utf8');
+ const check=vm.runInNewContext(source.slice(source.indexOf(' function checkIds('),source.indexOf(' const MAX='))+'\ncheckIds');
+ const {schools,recruiting}=await require('../bundle-import.js').read(new Blob([fs.readFileSync('packs/complete-16.zip')]));
+ check(schools,recruiting);
+ assert.throws(()=>check([schools[1],...schools.slice(1)],recruiting),/duplicate/);
+ assert.throws(()=>check(schools,{...recruiting,schools:[recruiting.schools[1],...recruiting.schools.slice(1)]}),/duplicate/);
+ assert.throws(()=>check(schools,{...recruiting,people:[{id:1},{id:'1'}]}),/duplicate/);
+ assert.throws(()=>check(schools,{...recruiting,schools:[{id:'unmatched'},...recruiting.schools.slice(1)]}),/Invalid/);
+});

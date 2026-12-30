@@ -13,6 +13,12 @@ console.log('PASS real outside pool, season eligibility, dates, simulated status
 
 // An outside pool may have an entryYear without an entryDate (as above).
 const target=portals[0].personId;
+const beforeOffer=D.state();
+for(const [base,bonus] of [[50000.005,0],[50000,1500.005]]){
+ assert.throws(()=>D.offerTransfer(target,'demo',D.state().date,base,70000,100000,bonus),/precision/);
+ assert.deepEqual(D.state(),beforeOffer);
+}
+assert.equal(D.currency.add(0.1,0.2),0.3);
 D.offerTransfer(target,'demo',D.state().date,70000,70000,100000,1500);
 D.syncDate('2027-08-16');assert(D.advance().ok);
 let w=D.state(),p=w.commitments.demo[target];
