@@ -381,10 +381,17 @@ function manageRoster(focus,date,strategy,output){
     const years=Array.from({length:candidate.years},(_,i)=>year+i);
     const budgetRoom=Math.min(...years.map(y=>budgetFor(y).remaining),room());
     const before=budgetFor(year).remaining;
-    if(candidate.fullCost-candidate.base>budgetRoom||
+    // Offers are in cents. Preserve the historical allowance floor and never exceed full cost.
+    const base=Math.floor(candidate.fullCost*100+1e-7)/100;
+    const bonus=Math.ceil(candidate.bonus*100-1e-7)/100;
+    const total=(Math.round(base*100)+Math.round(bonus*100))/100;
+    const priorCents=Math.round(candidate.award*100);
+    const increase=Number.isSafeInteger(priorCents)&&Math.abs(candidate.award*100-priorCents)<1e-6?
+     (Math.round(total*100)-priorCents)/100:total-candidate.award;
+    if(base<candidate.base||bonus>10000||increase<=0||increase>budgetRoom||
        !CoachEnergy.hours(date).some(coach=>coach.remaining>=(Dynasty.rest(date)?0:CoachEnergy.trainingHours)+2))continue;
     try{
-     const result=Dynasty.negotiateRetention(focus,candidate.id,date,candidate.fullCost,candidate.bonus,budgetRoom,members);
+     const result=Dynasty.negotiateRetention(focus,candidate.id,date,base,bonus,budgetRoom,members);
      output.push({kind:'retention-talk',date,team:focus,...result,before,after:budgetFor(year).remaining});
     }catch(error){
      if(error.message!=='Insufficient scholarship room')throw error;

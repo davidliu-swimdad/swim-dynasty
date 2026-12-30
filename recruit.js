@@ -187,9 +187,10 @@ function renderRetainingSwimmers(world,team,year){
  }
  for(const candidate of candidates.filter(p=>p.base<p.fullCost||p.bonus<10000)){
   const row=document.createElement('div');
+  const roundUpCent=n=>Math.ceil(n*100-1e-7)/100;
   row.innerHTML=esc(candidate.name)+' · '+T('原年度资助','Prior annual aid')+' '+money(candidate.award)+
-   ' · <label>'+T('年度基本奖学金','Annual base scholarship')+' <input type="number" step="0.01" value="'+candidate.base+
-   '"></label> <label>'+T('年度补贴','Annual allowance')+' <input type="number" step="0.01" value="'+candidate.bonus+
+   ' · <label>'+T('年度基本奖学金','Annual base scholarship')+' <input type="number" step="0.01" value="'+roundUpCent(candidate.base)+
+   '"></label> <label>'+T('年度补贴','Annual allowance')+' <input type="number" step="0.01" value="'+roundUpCent(candidate.bonus)+
    '"></label> <button>'+T('提出留队方案（2 小时）','Offer retention terms (2 hours)')+'</button><p class="note" role="status"></p>';
   const status=row.querySelector('[role="status"]');
   row.querySelector('button').onclick=()=>{
@@ -197,12 +198,19 @@ function renderRetainingSwimmers(world,team,year){
    try{
     const [base,bonus]=row.querySelectorAll('input');
     if(base.value===''||bonus.value==='')throw Error('Missing offer');
+    const cents=n=>Number.isFinite(n)&&Number.isSafeInteger(Math.round(n*100))&&Math.abs(n*100-Math.round(n*100))<1e-6;
+    if(!cents(base.valueAsNumber)||!cents(bonus.valueAsNumber)){
+     status.textContent=T('奖学金及补贴请精确到美分。','Enter scholarship and allowance in cents, with at most two decimal places.');
+     (!cents(base.valueAsNumber)?base:bonus).focus();
+     return;
+    }
     const room=Math.min(...Array.from({length:candidate.years},(_,i)=>budgetFor(year+i).remaining));
     const result=Dynasty.negotiateRetention(team,candidate.id,state.date,Number(base.value),Number(bonus.value),room,members);
     render();fail(result.accepted?'队员接受留队。':'队员拒绝，奖学金预留不变。',result.accepted?'Swimmer accepted.':'Swimmer declined. No aid was reserved.');
    }catch(error){
     const messages={
      'Missing offer':T('请填写两个金额。','Enter both amounts.'),
+     'Invalid retention precision':T('奖学金及补贴请精确到美分。','Enter scholarship and allowance in cents, with at most two decimal places.'),
      'Protected aid cannot be reduced':T('奖学金和补贴都不能低于原金额，也不能超过各自上限。','Neither amount can go below its previous value or above its cap.'),
      'Insufficient scholarship room':T('至少提高一项金额，且每个剩余赛季都要有足够预算。','Raise at least one amount and stay within the budget for every remaining season.'),
      'Insufficient hours':T('没有教练能腾出 2 小时。请先查看本周教练工时。','No coach has two hours available. Check this week’s coaching hours.'),

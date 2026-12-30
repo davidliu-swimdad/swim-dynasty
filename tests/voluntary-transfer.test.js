@@ -258,7 +258,11 @@ test('pre-portal raises protect each component and reserve funds only on accepta
   world.schools[team].athletes.p.transferIntentFor=2027;
   localStorage.setItem(D.key,JSON.stringify(world));
   const hours=E.remaining(date);
+  const before=D.state();
   assert.throws(()=>D.negotiateRetention(team,'p',date,80000,999,50000),/Protected aid/);
+  assert.throws(()=>D.negotiateRetention(team,'p',date,40000.005,1000,50000),/Invalid retention precision/);
+  assert.throws(()=>D.negotiateRetention(team,'p',date,40000,1000.005,50000),/Invalid retention precision/);
+  assert.deepEqual(D.state(),before);
   assert.throws(()=>D.negotiateRetention(team,'p',date,80000,1000,40999),/Insufficient scholarship/);
   assert.equal(E.remaining(date),hours);
   const decision=D.negotiateRetention(team,'p',date,80000,1000,50000);
@@ -297,4 +301,29 @@ test('unselected built-in demo can negotiate retention without granting access t
  assert.throws(()=>D.negotiateRetention('demo','p',date,40000,2000,50000),/unavailable/);
  D.selectSchool(team);
  assert.throws(()=>D.negotiateRetention('demo','p',date,40000,2500,50000),/unavailable/);
+});
+
+test('pre-portal exact-cent raises and legacy estimates keep historical award floors',()=>{
+ const date='2027-07-12', outcomes=new Set();
+ for(let seed=1;seed<=100&&outcomes.size<2;seed++){
+  const {D,E,team,CoachFinance:F,localStorage}=setup(seed);
+  const world=D.state();
+  world.date=date;world.schools[team].baselineAwards={p:{amount:40000,fullCost:80000}};
+  world.schools[team].athletes.p.annualBonus=1000;
+  localStorage.setItem(D.key,JSON.stringify(world));
+  const result=D.negotiateRetention(team,'p',date,39000.01,1000.02,0.03);
+  outcomes.add(result.accepted);
+  assert.equal(result.increase,result.accepted?0.03:0);
+  assert.equal(F.baselineTransferAid(D.state(),team,2027,'p'),result.accepted?0.03:0);
+ }
+ assert.equal(outcomes.size,2);
+ const {D,team,localStorage}=setup(11),world=D.state();
+ world.date=date;world.schools[team].baselineAwards={p:{amount:40000.005,fullCost:80000}};
+ localStorage.setItem(D.key,JSON.stringify(world));
+ const before=D.state();
+ assert.throws(()=>D.negotiateRetention(team,'p',date,40000,1,10),/Protected aid/);
+ assert.deepEqual(D.state(),before);
+ const result=D.negotiateRetention(team,'p',date,40000.01,1,10);
+ assert.equal(result.previous,40000.005);
+ assert.equal(D.state().schools[team].baselineAwards.p.amount,40000.005);
 });
