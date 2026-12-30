@@ -1926,12 +1926,13 @@ window.Dynasty=(()=>{
   const priorCost=p.annualFullCost??p.fullCost??fullCost??0;
   const cost=fullCost??priorCost;
   const maximum=Math.max(previous-allowance,cost)+annualBonus;
+  const increase=cents(previous)?(Math.round(amount*100)-Math.round(previous*100))/100:amount-previous;
   if(annualBonus<allowance||(Number.isFinite(amount)&&cost-(amount-annualBonus)>priorCost-(previous-allowance)))throw Object.assign(Error('Protected aid cannot be reduced'),{code:'PROTECTED_AID'});
-  if(!Number.isFinite(annualBonus)||annualBonus>transferBonusLimit||!Number.isFinite(amount)||amount<annualBonus||amount>maximum||!Number.isFinite(room)||(amount-(fifth?0:previous))>Math.max(0,room))throw Error('Invalid annual award');
+  if(!Number.isFinite(annualBonus)||annualBonus>transferBonusLimit||!Number.isFinite(amount)||amount<annualBonus||amount>maximum||!Number.isFinite(room)||(fifth?amount:increase)>Math.max(0,room))throw Error('Invalid annual award');
   (p.annualAid??={})[year]=amount;
   p.annualBonus=annualBonus;
   p.annualFullCost=cost;
-  if(!fifth)adjustRecruitLedger(x,team,y=>y>=year&&y<p.entryYear+4,amount-previous);
+  if(!fifth)adjustRecruitLedger(x,team,y=>y>=year&&y<p.entryYear+4,increase);
   if(fifth||date>=year+'-07-13')decideRetention(x,team,p,date,fifth,amount);
   save(x);
  }
