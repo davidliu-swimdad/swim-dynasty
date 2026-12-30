@@ -84,7 +84,9 @@
   }catch{}
   const response=await fetch('packs/complete-16.zip');
   if(!response.ok)throw Error('HTTP '+response.status);
-  return read(await response.blob());
+  const bundle=await read(await response.blob());
+  if(response.headers.get('X-Swim-Dynasty-Pack-Fallback')==='1')bundle.cachedFallback=true;
+  return bundle;
  }
  root.BundleImport={read,loadComplete,loadRecruiting,saveRecruiting};if(typeof module!=='undefined')module.exports=root.BundleImport;
 })(typeof window==='undefined'?globalThis:window);

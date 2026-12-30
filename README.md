@@ -32,6 +32,8 @@ If a custom start date leaves a school without opening swim times, the pack card
 
 **School and Coaching Staff:** Use **School** to negotiate your annual agreement or review the previous season. Fill in every visible proposal field; type 0 explicitly for a zero target. Open **Coaching Staff** to hire, dismiss or assign fictional assistants. See the [school and staff guide](docs/RECRUITING.en.md#school-negotiations-and-annual-review).
 
+If a game update cannot download the bundled 16-school pack, autoplay can use the previously cached compatible pack and shows that it has done so. Reconnect and reload to retry the newer pack. Game files load from the current shell, and the pack still passes normal bundle validation.
+
 Versioned offline packs can be attached to [GitHub Releases](https://github.com/davidliu-swimdad/swim-dynasty/releases). The data collection pipeline runs separately. This repository includes the game, its localization, design, and fictional demo.
 
 **Maintaining both training languages:** Edit the checked-in `training.zh.html` and `training.en.html` together, keeping behavior and visible copy in sync. The old dictionary-based `tools/build_english.py` and `tools/english.txt` are not up to date with the shipped pages; the generator currently stops on missing translations. Do not use it to overwrite the reviewed English page or bypass its translation check. Run `node --test tests/*.test.js`, then open both training pages in a browser, switch languages, and verify the changed behavior and shared save.
