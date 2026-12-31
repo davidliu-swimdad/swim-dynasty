@@ -121,6 +121,7 @@ function text(tag,value){
  node.textContent=value;
  return node;
 }
+function meetPoints(value){return Number.isFinite(value)?String(Number(value.toFixed(2))):'—'}
 function dollars(value){return Number.isFinite(value)?(value<0?'−':'')+'$'+Math.round(Math.abs(value)).toLocaleString('en-US'):'—'}
 const teamName=id=>id==='outside'?tr('其他学校','Outside program'):bundle.recruiting.schools.find(s=>s.id===id)?.name??id;
 function scholarshipOffer(amount,cost,bonus=0,percent,allowanceLabel=tr('年补贴','annual allowance')){
@@ -347,12 +348,12 @@ function eventRow(event,focus){
   break;
  case 'ncaa':case 'conference':{
   const index=event.standings.findIndex(row=>row.id===focus);
-  summary=event.league+' · '+tr('第 '+(index+1)+' 名','Place '+(index+1))+' · '+event.standings[index].points+tr(' 分',' points');
+  summary=event.league+' · '+tr('第 '+(index+1)+' 名','Place '+(index+1))+' · '+meetPoints(event.standings[index].points)+tr(' 分',' points');
   details=document.createElement('div');
-  details.append(table([tr('名次','Place'),tr('队伍','Team'),tr('积分','Points')],event.standings.map((row,i)=>[i+1,row.team,row.points])));
+  details.append(table([tr('名次','Place'),tr('队伍','Team'),tr('积分','Points')],event.standings.map((row,i)=>[i+1,row.team,meetPoints(row.points)])));
   const highlights=event.highlights.filter(row=>row.team===focus);
   if(highlights.length)details.append(text('h3',tr('本队前八名项目','Team top-eight finishes')),
-   table([tr('项目','Event'),tr('运动员','Swimmer'),tr('名次','Place'),tr('积分','Points')],highlights.map(row=>[row.event,row.name,row.place,row.points])));
+   table([tr('项目','Event'),tr('运动员','Swimmer'),tr('名次','Place'),tr('积分','Points')],highlights.map(row=>[row.event,row.name,row.place,meetPoints(row.points)])));
   break;
  }
  case 'credit':{
