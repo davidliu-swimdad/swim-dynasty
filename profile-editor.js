@@ -5,13 +5,21 @@ document.title=T('档案编辑器 · Swim Dynasty','Profile editor · Swim Dynas
 $('intro').textContent=T('编辑当前存档。游泳诉求的四项合计必须为 100；教练研究特技按等级显示。','Edit the current save. Swimmer preference weights must sum to 100; coach research is shown as skill level.');
 for(const [id,zh,en] of [['school-label','学校','School'],['kind-label','档案','Profile'],['person-label','选择人员','Person'],['save','保存修改','Save changes']])$(id).textContent=T(zh,en);
 for(const [id,zh,en] of [['athlete','现役队员','Swimmer'],['recruit','高中候选人','Recruit'],['coach','教练','Coach']])$('kind').add(new Option(T(zh,en),id));
-const fields=$('fields'),status=$('status');let chosen=[],catalog=null,packs=[];
+const fields=$('fields'),status=$('status');let chosen=[],catalog=null,packs=[],shownStorage=null;
+// Guard the rendered form against a save or calendar change in another tab.
+// Use exact stored values so even partial edits cannot restore stale fields.
+const storageStamp=()=>JSON.stringify([Dynasty.key,Dynasty.defaultsKey,AssistantTeam.key,SchoolOffice.key].map(key=>localStorage.getItem(key)));
+function currentForm(){
+ if(shownStorage!==null&&shownStorage===storageStamp())return true;
+ status.textContent=T('其他页面已更改存档或默认配置。未保存本次修改，请重新载入页面后再编辑。','Another page changed the save or defaults. No changes were saved. Reload this page before editing again.');
+ return false;
+}
 function option(node,value,label){node.add(new Option(label,value))}
 function world(){return Dynasty.state()}
 function selectSchool(){const w=world(),s=$('school'),previous=s.value;s.replaceChildren();const ids=new Set([...Object.entries(w.schools||{}).filter(([,club])=>Object.keys(club.athletes||{}).length).map(([id])=>id),...(catalog?.schools||[]).map(s=>s.id)]);for(const id of ids)option(s,id,catalog?.schools?.find(s=>s.id===id)?.name||id);s.value=[previous,w.activeSchool,s.options[0]?.value].find(id=>[...s.options].some(o=>o.value===id))||'';if(!s.value)status.textContent=T('正在载入球队。','Loading teams.');}
 function ensureSchool(){const id=$('school').value;if(id&&!Object.keys(world().schools?.[id]?.athletes||{}).length){const pack=packs.find(p=>p.id===id);if(pack)Dynasty.register(pack)}}
 function people(){const w=world(),team=$('school').value,kind=$('kind').value,club=w.schools?.[team]||{};if(!team)return [];if(kind==='athlete')return Object.values(club.athletes||{}).map(p=>({id:p.id,name:p.name,obj:p}));if(kind==='recruit'){const all=[...(catalog?.people||[]),...Object.values(catalog?.cohorts||{}).flat(),...(w.recruitAI?.people||[]),...Object.values(w.schools||{}).flatMap(s=>s.fixedRecruits||[]),...Object.values(w.commitments||{}).flatMap(ps=>Object.values(ps)).filter(p=>p.entryDate>w.date)];return [...new Map(all.map(p=>[String(p.personId??p.id).replace(/^(?:(?:fixed|recruit)-)+/,''),p])).values()].map(p=>({id:String(p.personId??p.id),name:p.name,obj:p}))}if(team&&!AssistantTeam.get(team)){const staff=catalog?.schools?.find(s=>s.id===team)?.staff;if(staff)AssistantTeam.ensure(team,CoachEnergy.profiles(staff))}const head=SchoolOffice.headAt(team,w.date),others=AssistantTeam.active(team,w.date).filter(c=>c.id!==head.sourceId);return [{id:'head',name:head.name||T('主教练','Head coach'),obj:{...head,worker:'head'}},...others.map(c=>({id:c.id,name:c.name,obj:{...c,worker:c.id}}))]}
-function list(){ensureSchool();chosen=people().sort((a,b)=>Number(b.id==='head')-Number(a.id==='head')||String(a.name).localeCompare(String(b.name)));const p=$('person');p.replaceChildren();for(const item of chosen)option(p,item.id,item.name||item.id);render()}
+function list(){ensureSchool();chosen=people().sort((a,b)=>Number(b.id==='head')-Number(a.id==='head')||String(a.name).localeCompare(String(b.name)));const p=$('person');p.replaceChildren();for(const item of chosen)option(p,item.id,item.name||item.id);shownStorage=chosen.length?storageStamp():null;render()}
 function number(key,label,value,min,max,step=1){const wrap=document.createElement('label'),span=document.createElement('span'),input=document.createElement('input');span.textContent=label;input.type='number';input.name=key;input.min=min;input.max=max;input.step=step;input.required=true;input.value=Number(value??0).toFixed(step===1?0:step===.001?3:1);input.dataset.initial=input.value;wrap.append(span,input);fields.append(wrap)}
 const names={start:['出发','Start'],turn:['转身','Turn'],dolphin:['海豚腿','Underwater'],Free:['自由泳','Freestyle'],Back:['仰泳','Backstroke'],Breast:['蛙泳','Breaststroke'],Fly:['蝶泳','Butterfly'],exchange:['接力交接','Relay exchange']};
 
@@ -35,7 +43,7 @@ function render(){
  fields.replaceChildren();status.textContent='';
  const item=selected(),kind=$('kind').value,w=world(),team=$('school').value;
  for(const k of ['save','preset','clearPreset'])$(k).disabled=!item;
- if(!item){status.textContent=T('没有可编辑的人员。','No profiles available.');return}
+ if(!item){shownStorage=null;status.textContent=T('没有可编辑的人员。','No profiles available.');return}
  const a=item.obj,id=cleanId(a),domains=DynastySkills.domains;
  if(kind==='coach'){
   section('执教能力','Coaching abilities');
@@ -73,6 +81,7 @@ function render(){
  }
 }
 $('clearPreset').onclick=()=>{
+ if(!currentForm())return;
  const item=selected(),d=Dynasty.defaults(),team=$('school').value;
  if($('kind').value==='coach')delete d.profileCoaches?.[team]?.[item.id];
  else{
@@ -80,10 +89,12 @@ $('clearPreset').onclick=()=>{
   delete d.recruitAffinity?.[item.id]?.[team];
  }
  localStorage.setItem(Dynasty.defaultsKey,JSON.stringify(d));
+ shownStorage=storageStamp();
  status.textContent=T('已清除新档默认配置。','New-game default removed.');
 };
 $('form').onsubmit=e=>{
  e.preventDefault();
+ if(!currentForm())return;
  try{
   const item=selected(),a=item.obj,id=cleanId(a),kind=$('kind').value,team=$('school').value;
   const preset=e.submitter===$('preset'),d=Dynasty.defaults(),form=new FormData(e.target);
@@ -145,8 +156,8 @@ $('form').onsubmit=e=>{
     Dynasty.editAttributes(a,traitEdit?traits:null,team,state,dirty('affinity')?n('affinity'):undefined);
    }
   }
-  if(preset)localStorage.setItem(Dynasty.defaultsKey,JSON.stringify(d));
-  else{chosen=people();render()}
+  if(preset){localStorage.setItem(Dynasty.defaultsKey,JSON.stringify(d));shownStorage=storageStamp();}
+  else{chosen=people();shownStorage=storageStamp();render()}
   status.textContent=preset?T('已设为新档默认，当前档未更改。','Defaults saved. Current game unchanged.'):T('已保存到当前档。','Current game saved.');
  }catch(error){status.textContent=T('保存失败：','Could not save: ')+error.message}
 };
