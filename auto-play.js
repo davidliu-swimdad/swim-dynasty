@@ -88,7 +88,7 @@ async function loadBundle(){
   schoolPicker.replaceChildren(...bundle.recruiting.schools.map(s=>new Option(s.name,s.id)));
   watchPicker.replaceChildren(...bundle.recruiting.schools.map(s=>new Option(s.name,s.id)));
   selectDefaults();
-  status.textContent='';
+  status.textContent=bundle.cachedFallback?tr('正在使用以前下载的 16 校包。联网后刷新可尝试更新。','Using the previously downloaded 16-school pack. Reconnect and reload to try updating.'):'';
   const career=readCareer();
   setRunControls(false,!!career);
   if(career){
