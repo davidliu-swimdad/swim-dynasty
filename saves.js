@@ -15,6 +15,7 @@ el('import').onchange=async e=>{
   catch{status.textContent=T('无法读取存档。请选择从「统一存档」导出的 JSON 文件。','Cannot read this save. Choose a JSON file exported from Game saves.');return;}
   try{SaveManager.validateRestore(archive)}
   catch(err){
+   if(err.code==='invalid_calendar_date'){status.textContent=T('存档中的游戏日期无效，无法恢复。当前进度未更改。请保留原文件，使用修正后的存档。','This save has an invalid game calendar date and cannot be restored. Current progress is unchanged. Keep the original file and use a corrected save.');return;}
    const reason=err.code==='duplicate_recruit_school'?T('重复的学校 ID','duplicate school IDs'):
     err.code==='duplicate_recruit_candidate'?T('重复的候选人 ID','duplicate candidate IDs'):
     T('不受支持的招募数据','unsupported recruiting data');

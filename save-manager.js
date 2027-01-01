@@ -13,6 +13,9 @@ window.SaveManager=(()=>{
  // so players can repair their embedded recruiting data without losing progress.
  function validateRestore(a){
   validate(a);
+  const date=JSON.parse(a.local['swim-dynasty-unified-v1']).date;
+  const parsed=new Date(date+'T00:00:00Z');
+  if(!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==date){const error=Error('Invalid game calendar date');error.code='invalid_calendar_date';throw error}
   const data=a.records['swim-dynasty-recruit-data-v2'];
   if(data==null)return a;
   const fail=(code,message)=>{const error=Error(message);error.code=code;throw error};
