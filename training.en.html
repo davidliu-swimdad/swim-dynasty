@@ -604,7 +604,9 @@ el('planList').onclick=e=>{
    const prior=existing.find(g=>g.stroke===group.stroke);
    if(prior?.dryland)group.dryland={...prior.dryland};
   }
-  game.training=next;selectedGroup=0;update('Weekly advice applied. You can still make adjustments. ');return;
+  game.training=next;selectedGroup=0;update('Weekly advice applied. You can still make adjustments. ');
+  if(e.detail===0)el('planList').querySelector('[data-weekly-coach]')?.focus({preventScroll:true});
+  return;
  }
  if(b.hasAttribute('data-taper')){
   if(!upcomingTaperMeet())return;

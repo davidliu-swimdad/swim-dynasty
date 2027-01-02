@@ -604,7 +604,9 @@ el('planList').onclick=e=>{
    const prior=existing.find(g=>g.stroke===group.stroke);
    if(prior?.dryland)group.dryland={...prior.dryland};
   }
-  game.training=next;selectedGroup=0;update('已应用本周三组建议，可继续手动调整。');return;
+  game.training=next;selectedGroup=0;update('已应用本周三组建议，可继续手动调整。');
+  if(e.detail===0)el('planList').querySelector('[data-weekly-coach]')?.focus({preventScroll:true});
+  return;
  }
  if(b.hasAttribute('data-taper')){
   if(!upcomingTaperMeet())return;
